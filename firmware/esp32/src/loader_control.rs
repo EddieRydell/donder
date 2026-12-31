@@ -44,6 +44,9 @@ impl RequestHandlerService<LoaderState> for Control {
             } => {
                 if boot_id != state.boot_id {
                     Err("The controller restarted since this clock estimate")
+                } else if !(-transport::MAX_RATE_PPB..=transport::MAX_RATE_PPB).contains(&rate_ppb)
+                {
+                    Err("Clock rate adjustment is out of range")
                 } else {
                     let mut clock = state.clock.lock().await;
                     let active = state.playback.lock().await;

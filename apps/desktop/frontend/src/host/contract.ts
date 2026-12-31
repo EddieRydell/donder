@@ -3,7 +3,7 @@ import type { CloudCommands } from "./website";
 type CommandResult<T> = { status: "ok"; data: T } | { status: "error"; error: unknown };
 type GeneratedCommands = typeof generatedCommands;
 type Unwrapped<R> = R extends Promise<CommandResult<infer T>> ? Promise<T> : R;
-export type Commands = CloudCommands & {
+export type Commands = Partial<CloudCommands> & {
   [K in keyof GeneratedCommands]: (
     ...args: Parameters<GeneratedCommands[K]>
   ) => Unwrapped<ReturnType<GeneratedCommands[K]>>;

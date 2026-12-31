@@ -35,7 +35,10 @@ impl Preview {
         if self.yaw.is_some() || self.pitch.is_some() {
             return Err("--yaw and --pitch apply to on-disk previews; an attached preview looks as Donder's Preview setting does.".into());
         }
-        if self.output.extension() == Some("png")
+        if self
+            .output
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("png"))
             && self.at.is_none()
             && self.from.is_none()
             && self.fps.is_none()
@@ -46,7 +49,8 @@ impl Preview {
     }
 
     fn export(&self) -> Result<PreviewExport, String> {
-        match self.output.extension() {
+        let ext = self.output.extension().map(str::to_ascii_lowercase);
+        match ext.as_deref() {
             Some("png") if self.from.is_none() && self.fps.is_none() => Ok(PreviewExport::Frame {
                 at_seconds: self
                     .at

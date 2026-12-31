@@ -21,13 +21,17 @@ import { BrowserEngine } from "./engine";
 import { browserAudio } from "./browserAudio";
 import { objectViewKey } from "../workspace/guiIdentity";
 export { convertFileSrc } from "./browserAudio";
+export { ACCESS_POINT_PASSWORD } from "../generated/bindings";
 
 export const desktop = false;
 export function exportChannel(onmessage: (progress: import("../types").ExportProgress) => void) {
   return { onmessage };
 }
 export const appWindow = null;
-export const ACCESS_POINT_PASSWORD = "";
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
 
 import { BrowserFiles, changedPaths, type Tree } from "./browserFiles";
 type Project = Tree & {
@@ -226,7 +230,7 @@ async function save(asNew = false, automatic = false, name?: string) {
     })
     .catch((error: unknown) => {
       suspended = true;
-      status = "Save paused. " + String(error);
+      status = "Save paused. " + messageOf(error);
       throw error;
     })
     .finally(() => {
@@ -335,17 +339,17 @@ function open(path: string) {
 export async function websiteAction(name: WebsiteAction) {
   try {
     if (name === "saveAs") {
-      await commands.saveToCloud("");
+      await save(true, false, "");
       return;
     }
     if (name === "projects") {
-      await commands.openCloudProject("", "");
+      await website.openCloudProject("", "");
       return;
     }
     if (name === "saveCopy") checkDrafts();
     website.action(name, workspace.snapshot(session));
   } catch (error) {
-    website.report(String(error));
+    website.report(messageOf(error));
   }
 }
 const chooseSequenceAudio: Commands["chooseSequenceAudio"] = async (request) => {
@@ -682,11 +686,11 @@ const handlers: Partial<Commands> = {
     const doc = await inspect(request);
     return audio.load(doc.type === "sequence" ? doc.document : null);
   },
-  analyzeProjectRepairs: () => Promise.resolve({ issues: [], scannedDeferred: [] })
+  analyzeProjectRepairs: () => Promise.reject(Error("Project repair requires Donder desktop."))
 };
 export const commands = new Proxy(handlers, {
   get(target, key: keyof Commands) {
-    return target[key] ?? (() => Promise.reject(Error(key + " requires Donder desktop.")));
+    return target[key] ?? (() => Promise.reject(Error("This action requires Donder desktop.")));
   }
 }) as Commands;
 

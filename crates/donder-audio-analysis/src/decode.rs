@@ -105,15 +105,28 @@ fn decode(
                 let (Some(audio), Some(time_base)) = (audio.as_mut(), time_base) else {
                     return Err(AnalysisError::Decode(message.to_string()));
                 };
-                let frames = packet.dur.get()
-                    * u64::from(time_base.numer.get())
-                    * u64::from(audio.sample_rate)
-                    / u64::from(time_base.denom.get());
-                let silent = usize::try_from(frames)
-                    .map_err(|_| AnalysisError::Decode(message.to_string()))?;
+                let frames = u128::from(packet.dur.get())
+                    .saturating_mul(u128::from(time_base.numer.get()))
+                    .saturating_mul(u128::from(audio.sample_rate))
+                    / u128::from(time_base.denom.get());
+                let max_packet_frames = u128::from(audio.sample_rate) * 60;
+                if frames > max_packet_frames {
+                    return Err(AnalysisError::Decode(message.to_string()));
+                }
+                let silent_samples = usize::try_from(frames)
+                    .ok()
+                    .and_then(|count| count.checked_mul(audio.channels))
+                    .ok_or_else(|| AnalysisError::Decode(message.to_string()))?;
+                let new_len = audio
+                    .samples
+                    .len()
+                    .checked_add(silent_samples)
+                    .ok_or_else(|| AnalysisError::Decode(message.to_string()))?;
                 audio
                     .samples
-                    .resize(audio.samples.len() + silent * audio.channels, 0.0);
+                    .try_reserve(silent_samples)
+                    .map_err(|_| AnalysisError::Decode(message.to_string()))?;
+                audio.samples.resize(new_len, 0.0);
                 continue;
             }
             Err(error) => return Err(decode_error(error)),

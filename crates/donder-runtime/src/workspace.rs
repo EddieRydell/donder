@@ -149,8 +149,8 @@ impl Layout {
     }
 
     fn frames_size(&self, size: &mut Size) {
-        size.values::<Color>(self.buffers * self.pixels);
-        size.values::<Color>(self.scans * self.pixels);
+        size.values_product::<Color>(self.buffers, self.pixels);
+        size.values_product::<Color>(self.scans, self.pixels);
     }
 
     /// Bytes of the strip interpreter's slots.
@@ -160,6 +160,13 @@ impl Layout {
         size.bytes
     }
 
+    /// 32-bit words of the buffer a playback of the show needs, or `None` on overflow.
+    pub(crate) fn checked_words(&self) -> Option<usize> {
+        self.checked_size()?
+            .checked_next_multiple_of(4)
+            .map(|b| b / 4)
+    }
+
     /// 32-bit words of the buffer a playback of the show needs.
     pub(crate) fn words(&self) -> usize {
         self.size().div_ceil(4)
@@ -167,6 +174,14 @@ impl Layout {
 
     /// Bytes of the buffer [`carve`] needs.
     fn size(&self) -> usize {
+        self.measure().bytes
+    }
+
+    fn checked_size(&self) -> Option<usize> {
+        self.measure().checked()
+    }
+
+    fn measure(&self) -> Size {
         let mut size = Size::default();
         self.frames_size(&mut size);
         size.flags(self.buffers);
@@ -181,9 +196,9 @@ impl Layout {
         size.values::<u32>(self.layer_order);
         size.values::<f32>(self.live_words);
         size.values::<LiveTrack>(self.collections);
-        size.values::<u32>(self.collections * LIVE_MARK_CAPACITY);
+        size.values_product::<u32>(self.collections, LIVE_MARK_CAPACITY);
         size.values::<u32>(2);
-        size.bytes
+        size
     }
 }
 

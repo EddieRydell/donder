@@ -24,15 +24,6 @@ export type CloudCommands = {
   /** Import an attached Donder, xLights or Vixen show folder ZIP with its supported sequences and audio as a new private cloud project. In ChatGPT, pass the attachment in call_editor's top-level file field and the project name in args.name. Returns projectId and versionId without switching the open editor. */
   importProjectZip?(name: string, file: string): Promise<{ projectId: string; versionId: string; name: string; documents: number; assets: number; importReport: string | undefined }>;
 };
-export type CloudTransfer =
-  | { type: "list" }
-  | { type: "open"; projectId: string; versionId: string }
-  | { type: "save"; name: string; files: ProjectFiles };
-export type CloudReply =
-  | { type: "ready" }
-  | { type: "library"; library: CloudLibrary }
-  | { type: "download"; name: string; files: ProjectFiles }
-  | { type: "saved"; name: string };
 export type ProjectFiles = { documents: Sources; assets: Record<string, Blob>; directories: string[] };
 export type WebsiteAction = "open" | "saveCopy" | "projects" | "saveAs";
 export type DownloadStream = {

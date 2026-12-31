@@ -1,5 +1,5 @@
 //! Data documents: text to typed declarations and back. Parsing and printing
-//! are the shared project language's (`donder_language::data`); this module
+//! are the shared project language's (`donder_frontend::data`); this module
 //! knows which declarations a document may hold.
 pub(crate) mod encode;
 pub(crate) mod save;

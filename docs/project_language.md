@@ -532,7 +532,7 @@ Sequence layer_test {
         effect: effects.Pulse,
         params: {
           gradient: gradients.ember_core_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -542,7 +542,7 @@ Sequence layer_test {
       target: all_outputs,
       placement: Timed { start: 0s, duration: 249.753832s },
       content: Automation {
-        curve: Curve { points: [(0.0, 0.505), (0.103248, 0.787)] },
+        curve: Curve { points: [(0.0, 0.505), (0.103248, 0.787)], tensions: [0.0] },
         bindings: [
           Bound { binding: NodeParam { node: dim, param: amount }, window: (0.0, 1.0) },
         ],
@@ -1041,7 +1041,7 @@ fields, value types, references and diagnostic ranges.
 
 ## Implementation
 
-- `donder_language::data` holds the syntax tree, the error-tolerant parser, the
+- `donder_frontend::data` holds the syntax tree, the error-tolerant parser, the
   canonical printer and literal rules, and the schema traits (`Data`, `Record`,
   `Reference`, `Name`, `Params`, `Meters`, `Path`).
 - `donder_project_io::document` declares the document types, decodes declarations

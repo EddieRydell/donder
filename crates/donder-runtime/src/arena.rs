@@ -146,15 +146,30 @@ impl<'w> Carve<'w> {
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct Size {
     pub(crate) bytes: usize,
+    overflow: bool,
 }
 
 impl Size {
-    fn add(&mut self, bytes: usize) {
-        self.bytes = self.bytes.div_ceil(ALIGN) * ALIGN + bytes;
+    fn add(&mut self, bytes: Option<usize>) {
+        let next = self
+            .bytes
+            .checked_next_multiple_of(ALIGN)
+            .and_then(|aligned| aligned.checked_add(bytes?));
+        match next {
+            Some(total) => self.bytes = total,
+            None => self.overflow = true,
+        }
     }
 
     pub(crate) fn values<T>(&mut self, count: usize) {
-        self.add(count * size_of::<T>());
+        self.add(count.checked_mul(size_of::<T>()));
+    }
+
+    pub(crate) fn values_product<T>(&mut self, a: usize, b: usize) {
+        self.add(
+            a.checked_mul(b)
+                .and_then(|count| count.checked_mul(size_of::<T>())),
+        );
     }
 
     pub(crate) fn row<T>(&mut self) {
@@ -162,6 +177,10 @@ impl Size {
     }
 
     pub(crate) fn flags(&mut self, count: usize) {
-        self.add(count);
+        self.add(Some(count));
+    }
+
+    pub(crate) fn checked(self) -> Option<usize> {
+        (!self.overflow).then_some(self.bytes)
     }
 }

@@ -175,8 +175,8 @@ effect Dots {
 
 A reduction repeats a block over a range and combines the results. `max`
 keeps the brightest; `sum`, `min`, `any`, `all`, `first` and `last` combine in
-other ways. Inside a reduction, `guard` skips one iteration. The compiler must
-prove a reduction's length, here from `count`'s range.
+other ways. Inside a reduction, `guard` skips one iteration. Tight parameter
+ranges like `count`'s `1..12` let the compiler bound and optimize the loop.
 
 ## 10. Reacting to marks
 

@@ -106,16 +106,16 @@ pub(crate) fn complete_close(
     state: State<'_, DesktopState>,
 ) -> Result<(), String> {
     state.finish_close(epoch, revision, || {
-        let window = app
-            .get_window("main")
-            .ok_or("The main window is unavailable")?;
-        if let Some(geometry) = crate::persistence::read_window_state(&window) {
-            state.persistence().record_main_window(geometry)?;
+        if let Some(window) = app.get_window("main")
+            && let Some(geometry) = crate::persistence::read_window_state(&window)
+            && let Err(error) = state.persistence().record_main_window(geometry)
+        {
+            eprintln!("Could not save main window state before exit: {error}");
         }
         let preview = app.state::<crate::preview::PreviewWindowService>();
-        preview
-            .close_for_main_shutdown(state.persistence())
-            .map_err(|error| error.to_string())?;
+        if let Err(error) = preview.close_for_main_shutdown(state.persistence()) {
+            eprintln!("Could not close preview window before exit: {error}");
+        }
         state.record_playhead();
         state.shutdown_live_output();
         if !app

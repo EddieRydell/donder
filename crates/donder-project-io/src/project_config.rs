@@ -33,7 +33,9 @@ pub fn validate_relative_path(value: &str) -> Result<(), String> {
     if value.is_empty()
         || value.contains('\\')
         || value.contains(':')
-        || value.bytes().any(|byte| byte.is_ascii_control())
+        || value.bytes().any(|byte| {
+            byte.is_ascii_control() || matches!(byte, b'*' | b'?' | b'"' | b'<' | b'>' | b'|')
+        })
         || value.split('/').any(|part| {
             part.is_empty()
                 || part == "."
@@ -65,7 +67,10 @@ fn is_reserved_component(component: &str) -> bool {
     matches!(basename.as_str(), "CON" | "PRN" | "AUX" | "NUL")
         || ["COM", "LPT"].iter().any(|prefix| {
             basename.strip_prefix(prefix).is_some_and(|suffix| {
-                matches!(suffix, "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9")
+                matches!(
+                    suffix,
+                    "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9"
+                )
             })
         })
 }

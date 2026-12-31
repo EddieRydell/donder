@@ -747,7 +747,22 @@ pub(crate) fn admit(bytes: &[u8], version: u32) -> Option<Sections<'_>> {
     }
     let sections = Sections::borrow(payload, entries);
     let [meta] = sections.meta else { return None };
-    (meta.frame_rate != 0).then_some(sections)
+    if meta.frame_rate == 0 {
+        return None;
+    }
+    if (meta.root != NONE && (meta.root as usize) >= sections.nodes.len())
+        || (meta.plan_target != NONE && (meta.plan_target as usize) >= sections.targets.len())
+        || sections
+            .clips
+            .iter()
+            .any(|clip| (clip.target as usize) >= sections.targets.len())
+    {
+        return None;
+    }
+    sections.outputs.iter().try_fold(0usize, |total, output| {
+        total.checked_add(output.width as usize)
+    })?;
+    Some(sections)
 }
 
 /// The sections of a show whose header was checked when it was admitted.

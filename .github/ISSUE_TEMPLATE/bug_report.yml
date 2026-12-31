@@ -35,6 +35,6 @@ body:
     id: version
     attributes:
       label: Version and platform
-      placeholder: Donder 0.1.0 on Windows 11
+      placeholder: Donder 0.4.0 on Windows 11
     validations:
       required: true

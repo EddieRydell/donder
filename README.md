@@ -51,8 +51,9 @@ the library doesn't have, you can write it yourself (or ask an LLM to write it f
   exact errors back. → [Project language](docs/project_language.md)
 - **GUI and code are the same project.** Switch between the graphical editor and
   the text view at any time. Every editor state is a document, every edit can be
-  undone, and saving never rewrites a token you typed. A language server gives
-  any editor diagnostics, completion and navigation (`donder lsp`).
+  undone, and saving prints canonical documents without altering unchanged
+  values. A language server gives any editor diagnostics, completion and
+  navigation (`donder lsp`).
 - **Live Input.** A console maps buttons to effects: a key starts a chase, taps a
   beat a running effect follows, or drives a parameter while held. Only the
   button presses travel; every device that plays the console renders the frames

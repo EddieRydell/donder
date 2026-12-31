@@ -73,7 +73,6 @@ fn run_desktop() -> Result<(), tauri::Error> {
             });
             let preview = preview::PreviewWindowService::new(state.preview_wake());
             app.manage(state);
-            app.manage(commands::CloudDownload::default());
             app.manage(preview);
             app.manage(authoring::Connection::default());
             if let Err(error) = authoring::listen(&handle) {
@@ -88,7 +87,11 @@ fn run_desktop() -> Result<(), tauri::Error> {
             if let Some(window) = app.get_window("main") {
                 let close_app = handle.clone();
                 window.on_window_event(move |event| {
-                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                    if let tauri::WindowEvent::CloseRequested { api, .. } = event
+                        && close_app
+                            .state::<desktop_state::DesktopState>()
+                            .is_frontend_ready()
+                    {
                         api.prevent_close();
                         events::send(&close_app, events::CloseRequested);
                     }
@@ -129,6 +132,9 @@ fn run_desktop() -> Result<(), tauri::Error> {
             if let tauri::RunEvent::ExitRequested {
                 code: None, api, ..
             } = event
+                && app
+                    .state::<desktop_state::DesktopState>()
+                    .is_frontend_ready()
             {
                 api.prevent_exit();
                 events::send(app, events::CloseRequested);
@@ -137,34 +143,61 @@ fn run_desktop() -> Result<(), tauri::Error> {
     Ok(())
 }
 
+fn allowed_webview_origin(request: &tauri::http::Request<Vec<u8>>) -> Option<&str> {
+    let origin = request
+        .headers()
+        .get(tauri::http::header::ORIGIN)?
+        .to_str()
+        .ok()?;
+    match origin {
+        "tauri://localhost"
+        | "http://tauri.localhost"
+        | "https://tauri.localhost"
+        | "http://localhost:1420"
+        | "http://127.0.0.1:1420" => Some(origin),
+        _ => None,
+    }
+}
+
 fn raster_protocol_response(
     state: &desktop_state::DesktopState,
     request: tauri::http::Request<Vec<u8>>,
 ) -> tauri::http::Response<Vec<u8>> {
+    let origin = allowed_webview_origin(&request).map(str::to_owned);
     let token = request.uri().path().trim_start_matches('/');
     if token.is_empty() {
-        return response_with_status(tauri::http::StatusCode::NOT_FOUND, Vec::new());
+        return response_with_status(
+            tauri::http::StatusCode::NOT_FOUND,
+            Vec::new(),
+            origin.as_deref(),
+        );
     }
     match state
         .sequence_clip_raster_pixels(token)
         .or_else(|| state.audio_visualization_bytes(token))
     {
-        Some(bytes) => response_with_status(tauri::http::StatusCode::OK, bytes),
-        None => response_with_status(tauri::http::StatusCode::NOT_FOUND, Vec::new()),
+        Some(bytes) => response_with_status(tauri::http::StatusCode::OK, bytes, origin.as_deref()),
+        None => response_with_status(
+            tauri::http::StatusCode::NOT_FOUND,
+            Vec::new(),
+            origin.as_deref(),
+        ),
     }
 }
 
 fn response_with_status(
     status: tauri::http::StatusCode,
     body: Vec<u8>,
+    origin: Option<&str>,
 ) -> tauri::http::Response<Vec<u8>> {
-    tauri::http::Response::builder()
-        .status(status)
-        .header(
-            tauri::http::header::CONTENT_TYPE,
-            "application/octet-stream",
-        )
-        .header(tauri::http::header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
+    let mut builder = tauri::http::Response::builder().status(status).header(
+        tauri::http::header::CONTENT_TYPE,
+        "application/octet-stream",
+    );
+    if let Some(origin) = origin {
+        builder = builder.header(tauri::http::header::ACCESS_CONTROL_ALLOW_ORIGIN, origin);
+    }
+    builder
         .body(body)
         .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()))
 }

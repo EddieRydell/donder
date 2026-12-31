@@ -111,8 +111,14 @@ async function chooseAudio(document: SequenceGuiDocument) {
     : result.change.type === "document" && result.change.document.type === "sequence" ? result.change.document.document : null;
   const audio = edited?.audio ?? null;
   if (audio === null) return;
-  const durationSeconds = await loadAudioDurationSeconds(audio.resolvedPath);
-  if (durationSeconds === null || Math.abs(durationSeconds - document.durationSeconds) < 0.01) return;
+  const durationSeconds = desktop
+    ? (await commands.loadSequenceAudio({
+        projectRevision: result.snapshot.projectRevision,
+        path: document.sourceRef.path,
+        objectKey: document.sourceRef.objectKey
+      })).audioTransport.durationSeconds
+    : await loadAudioDurationSeconds(audio.resolvedPath);
+  if (durationSeconds === null || !Number.isFinite(durationSeconds) || durationSeconds <= 0 || Math.abs(durationSeconds - document.durationSeconds) < 0.01) return;
   await put(site(null, { type: "duration" }), { type: "seconds", seconds: durationSeconds });
 }
 

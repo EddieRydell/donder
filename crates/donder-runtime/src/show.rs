@@ -338,7 +338,13 @@ fn fit(words: &[u32], len: usize) -> Result<Layout, LoadError> {
         });
     }
     let layout = Layout::of(Show::open(&bytemuck::cast_slice::<u32, u8>(words)[..len])?);
-    let needed = len + layout.words() * 4;
+    let Some(needed) = layout
+        .checked_words()
+        .and_then(|buffer_words| buffer_words.checked_mul(4))
+        .and_then(|buffer_bytes| len.checked_add(buffer_bytes))
+    else {
+        return Err(LoadError::Version);
+    };
     if needed > capacity {
         return Err(LoadError::Capacity { needed, capacity });
     }

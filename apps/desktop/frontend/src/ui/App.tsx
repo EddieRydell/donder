@@ -3,7 +3,7 @@ import {desktop,previewHost} from "#host";
 import { useCallback, useEffect, useState } from "react";
 import { listenForAuthoring } from "../authoring";
 import { commands, events } from "../api";
-import { CloudDownload, FolderOpen, Plus } from "lucide-react";
+import { FolderOpen, Plus } from "lucide-react";
 import { dispatchPlaybackSpace, installKeyboardShortcuts, runCommand } from "../commandRegistry";
 import { isGuiShell } from "../editorViewMode";
 import { installNativeMenu } from "../nativeMenu";
@@ -18,7 +18,6 @@ import { RecoveryWizardDialog } from "./RecoveryWizardDialog";
 import { SettingsDialog } from "./SettingsDialog";
 import { StatusBar } from "./StatusBar";
 import { TitleBar } from "./TitleBar";
-import { CloudDialog } from "./CloudDialog";
 import { WorkspaceResizeHandle } from "./WorkspaceResizeHandle";
 import { THEME_METRICS } from "../theme";
 import { CommandOverlays } from "../workspace/CommandOverlays";
@@ -35,6 +34,7 @@ const PROJECT_TREE_MAX_WIDTH_PX = THEME_METRICS.projectPanelMaxWidth;
 export function App() {
   const snapshot = useStaticAppSnapshot();
   const hydrate = useAppStore((store) => store.hydrate);
+  const hydrateError = useAppStore((store) => store.hydrateError);
 
   useEffect(() => {
     void hydrate();
@@ -82,6 +82,17 @@ export function App() {
   }, []);
 
   if (!snapshot) {
+    if (hydrateError !== null) {
+      return (
+        <div className="app-loading">
+          <div className="app-fatal">
+            <div className="app-fatal-title">Donder could not start</div>
+            <div className="app-fatal-message">{hydrateError}</div>
+            <Button onClick={() => { void hydrate(); }}>Retry</Button>
+          </div>
+        </div>
+      );
+    }
     return <div className="app-loading">Donder</div>;
   }
 
@@ -93,7 +104,6 @@ export function App() {
       {desktop&&<PerformBar projectEpoch={snapshot.projectEpoch} projectRevision={snapshot.projectRevision} />}
       <StatusBar snapshot={snapshot} />
       <NewProjectDialog />
-      {desktop && <CloudDialog />}
       <SettingsDialog />
       <RecoveryWizardDialog />
       <UnsavedChangesDialog />
@@ -102,7 +112,6 @@ export function App() {
       {snapshot.projectRoot === null && (
         <div className="empty-project">
           <Button icon={FolderOpen} tip="Open Project" command="file.openProject" onClick={() => { runCommand("file.openProject"); }}>Open</Button>
-          {desktop && <Button icon={CloudDownload} tip="Open from Cloud" command="file.openCloud" onClick={() => { runCommand("file.openCloud"); }}>Open from Cloud</Button>}
           <Button icon={Plus} tip="New Project" command="file.newProject" onClick={() => { runCommand("file.newProject"); }}>New</Button>
         </div>
       )}

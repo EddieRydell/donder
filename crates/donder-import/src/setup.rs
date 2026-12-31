@@ -347,6 +347,7 @@ fn refusal(error: ControllerValidationError) -> Result<ControllerSkip, ImportErr
             })
         }
         Invalid::EmptySenderName
+        | Invalid::SenderNameTooLong
         | Invalid::NoUniverses
         | Invalid::InvalidUniverseChannels(_)
         | Invalid::DuplicatePort(_)

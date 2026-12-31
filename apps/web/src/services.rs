@@ -208,7 +208,8 @@ impl Editor {
     ) -> Result<String, String> {
         let request: GuiDocumentRequest =
             serde_json::from_str(request).map_err(|e| e.to_string())?;
-        let mut candidate = self.session()?.clone();
+        let before = self.session()?;
+        let mut candidate = before.clone();
         let (copied, outcome) = match operation {
             "copy" | "cut" => {
                 let selection = serde_json::from_str(data).map_err(|e| e.to_string())?;
@@ -217,7 +218,11 @@ impl Editor {
                 } else {
                     donder_editor::cut_selection(&mut candidate, &request, &selection)
                 }
-                .map_err(|e| format!("{e:?}"))?
+                .map_err(|e| {
+                    donder_editor::refusal(before, &candidate, &request, None, e)
+                        .message()
+                        .to_owned()
+                })?
             }
             "paste" => {
                 let anchor = serde_json::from_str(data).map_err(|e| e.to_string())?;
@@ -225,8 +230,13 @@ impl Editor {
                     .ok_or("Copy some clips or marks first.")?;
                 (
                     None,
-                    donder_editor::paste(&mut candidate, &request, anchor, &pasted)
-                        .map_err(|e| format!("{e:?}"))?,
+                    donder_editor::paste(&mut candidate, &request, anchor, &pasted).map_err(
+                        |e| {
+                            donder_editor::refusal(before, &candidate, &request, None, e)
+                                .message()
+                                .to_owned()
+                        },
+                    )?,
                 )
             }
             _ => return Err("Unknown clipboard command.".into()),

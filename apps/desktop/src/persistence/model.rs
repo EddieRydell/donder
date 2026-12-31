@@ -27,6 +27,8 @@ pub(crate) struct PersistedStore {
     pub(crate) settings: AppSettings,
     pub(crate) workspace_layout: WorkspaceLayoutState,
     pub(crate) last_project: Option<String>,
+    #[serde(default)]
+    pub(crate) recent_projects: Vec<String>,
     pub(crate) projects: BTreeMap<String, PersistedProjectSession>,
     pub(crate) main_window: Option<PersistedWindowState>,
     pub(crate) preview_window: PersistedPreviewWindowState,
@@ -40,6 +42,7 @@ impl Default for PersistedStore {
             settings: AppSettings::default(),
             workspace_layout: WorkspaceLayoutState::default(),
             last_project: None,
+            recent_projects: Vec::new(),
             projects: BTreeMap::new(),
             main_window: None,
             preview_window: PersistedPreviewWindowState {

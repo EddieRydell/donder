@@ -4,6 +4,9 @@ use core::num::NonZeroU32;
 pub(crate) use donder_device_protocol::Mode;
 use donder_language::time::PlaybackRate;
 
+/// Largest clock-rate adjustment accepted from a clock master (±50%).
+pub(crate) const MAX_RATE_PPB: i32 = 500_000_000;
+
 #[derive(Clone, Copy)]
 pub(crate) struct Clock {
     /// The editor clock this estimate follows; `None` before the first sync.
@@ -32,8 +35,9 @@ impl Clock {
             .clamp(0, i128::from(u64::MAX)) as u64
     }
     pub(crate) fn local_at(&self, master: u64) -> u64 {
+        let rate = self.rate_ppb.clamp(-MAX_RATE_PPB, MAX_RATE_PPB);
         let elapsed = (i128::from(master) - i128::from(self.master_anchor)) * 1_000_000_000
-            / (1_000_000_000 + i128::from(self.rate_ppb));
+            / (1_000_000_000 + i128::from(rate));
         (i128::from(self.local_anchor) + elapsed).clamp(0, i128::from(u64::MAX)) as u64
     }
     pub(crate) fn usable(&self, id: NonZeroU32, local: u64) -> bool {

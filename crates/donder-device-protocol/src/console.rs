@@ -49,6 +49,10 @@ pub fn encode_event(event: &ConsoleEvent) -> [u8; EVENT_BYTES] {
 /// The event `bytes` encode, or `None` for bytes no event encodes.
 pub fn decode_event(bytes: &[u8; EVENT_BYTES]) -> Option<ConsoleEvent> {
     let [t0, t1, t2, t3, c0, c1, happening, note, v0, v1, v2, v3] = *bytes;
+    let value = f32::from_le_bytes([v0, v1, v2, v3]);
+    if !value.is_finite() {
+        return None;
+    }
     Some(ConsoleEvent {
         time: SampleTime::from_ticks(u32::from_le_bytes([t0, t1, t2, t3])),
         input: InputEvent {
@@ -60,7 +64,7 @@ pub fn decode_event(bytes: &[u8; EVENT_BYTES]) -> Option<ConsoleEvent> {
                 2 => InputHappening::Move,
                 _ => return None,
             },
-            value: f32::from_le_bytes([v0, v1, v2, v3]),
+            value,
         },
     })
 }

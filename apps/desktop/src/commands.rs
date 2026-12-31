@@ -17,7 +17,6 @@ use donder_editor::dto::{
 
 mod app;
 mod audio;
-mod cloud;
 mod editor;
 mod learn;
 mod output;
@@ -29,7 +28,6 @@ mod workspace;
 
 pub(crate) use app::*;
 pub(crate) use audio::*;
-pub(crate) use cloud::*;
 pub(crate) use editor::*;
 pub(crate) use learn::*;
 pub(crate) use output::*;
@@ -48,10 +46,6 @@ pub(crate) fn register(builder: Builder<tauri::Wry>) -> Builder<tauri::Wry> {
         apply_workspace_path_change,
         get_restored_view_state,
         open_project_dialog,
-        begin_cloud_download,
-        write_cloud_chunk,
-        finish_cloud_download,
-        read_cloud_chunk,
         choose_new_project_parent_directory,
         choose_profile_directory,
         open_file,

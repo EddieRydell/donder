@@ -53,6 +53,47 @@ pub(crate) fn resample(mono: &[f64], rate: u32) -> Result<Vec<f32>, AnalysisErro
     Ok(resampled.into_iter().map(|sample| sample as f32).collect())
 }
 
+/// Resample interleaved floating-point audio from `from_rate` to `to_rate`.
+pub fn resample_interleaved(
+    samples: &[f32],
+    channels: usize,
+    from_rate: u32,
+    to_rate: u32,
+) -> Result<Vec<f32>, AnalysisError> {
+    if channels == 0 || from_rate == 0 || to_rate == 0 {
+        return Err(AnalysisError::UnsupportedLayout);
+    }
+    if from_rate == to_rate || samples.is_empty() {
+        return Ok(samples.to_vec());
+    }
+    let frames = samples.len() / channels;
+    let error = |error: &dyn std::fmt::Display| AnalysisError::Resample(error.to_string());
+    let ratio = f64::from(to_rate) / f64::from(from_rate);
+    let parameters = SincInterpolationParameters::new(SINC_LENGTH, WindowFunction::Blackman2)
+        .oversampling_factor(SINC_OVERSAMPLING)
+        .interpolation(SincInterpolationType::Quadratic);
+    let mut resampler = Async::<f32>::new_sinc(
+        ratio,
+        1.0,
+        &parameters,
+        RESAMPLE_CHUNK,
+        channels,
+        FixedAsync::Input,
+    )
+    .map_err(|e| error(&e))?;
+    let input = InterleavedSlice::new(&samples[..frames * channels], channels, frames)
+        .map_err(|e| error(&e))?;
+    let capacity = resampler.process_all_needed_output_len(frames);
+    let mut resampled = vec![0.0f32; capacity * channels];
+    let mut output =
+        InterleavedSlice::new_mut(&mut resampled, channels, capacity).map_err(|e| error(&e))?;
+    let (_, produced) = resampler
+        .process_all_into_buffer(&input, &mut output, frames, None)
+        .map_err(|e| error(&e))?;
+    resampled.truncate(produced * channels);
+    Ok(resampled)
+}
+
 /// Slaney mel scale: linear below 1 kHz, logarithmic above.
 fn hz_to_mel(hz: f64) -> f64 {
     if hz >= SLANEY_MIN_LOG_HZ {

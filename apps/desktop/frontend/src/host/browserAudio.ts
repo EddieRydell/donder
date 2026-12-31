@@ -58,7 +58,7 @@ export function browserAudio(
   }
   function fail(error: unknown) {
     halt();
-    update({ state: "error", lastError: String(error) });
+    update({ state: "error", lastError: error instanceof Error ? error.message : String(error) });
   }
   function load(doc: SequenceGuiDocument | null) {
     halt();

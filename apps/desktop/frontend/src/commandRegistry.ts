@@ -1,6 +1,5 @@
 import {appWindow,desktop} from "#host";
 import { commands } from "./api";
-import { showCloudComingSoon } from "./host/cloud";
 import { effectiveEditorViewMode, isGuiShell } from "./editorViewMode";
 import { openProjectDialog, runWorkspaceTransition, useTransitionStore } from "./workspaceTransitions";
 import { navigateBackInGui, navigateToText } from "./workspace/navigation";
@@ -63,12 +62,6 @@ const appCommands: Record<AppCommandId, CommandDefinition> = {
   "file.openProject": command("Open Project...", "File", ["folder", "workspace"], async () => {
     await openProjectDialog();
   }, always, [shortcut("o", { primary: true })]),
-  "file.openCloud": command("Open from Cloud...", "File", ["download","projects"], () => {
-    showCloudComingSoon("open");
-  }, () => desktop),
-  "file.saveCloud": command("Save to Cloud...", "File", ["upload","projects"], () => {
-    showCloudComingSoon("save");
-  }, () => desktop && hasProject()),
   "file.save": command("Save All", "File", ["write"], async () => {
     await runSnapshotCommand(commands.saveAll);
   }, hasProject, [shortcut("s", { primary: true })]),

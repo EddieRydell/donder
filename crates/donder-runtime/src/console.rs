@@ -111,7 +111,7 @@ impl Router {
             happening,
             value,
         } = event.input;
-        if usize::from(control) >= self.axes.len() {
+        if usize::from(control) >= self.axes.len() || !value.is_finite() {
             return;
         }
         let value = value.clamp(0.0, 1.0);

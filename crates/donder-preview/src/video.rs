@@ -509,10 +509,25 @@ struct EncodedSong {
 
 /// Decode the song to stereo and encode it as AAC-LC.
 fn encode_song(path: &Utf8Path, start: u64, end: u64) -> Result<EncodedSong, String> {
+    const AAC_SAMPLE_RATES: &[u32] = &[
+        8_000, 11_025, 12_000, 16_000, 22_050, 24_000, 32_000, 44_100, 48_000, 64_000, 88_200,
+        96_000,
+    ];
     let audio_error =
         |message: String| format!("Could not read the sequence audio {path}: {message}");
-    let audio = donder_audio_analysis::decode_audio(path.as_std_path())
+    let mut audio = donder_audio_analysis::decode_audio(path.as_std_path())
         .map_err(|error| audio_error(error.to_string()))?;
+    if !AAC_SAMPLE_RATES.contains(&audio.sample_rate) {
+        let target_rate = 48_000;
+        audio.samples = donder_audio_analysis::resample_interleaved(
+            &audio.samples,
+            audio.channels,
+            audio.sample_rate,
+            target_rate,
+        )
+        .map_err(|error| audio_error(error.to_string()))?;
+        audio.sample_rate = target_rate;
+    }
     let encoder = Encoder::new(EncoderParams {
         bit_rate: BitRate::Cbr(AAC_BITS_PER_SECOND),
         sample_rate: audio.sample_rate,

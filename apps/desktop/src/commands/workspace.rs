@@ -51,6 +51,7 @@ pub(crate) fn apply_workspace_path_change(
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn get_restored_view_state(state: State<'_, DesktopState>) -> ProjectRestoreState {
+    state.mark_frontend_ready();
     state.restored_view_state()
 }
 

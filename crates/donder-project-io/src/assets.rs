@@ -79,14 +79,19 @@ fn decode_frames(bytes: &[u8]) -> Result<Vec<(image::RgbaImage, u32)>, String> {
         .with_guessed_format()
         .map_err(|error| error.to_string())?;
     let animation = |frames: image::Frames<'_>| -> Result<Vec<_>, String> {
-        frames
-            .map(|frame| {
-                let frame = frame.map_err(error)?;
-                let (numerator, denominator) = frame.delay().numer_denom_ms();
-                let millis = numerator / denominator.max(1);
-                Ok((frame.into_buffer(), millis))
-            })
-            .collect()
+        let mut decoded = Vec::new();
+        for frame in frames {
+            if decoded.len() >= MAX_ANIMATION_FRAMES {
+                return Err(format!(
+                    "animated image has more than {MAX_ANIMATION_FRAMES} frames"
+                ));
+            }
+            let frame = frame.map_err(error)?;
+            let (numerator, denominator) = frame.delay().numer_denom_ms();
+            let millis = numerator / denominator.max(1);
+            decoded.push((frame.into_buffer(), millis));
+        }
+        Ok(decoded)
     };
     let file = || std::io::Cursor::new(bytes);
     match reader.format() {
@@ -117,6 +122,10 @@ fn decode_frames(bytes: &[u8]) -> Result<Vec<(image::RgbaImage, u32)>, String> {
 
 /// The fastest an animation plays, in frames a second.
 const MAX_IMAGE_RATE: u32 = 50;
+/// Maximum frames decoded from an animated image file.
+const MAX_ANIMATION_FRAMES: usize = 2_048;
+/// Maximum expanded RGB pixel bytes for one derived image asset.
+const MAX_IMAGE_PIXELS_BYTES: usize = 32 * 1024 * 1024;
 
 /// `frames` scaled so the longer side is at most the source's size, over
 /// black where they are transparent, shown at one rate: each frame repeats
@@ -135,14 +144,26 @@ fn image(frames: &[(image::RgbaImage, u32)], source: &ImageSource) -> Image {
         .map(|(_, millis)| if *millis <= 10 { 100 } else { *millis })
         .collect();
     let animated = frames.len() > 1;
-    let tick = lengths
+    let frame_bytes = (width as usize)
+        .saturating_mul(height as usize)
+        .saturating_mul(3)
+        .max(1);
+    let max_expanded = (MAX_IMAGE_PIXELS_BYTES / frame_bytes).max(frames.len());
+    let mut tick = lengths
         .iter()
         .copied()
         .min()
         .unwrap_or(100)
         .max(1000 / MAX_IMAGE_RATE);
+    if animated {
+        let total_ms: u64 = lengths.iter().map(|&ms| u64::from(ms)).sum();
+        let min_tick = total_ms
+            .div_ceil(max_expanded as u64)
+            .min(u64::from(u32::MAX)) as u32;
+        tick = tick.max(min_tick.max(1));
+    }
     let mut pixels = Vec::new();
-    let mut count = 0;
+    let mut count = 0u32;
     for ((frame, _), length) in frames.iter().zip(&lengths) {
         let resized =
             image::imageops::resize(frame, width, height, image::imageops::FilterType::Triangle);
@@ -153,15 +174,18 @@ fn image(frames: &[(image::RgbaImage, u32)], source: &ImageSource) -> Image {
                 |channel: u8| ((u32::from(channel) * u32::from(alpha) + 127) / 255) as u8;
             rgb.extend([over_black(red), over_black(green), over_black(blue)]);
         }
+        let remaining = max_expanded.saturating_sub(count as usize).max(1);
         let repeats = if animated {
-            ((*length as f32 / tick as f32).round() as u32).max(1)
+            ((*length as f32 / tick as f32).round() as u32)
+                .max(1)
+                .min(remaining as u32)
         } else {
             1
         };
         for _ in 0..repeats {
             pixels.extend_from_slice(&rgb);
         }
-        count += repeats;
+        count = count.saturating_add(repeats);
     }
     Image {
         width,

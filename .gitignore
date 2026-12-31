@@ -37,7 +37,9 @@ Thumbs.db
 .vscode/
 .codex/
 .agents/
+.claude/
 .eslintcache
+apps/desktop/binaries/
 
 # Local environment files
 .env

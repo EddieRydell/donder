@@ -13,9 +13,9 @@ and a portable vector bytecode backend. The current production compiler and
 runtime are written in Rust. Compilation is single-threaded, and the embedded
 runtime uses `no_std + alloc`.
 
-This page is an introduction to the design. For the implementation, see
-[Effect compiler](effect_compiler.md); for the semantics, see
-[Effect calculus](effect_calculus.md).
+This page is an introduction to the design. For the pipeline and inspection
+tools, see [Sequence compiler](sequence_compiler.md); for the authoritative module
+map, see [Executable specification](spec.md).
 
 ## Why compile a light show?
 
@@ -96,8 +96,8 @@ Interning gives equal syntax the same identity, but does not itself prescribe
 where or how many times that expression will execute. The compiler still has to
 choose whether to share, specialize, materialize or recompute it.
 
-See [IR analysis](../crates/donder-compiler/src/ir/analysis.rs) and
-[lowering](../crates/donder-compiler/src/ir/lower.rs).
+See [interval bounds](../crates/donder-esat/src/bounds.rs) and
+[term store and lowering](../crates/donder-compiler/src/store/mod.rs).
 
 ### Equality saturation and specialization
 
@@ -187,9 +187,9 @@ stencils and scans, rather than forcing every effect into a scalar arithmetic
 loop.
 
 Prepared shows contain the programs, their bindings, sampled resources and
-output routing. The same runtime is used for host playback and firmware;
-the current effect execution backend is portable bytecode, not generated
-native CPU or GPU code.
+output routing. The same portable bytecode runtime is used for host CPU
+playback and ESP32 firmware; on desktop, Preview, live output, and exports
+can also compile shows to WGSL GPU compute shaders via `donder-gpu`.
 
 Read [Architecture](architecture.md) for the boundaries between the compiler,
 runtime, editor and output transports, and [ESP32 controllers](esp32_loading.md)
@@ -230,8 +230,7 @@ reproduce comparisons for a particular revision.
 ## Explore the implementation
 
 - [Effect language](effect_language.md): the surface language and observations.
-- [Effect compiler](effect_compiler.md): IR, rules, extraction, scheduling and bytecode.
-- [Effect calculus](effect_calculus.md): the semantic contract and lowering rules.
+- [Sequence compiler](sequence_compiler.md): pipeline overview, invariants, and inspection tools.
 - [Executable specification](spec.md): implementation ownership and extensions.
 - [Performance](performance.md): measured compiler and runtime behavior.
 - [Testing and benchmarks](testing.md): reference checks and benchmark workflows.

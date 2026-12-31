@@ -18,6 +18,7 @@ export type SystemFailure = "command" | "documentSync" | "viewState" | "menu" | 
 
 type AppStore = {
   snapshot: AppSnapshot | null;
+  hydrateError: string | null;
   settledProjectHealth: AppSnapshot["projectHealth"];
   restoreState: ProjectRestoreState | null;
   guiRequest: GuiDocumentRequest | null;
@@ -57,6 +58,7 @@ type AppStore = {
 
 export const useAppStore = create<AppStore>((set) => ({
   snapshot: null,
+  hydrateError: null,
   settledProjectHealth: "closed",
   restoreState: null,
   guiRequest: null,
@@ -144,11 +146,16 @@ export const useAppStore = create<AppStore>((set) => ({
     });
   },
   hydrate: async () => {
-    const initial = await commands.getSnapshot();
-    const snapshot = await commands.setPreviewAppearance(previewAppearance(initial.settings));
-    useAppStore.getState().setSnapshot(snapshot, "hydrate");
-    const restoreState = await commands.getRestoredViewState();
-    useAppStore.getState().setRestoreState(restoreState);
+    set({ hydrateError: null });
+    try {
+      const initial = await commands.getSnapshot();
+      const snapshot = await commands.setPreviewAppearance(previewAppearance(initial.settings));
+      useAppStore.getState().setSnapshot(snapshot, "hydrate");
+      const restoreState = await commands.getRestoredViewState();
+      useAppStore.getState().setRestoreState(restoreState);
+    } catch (error: unknown) {
+      set({ hydrateError: errorMessage(error) });
+    }
   }
 }));
 

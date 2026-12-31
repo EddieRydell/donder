@@ -32,9 +32,9 @@ The guide includes working examples of both workflows.
   layout, fixture definitions, sequences, consoles, curves and gradients. The Donder app edits
   these too, so keep them in the exact form described below.
 - `*.donder` documents are scripts: effects and operators, such as
-  `effects/standard.donder` and `operators/standard.donder`, the editable
-  standard libraries, and `effects/space.donder` and `operators/space.donder`,
-  the 3D ones.
+  `effects/standard.donder`, `effects/xlights.donder` and
+  `operators/standard.donder`, the editable standard libraries, and
+  `effects/space.donder` and `operators/space.donder`, the 3D ones.
 
 Fixtures define pixel geometry, the project's one layout places fixtures and
 groups, and the project's routes send pixels to controller channels. The layout lists every fixture and group once in
@@ -181,6 +181,10 @@ and curves run `0..1` like every other effect's; sliders Vixen sets in its own
 work on each pixel's exact position, stretched around the target's center by
 `scale_x` and `scale_y`. They look close to Vixen's effects, not identical.
 Read a definition's comment before using it.
+
+`effects/xlights.donder` holds effects ported from xLights (such as `Spirals`,
+`Pinwheel`, `Shockwave`, `Snowflakes`, `Fire`, `Plasma`, `Wave` and others),
+matching the structure used by xLights sequence import.
 
 `effects/space.donder` and `operators/space.donder` hold effects and operators
 that use the depth of the layout: each is a solid thing in space, and a light

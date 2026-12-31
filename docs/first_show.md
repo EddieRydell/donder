@@ -1,7 +1,8 @@
 # Create your first LED show
 
-Create a project with **File > New Project**. Donder starts with an empty layout,
-no outputs, and a sequence, stored inside `project.data.donder`. Open Layout,
+Create a project with **File > New Project**. Donder starts with an empty layout
+(`layouts/layout.data.donder`), no outputs, and a sequence
+(`sequences/sequence.data.donder`), wired from `project.data.donder`. Open Layout,
 Outputs and the sequence from the project overview.
 Every open object has a description bar at the top for notes about it.
 

@@ -113,6 +113,7 @@ pub(crate) struct DesktopServices {
     persistence: PersistenceService,
     preview_wake: crate::preview::PreviewWake,
     autosave_generation: std::sync::atomic::AtomicU32,
+    frontend_ready: AtomicBool,
     /// Which polls run, indexed by [`Poll`]; at most one of each.
     polls: [AtomicBool; 3],
 }
@@ -297,6 +298,7 @@ impl DesktopState {
                     persistence: PersistenceService::new(),
                     preview_wake,
                     autosave_generation: std::sync::atomic::AtomicU32::new(0),
+                    frontend_ready: AtomicBool::new(false),
                     polls: Default::default(),
                 }
             },
@@ -305,6 +307,14 @@ impl DesktopState {
 
     pub(crate) fn persistence(&self) -> &PersistenceService {
         &self.persistence
+    }
+
+    pub(crate) fn mark_frontend_ready(&self) {
+        self.frontend_ready.store(true, Ordering::Release);
+    }
+
+    pub(crate) fn is_frontend_ready(&self) -> bool {
+        self.frontend_ready.load(Ordering::Acquire)
     }
 
     pub(crate) fn preview_wake(&self) -> crate::preview::PreviewWake {

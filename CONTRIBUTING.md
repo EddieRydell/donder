@@ -10,9 +10,9 @@ Read [development](docs/development.md) for setup and
 - Open every pull request as a draft. Mark it ready for review only after
   `cargo fmt` and `pnpm check` pass locally and you have fixed every issue you
   know of.
-- `pnpm check` is the CI. There is no hosted CI, so run it yourself and say in
-  the description that it passed. Do not skip hooks or relax lints to get a
-  pass.
+- `pnpm check` is the CI. There is no hosted PR CI (only the release workflow
+  runs `pnpm check` before tagging), so run it yourself and say in the
+  description that it passed. Do not skip hooks or relax lints to get a pass.
 - You don't need to open an issue before a PR, although you can if you want to.
 - Keep one concern per pull request. Avoid drive-by edits to unrelated code,
   lockfiles, IDE files or generated assets.
@@ -29,8 +29,9 @@ Read [development](docs/development.md) for setup and
   the documentation are that interface.
 - **No telemetry, accounts or cloud services.** The app works fully offline;
   network traffic is limited to show output.
-- **No native code generation for effects.** Effects stay VM bytecode, and
-  playback speed comes from the VM and show compilation.
+- **No native CPU code generation for effects.** Portable execution stays VM
+  bytecode (CPU and ESP32); desktop GPU acceleration compiles to portable WGSL
+  compute shaders via `donder-gpu`.
 
 ## Dependencies
 
@@ -60,8 +61,8 @@ dependencies can't do the job.
   `pnpm generate:bindings` and `apps/desktop/gen/schemas/` with the Tauri
   tooling; don't edit them by hand.
 - **Frontend styling lives in CSS.** Colors and other static styling values are
-  defined in `apps/desktop/frontend/src/styles.css` and reached from runtime
-  code through `apps/desktop/frontend/src/theme.ts`.
+  defined in `apps/desktop/frontend/src/styles/tokens.css` and reached from
+  runtime code through `apps/desktop/frontend/src/theme.ts`.
 
 ## Runtime and embedded
 

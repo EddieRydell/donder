@@ -19,14 +19,6 @@ export const commands = {
 	getRestoredViewState: () => __TAURI_INVOKE<ProjectRestoreState>("get_restored_view_state").then((v) => (({...v,editorStates:Object.fromEntries(Object.entries(v.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})])),graphViews:Object.fromEntries(Object.entries(v.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})]))}) as typeof v)),
 	/**  Ask the user to choose a project. Desktop returns a file path for requestTransition. The browser opens a folder directly. */
 	openProjectDialog: () => __TAURI_INVOKE<string | null>("open_project_dialog"),
-	/**  Choose a parent directory for a new local cloud copy. Never overwrite the user's working folder. */
-	beginCloudDownload: (name: string) => typedError<boolean, string>(__TAURI_INVOKE("begin_cloud_download", { name })),
-	/**  Write a project file in order to the new download folder. Use null bytes for an empty directory. */
-	writeCloudChunk: (path: string, offset: number, bytes: number[] | null) => typedError<null, string>(__TAURI_INVOKE("write_cloud_chunk", { path, offset, bytes })),
-	/**  Keep the downloaded project and return its local entrypoint, or discard an incomplete transfer. */
-	finishCloudDownload: (keep: boolean) => typedError<string | null, string>(__TAURI_INVOKE("finish_cloud_download", { keep })),
-	/**  Read a chunk of a saved file from the current desktop workspace for a cloud copy. An empty result marks EOF. */
-	readCloudChunk: (projectEpoch: number, path: string, offset: number) => typedError<number[], string>(__TAURI_INVOKE("read_cloud_chunk", { projectEpoch, path, offset })),
 	/**  Ask the user where to create a project. Returns the parent folder path or null on cancellation. */
 	chooseNewProjectParentDirectory: () => __TAURI_INVOKE<string | null>("choose_new_project_parent_directory"),
 	/**  Pick an xLights or Vixen folder. Returns the folder and its sequence paths. For importProject pass sequenceFiles null for all, [] for setup only, or the desired paths. */
@@ -244,7 +236,7 @@ export const ACCESS_POINT_PASSWORD = "12345678" as const;
 
 /* Types */
 /**  Commands the workbench runs, whatever editor is open. */
-export type AppCommandId = "file.newProject" | "file.importProject" | "file.openProject" | "file.openCloud" | "file.saveCloud" | "file.save" | "file.reloadFromDisk" | "file.export" | "file.closeEditor" | "file.closeWindow" | "file.settings" | "file.keybindings" | "edit.undo" | "edit.redo" | "view.toggleGuiMode" | "view.togglePreviewWindow" | "view.togglePreviewThreeD" | "view.toggleSpectrogram" | "view.toggleMarksLaneOnly" | "view.toggleSequenceSnap" | "view.toggleSpatialSnap" | "view.openLayerGraph" | "view.toggleProjectTree" | "view.focusExplorer" | "view.focusSearch" | "view.focusProblems" | "workbench.commandPalette" | "project.reload" | "project.repair" | "perform.stop";
+export type AppCommandId = "file.newProject" | "file.importProject" | "file.openProject" | "file.save" | "file.reloadFromDisk" | "file.export" | "file.closeEditor" | "file.closeWindow" | "file.settings" | "file.keybindings" | "edit.undo" | "edit.redo" | "view.toggleGuiMode" | "view.togglePreviewWindow" | "view.togglePreviewThreeD" | "view.toggleSpectrogram" | "view.toggleMarksLaneOnly" | "view.toggleSequenceSnap" | "view.toggleSpatialSnap" | "view.openLayerGraph" | "view.toggleProjectTree" | "view.focusExplorer" | "view.focusSearch" | "view.focusProblems" | "workbench.commandPalette" | "project.reload" | "project.repair" | "perform.stop";
 
 export type AppSettings = {
 	reopenLastProject: boolean,

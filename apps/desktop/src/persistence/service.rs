@@ -176,6 +176,11 @@ impl PersistenceService {
             .unwrap_or_else(PersistedProjectSession::new);
         let session = session.with_snapshot(snapshot);
         inner.store.projects.insert(project_root.clone(), session);
+        inner
+            .store
+            .recent_projects
+            .retain(|entry| entry != &project_root);
+        inner.store.recent_projects.push(project_root.clone());
         inner.store.last_project = Some(project_root);
         trim_recent_projects(&mut inner.store);
         inner.save_now()
@@ -504,20 +509,40 @@ fn persistence_path(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 fn trim_recent_projects(store: &mut PersistedStore) {
+    store
+        .recent_projects
+        .retain(|project| store.projects.contains_key(project));
     if store.projects.len() <= MAX_RECENT_PROJECTS {
         return;
     }
     let protected = store.last_project.clone();
-    let remove = store
-        .projects
-        .keys()
-        .filter(|project| Some((*project).as_str()) != protected.as_deref())
-        .take(store.projects.len().saturating_sub(MAX_RECENT_PROJECTS))
-        .cloned()
-        .collect::<Vec<_>>();
-    for project in remove {
-        store.projects.remove(&project);
+    let excess = store.projects.len().saturating_sub(MAX_RECENT_PROJECTS);
+    let mut remove = Vec::with_capacity(excess);
+    // Evict untracked entries first, then least-recently-used entries.
+    for project in store.projects.keys() {
+        if remove.len() >= excess {
+            break;
+        }
+        if Some(project.as_str()) != protected.as_deref()
+            && !store.recent_projects.iter().any(|entry| entry == project)
+        {
+            remove.push(project.clone());
+        }
     }
+    for project in &store.recent_projects {
+        if remove.len() >= excess {
+            break;
+        }
+        if Some(project.as_str()) != protected.as_deref() {
+            remove.push(project.clone());
+        }
+    }
+    for project in &remove {
+        store.projects.remove(project);
+    }
+    store
+        .recent_projects
+        .retain(|project| store.projects.contains_key(project));
 }
 
 #[cfg(test)]

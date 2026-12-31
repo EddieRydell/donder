@@ -61,18 +61,20 @@ impl<'a> Delta<'a> {
         for &word in operations {
             match operation(word)? {
                 Operation::Keep(run) => {
-                    base += run;
-                    target += run;
+                    base = base.checked_add(run)?;
+                    target = target.checked_add(run)?;
                 }
-                Operation::Drop(run) => base += run,
+                Operation::Drop(run) => {
+                    base = base.checked_add(run)?;
+                }
                 Operation::Insert(run) => {
-                    target += run;
-                    insert += run;
+                    target = target.checked_add(run)?;
+                    insert = insert.checked_add(run)?;
                 }
             }
         }
-        (base * 4 == header.base_bytes as usize
-            && target * 4 == header.target_bytes as usize
+        (base.checked_mul(4) == Some(header.base_bytes as usize)
+            && target.checked_mul(4) == Some(header.target_bytes as usize)
             && insert == inserted.len())
         .then_some(Self {
             header,

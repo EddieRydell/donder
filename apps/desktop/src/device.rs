@@ -129,7 +129,10 @@ impl DeviceClient {
             .map_err(|error| {
                 format!("Could not send the show change to the controller: {error}")
             })?;
-        if response.status() == reqwest::StatusCode::CONFLICT {
+        if matches!(
+            response.status(),
+            reqwest::StatusCode::CONFLICT | reqwest::StatusCode::PAYLOAD_TOO_LARGE
+        ) {
             return Ok(false);
         }
         if response.status() == reqwest::StatusCode::UNPROCESSABLE_ENTITY {

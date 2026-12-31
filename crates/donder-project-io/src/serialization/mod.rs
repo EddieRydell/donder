@@ -51,7 +51,26 @@ pub fn write_source_texts(
                 source: io::Error::other(message),
             }
         })?;
-        let path = root.join(relative);
+        let mut current = root.to_path_buf();
+        for component in relative.as_str().split('/') {
+            current.push(component);
+            match fs::symlink_metadata(&current) {
+                Ok(meta) if meta.file_type().is_symlink() => {
+                    return Err(ExportProjectError::Io {
+                        path: current,
+                        source: io::Error::other("Cannot write through a symbolic link"),
+                    });
+                }
+                Err(error) if error.kind() != io::ErrorKind::NotFound => {
+                    return Err(ExportProjectError::Io {
+                        path: current,
+                        source: error,
+                    });
+                }
+                _ => {}
+            }
+        }
+        let path = current;
         if read_previous(&path)? != write.expected {
             return Err(ExportProjectError::Io {
                 path,

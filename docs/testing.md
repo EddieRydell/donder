@@ -120,7 +120,7 @@ process, including rule initialization and first-use queries. It excludes
 process creation and project loading. Start a new process for each first-use sample.
 
 - `fresh_compile` starts a new `Compiler` after first use, with an empty
-  `ir::Arena` and no lowered declarations.
+  `TermStore` and no lowered declarations.
 - `unchanged_compile` repeats a show on the same compiler. Lexical facts
   can survive between calls. Show equations and placements are rebuilt.
 - `incremental_compile` alternates the original show and one with the

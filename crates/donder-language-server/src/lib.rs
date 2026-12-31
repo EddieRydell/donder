@@ -53,9 +53,11 @@ pub struct Server {
     workspace: Workspace,
     /// Kept across sessions: each `initialize` starts a fresh workspace.
     source: Option<Arc<dyn DocumentSource + Sync>>,
-    shutdown: bool,
+    shutdown_received: bool,
+    exited: bool,
 }
 
+const INVALID_REQUEST: i32 = -32600;
 const METHOD_NOT_FOUND: i32 = -32601;
 const INVALID_PARAMS: i32 = -32602;
 const REQUEST_FAILED: i32 = -32803;
@@ -128,13 +130,19 @@ impl Server {
         Self {
             workspace: Workspace::with_checker(Checker::Host(Arc::clone(&source))),
             source: Some(source),
-            shutdown: false,
+            shutdown_received: false,
+            exited: false,
         }
     }
 
     /// Whether the client asked to exit.
     pub fn exited(&self) -> bool {
-        self.shutdown
+        self.exited
+    }
+
+    /// Whether the client sent a `shutdown` request before exiting.
+    pub fn shutdown_received(&self) -> bool {
+        self.shutdown_received
     }
 
     /// Handle one message; returns the messages to send.
@@ -231,7 +239,7 @@ impl Server {
                 Vec::new()
             }
             "exit" => {
-                self.shutdown = true;
+                self.exited = true;
                 Vec::new()
             }
             _ => Vec::new(),
@@ -239,6 +247,9 @@ impl Server {
     }
 
     fn request(&mut self, method: &str, params: Value) -> Reply {
+        if self.shutdown_received {
+            return Err((INVALID_REQUEST, "Server is shutting down".into()));
+        }
         match method {
             "initialize" => {
                 // A client starts each session afresh, as for another project.
@@ -247,10 +258,12 @@ impl Server {
                     None => Checker::Own(Box::default()),
                 });
                 let initialize = decode::<InitializeParams>(params)?;
+                #[allow(deprecated)]
                 let root = initialize
                     .workspace_folders
                     .and_then(|folders| folders.into_iter().next())
-                    .and_then(|folder| uri_path(folder.uri.as_str()));
+                    .and_then(|folder| uri_path(folder.uri.as_str()))
+                    .or_else(|| initialize.root_uri.and_then(|uri| uri_path(uri.as_str())));
                 if let Some(root) = root {
                     self.workspace.root = Some(root);
                     self.workspace.stale = true;
@@ -260,7 +273,10 @@ impl Server {
                     "serverInfo": { "name": "donder", "version": env!("CARGO_PKG_VERSION") },
                 }))
             }
-            "shutdown" => Ok(Value::Null),
+            "shutdown" => {
+                self.shutdown_received = true;
+                Ok(Value::Null)
+            }
             "textDocument/hover" => self.hover(decode(params)?),
             "textDocument/completion" => self.completion(decode(params)?),
             "textDocument/signatureHelp" => self.signature_help(decode(params)?),
@@ -663,17 +679,19 @@ impl Server {
                 }));
             }
         }
-        out.push(CodeActionOrCommand::CodeAction(CodeAction {
-            title: "Open Repair Wizard (fix across project)…".into(),
-            kind: Some(CodeActionKind::QUICKFIX),
-            command: Some(lsp_types::Command {
-                title: "Open Repair Wizard…".into(),
-                command: "donder.openRepairWizard".into(),
-                arguments: None,
-            }),
-            diagnostics: Some(vec![diagnostic]),
-            ..CodeAction::default()
-        }));
+        if self.source.is_some() {
+            out.push(CodeActionOrCommand::CodeAction(CodeAction {
+                title: "Open Repair Wizard (fix across project)…".into(),
+                kind: Some(CodeActionKind::QUICKFIX),
+                command: Some(lsp_types::Command {
+                    title: "Open Repair Wizard…".into(),
+                    command: "donder.openRepairWizard".into(),
+                    arguments: None,
+                }),
+                diagnostics: Some(vec![diagnostic]),
+                ..CodeAction::default()
+            }));
+        }
         out
     }
 

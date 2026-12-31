@@ -45,6 +45,20 @@ impl ArtNetSender {
     ) -> Result<(), OutputError> {
         for frame in frames {
             for (address, channels) in self.config.universes.iter() {
+                let slice = frame
+                    .slots
+                    .get(channels.start as usize..channels.end as usize)
+                    .ok_or_else(|| {
+                        codec_error(
+                            self.id,
+                            format_args!(
+                                "frame has {} channels, fewer than Art-Net universe {address} requires ({})",
+                                frame.slots.len(),
+                                channels.end
+                            ),
+                            "channel slice out of range",
+                        )
+                    })?;
                 let command = ArtCommand::Output(Output {
                     sequence: self.sequence,
                     physical: 0,
@@ -58,9 +72,7 @@ impl ArtNetSender {
                             error,
                         )
                     })?,
-                    data: PaddedData::from(
-                        frame.slots[channels.start as usize..channels.end as usize].to_vec(),
-                    ),
+                    data: PaddedData::from(slice.to_vec()),
                     ..Output::default()
                 });
                 let bytes = command.write_to_buffer().map_err(|error| {
@@ -83,12 +95,12 @@ impl ArtNetSender {
                         )
                     })?;
             }
+            self.sequence = if self.sequence == u8::MAX {
+                1
+            } else {
+                self.sequence + 1
+            };
         }
-        self.sequence = if self.sequence == u8::MAX {
-            1
-        } else {
-            self.sequence + 1
-        };
         Ok(())
     }
 

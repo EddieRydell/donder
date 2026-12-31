@@ -38,11 +38,22 @@ impl DesktopState {
                     });
                 }
                 Some(TransitionDecision::Discard) => {}
-                _ => {
+                None => {
+                    let saved = self.write_working_sources();
+                    let snapshot = self.update_snapshot(|_| {});
+                    if saved.is_err() {
+                        return Ok(TransitionResult::NeedsDecision {
+                            snapshot,
+                            dirty_paths,
+                        });
+                    }
+                }
+                Some(TransitionDecision::SaveAll) => {
                     let saved = self.write_working_sources();
                     self.update_snapshot(|_| {});
                     saved?;
                 }
+                Some(TransitionDecision::Cancel) => unreachable!("cancel returns above"),
             }
         }
         let close_application = matches!(request.transition, WorkspaceTransition::CloseApplication);
@@ -97,10 +108,16 @@ impl DesktopState {
                 sequence_files.as_deref(),
             ),
             WorkspaceTransition::CloseApplication => {
-                self.devices
+                if let Err(error) = self
+                    .devices
                     .playback
-                    .stop_for_source(self.snapshot().project_epoch, None)?;
-                self.persistence.record_snapshot(&self.snapshot())?;
+                    .stop_for_source(self.snapshot().project_epoch, None)
+                {
+                    eprintln!("Could not stop devices while closing: {error}");
+                }
+                if let Err(error) = self.persistence.record_snapshot(&self.snapshot()) {
+                    eprintln!("Could not save desktop state while closing: {error}");
+                }
                 let mut workspace = lock_unpoisoned(&self.workspace);
                 workspace.close_authorization = Some((
                     workspace.view.project_epoch,
@@ -138,7 +155,9 @@ impl DesktopState {
                 );
             }
         }
-        self.persistence.record_snapshot(&self.snapshot())?;
+        if let Err(error) = self.persistence.record_snapshot(&self.snapshot()) {
+            eprintln!("Could not save desktop state before exit: {error}");
+        }
         close()
     }
 

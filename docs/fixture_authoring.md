@@ -115,14 +115,11 @@ a file named after them in the fixtures folder and open for editing. Existing
 reusable fixtures can be added from the Add fixture submenu.
 
 Right-click a fixture row to edit it, change its name and description, or
-remove it. Removing
-an inline fixture removes its owned shape data. Copying an inline fixture creates
-independent geometry. Referenced fixture data remains available after removing
-its placements, whether its declaration is in the same file or another file.
-Editing a shared fixture
-changes all instances referencing it. A fixture opens full size in the editor, in place
-of the layout, with the breadcrumb leading back to the layout; one in another document opens in
-its editor tab.
+remove it. Removing a fixture placement leaves its named `FixtureDefinition`
+available, whether declared in the same file or another file. Editing a shared
+fixture definition changes all instances referencing it. A fixture opens full
+size in the editor, in place of the layout, with the breadcrumb leading back to
+the layout; one in another document opens in its editor tab.
 
 Each fixture is placed once, but a fixture or group may be a member of several
 groups, such as `roofs` and `left_side` both listing `left_roof`. The hierarchy
@@ -160,8 +157,9 @@ automatically.
 
 ## Authored format
 
-An owned fixture places its geometry directly inside the layout item. It needs
-no extra named declaration:
+Each fixture in a `Layout` references a named `FixtureDefinition` (either in the
+same file, such as `definition: strip`, or through an import, such as
+`definition: fixtures.strip`):
 
 ```text
 Layout main {
@@ -171,7 +169,7 @@ Layout main {
     Fixture {
       name: front_left,
       description: none,
-      definition: FixtureDefinition { description: none, shapes: [] },
+      definition: fixtures.strip,
       transform: Transform {
         position: (0m, 0m, 0m),
         rotation: (0.0, 0.0, 0.0),
@@ -182,8 +180,7 @@ Layout main {
 }
 ```
 
-A reference instead uses `definition: strip` (or `fixtures.strip` through an
-import). The named declaration is reusable independently of where its document is
+The named declaration is reusable independently of where its document is
 stored:
 
 ```text
@@ -210,8 +207,9 @@ it. Positions and diameters are distances in meters, exact to the micrometer
 (`0.35m`); rotations are degrees and other lengths are meters as floats. Each
 shape and fixture must have at most 1,000,000 pixels. Individual shapes have
 positive counts, while an empty fixture is valid. Shape names are unique within
-the fixture, and fixture and group names are unique within the layout, so routes
-and clips reach them as `layout.fixture`. A layout's `root` and each group's
+the fixture, and fixture and group names are unique within the project's layout, so
+routes and clips reach them by bare name (e.g. `target: front_left`). A layout's
+`root` and each group's
 `members` name its items; every item is in `root` or some group. Grid
 dimensions multiply to its count; arcs require a nonzero sweep of at most one
 full turn.
@@ -230,6 +228,5 @@ changes those ranges, so review the outputs and the layout's slices when changin
 fixture wiring. Routes target fixtures; effects target whole fixtures or
 groups, and a group may list slices of fixtures.
 
-Copying a layout preserves shared fixtures and instance names, creates its own
-outputs, and retargets affected sequences. Shared fixtures remain linked through
+A project owns one layout; shared fixture definitions remain linked through
 explicit local imports and can be edited at their declaration.

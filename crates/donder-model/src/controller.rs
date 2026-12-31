@@ -5,6 +5,7 @@ use std::ops::Range;
 pub(crate) use crate::identity::ControllerId;
 
 pub(crate) const DMX_SLOT_LIMIT: u16 = 512;
+pub(crate) const E131_SENDER_NAME_MAX_BYTES: usize = 63;
 pub(crate) const E131_UNIVERSE_MIN: u16 = 1;
 pub(crate) const E131_UNIVERSE_MAX: u16 = 63_999;
 pub(crate) const ARTNET_PORT_ADDRESS_MAX: u16 = 32_767;
@@ -196,6 +197,7 @@ pub struct ControllerPort {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ControllerValidationError {
     EmptySenderName,
+    SenderNameTooLong,
     InvalidPriority(u8),
     NoUniverses,
     InvalidUniverseChannels(u16),
@@ -360,6 +362,9 @@ impl Controller {
             ControllerProtocol::E131(config) => {
                 if config.sender_name.trim().is_empty() {
                     return Err(ControllerValidationError::EmptySenderName);
+                }
+                if config.sender_name.len() > E131_SENDER_NAME_MAX_BYTES {
+                    return Err(ControllerValidationError::SenderNameTooLong);
                 }
                 if !(1..=200).contains(&config.priority) {
                     return Err(ControllerValidationError::InvalidPriority(config.priority));

@@ -5,6 +5,7 @@
 ```text
 crates/                         The workspace crates; each one's job is in the architecture crate table
 apps/desktop/                   Tauri desktop app: Rust service and React frontend
+apps/web/                       Browser host bindings (WASM) for the shared React frontend
 firmware/esp32/                 ESP32 controller firmware (separate Cargo workspace)
 examples/                       The starter project, the Stanford room show and the Rydell house show
 docs/                           User guides and reference

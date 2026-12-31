@@ -32,9 +32,17 @@ impl DeviceConfig {
             return Ok(None);
         };
         let mut unescaped = [0; 64];
-        serde_json_core::from_slice_escaped::<Self>(&bytes, &mut unescaped)
-            .map(|(config, _)| Some(config))
-            .map_err(|_| Error::CORRUPTION)
+        let (config, _) = serde_json_core::from_slice_escaped::<Self>(&bytes, &mut unescaped)
+            .map_err(|_| Error::CORRUPTION)?;
+        if !donder_device_protocol::valid_name(&config.name)
+            || config
+                .network
+                .as_ref()
+                .is_some_and(|network| !network.is_valid())
+        {
+            return Err(Error::CORRUPTION);
+        }
+        Ok(Some(config))
     }
 
     pub fn save<S: Storage>(&self, storage: &mut S) -> Result<(), Error> {

@@ -303,6 +303,7 @@ impl Layout {
 pub struct FseqStream {
     layout: Layout,
     player: donder_runtime::ShowPlayback,
+    show_id: u32,
     next: u32,
 }
 
@@ -314,14 +315,25 @@ impl FseqStream {
     ) -> Result<Self, FseqError> {
         let layout =
             Layout::from_parts(sequence.outputs(), sequence.duration(), fseq_channel, step)?;
+        let show_id = sequence.id();
         Ok(Self {
             layout,
             player: sequence.into_playback(),
+            show_id,
             next: 0,
         })
     }
     pub fn header(&self, media_file: Option<&str>) -> Result<Vec<u8>, FseqError> {
-        self.layout.header(media_file, &[], 0, 0)
+        #[cfg(not(target_arch = "wasm32"))]
+        let created = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or_else(
+                |_| u64::from(self.show_id),
+                |elapsed| elapsed.as_micros() as u64,
+            );
+        #[cfg(target_arch = "wasm32")]
+        let created = u64::from(self.show_id);
+        self.layout.header(media_file, &[], 0, created)
     }
     pub fn frames(&self) -> u32 {
         self.layout.frames

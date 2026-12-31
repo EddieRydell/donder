@@ -29,10 +29,12 @@ The guide includes working examples of both workflows.
 
 - `project.data.donder` is the entry point. Its `Project` declaration names the
   layout, the controller, the routes and the sequence.
-- `sequences/main.data.donder` is the show: the song's audio, its mark
-  collections (beats and cues, in seconds), its layers, its clips, the graph that
-  combines layers into its root node, and the automation clips that drive parameters. Most requests are edits here.
-- `layouts/main.data.donder` places the strips. Its fixtures and groups (`desk`,
+- `sequences/hero.data.donder` is the main show (alongside other sequences under
+  `sequences/`): the song's audio, its mark collections (beats and cues, in
+  seconds), its layers, its clips, the graph that combines layers into its root
+  node, and the automation clips that drive parameters. Most requests are edits
+  here.
+- `layouts/layout.data.donder` places the strips. Its fixtures and groups (`desk`,
   `desk_top`, `desk_left`, `desk_legs`, `desk_leg_left` and so on) are what clips
   target, by name alone. A group targets every strip inside it.
 - `effects/*.donder` and `operators/*.donder` are scripts: the effects clips play
@@ -105,6 +107,8 @@ without them.
 
 ## Checking
 
-The CLI is currently not working, so omit any calls to it for the time being.
-The author previews and checks the show in the Donder app, which reports any
-syntax or reference error with its location.
+From this folder, run `donder --path . check` to validate syntax, imports,
+references, effect code, targets and assets, and `donder --path . preview` or
+`donder --path . render` to inspect frames. The author previews and checks the
+show in the Donder app, which reports any syntax or reference error with its
+location.

@@ -6,7 +6,8 @@ use crate::composition::{CompositionGraphNodeId, LayerId, MarkCollectionId};
 use crate::console::{MAX_COPIES, OnId};
 use crate::controller::{
     ARTNET_PORT_ADDRESS_MAX, ChannelPlace, ControllerOutput, ControllerPortId,
-    ControllerValidationError, DMX_SLOT_LIMIT, E131_UNIVERSE_MAX, E131_UNIVERSE_MIN,
+    ControllerValidationError, DMX_SLOT_LIMIT, E131_SENDER_NAME_MAX_BYTES, E131_UNIVERSE_MAX,
+    E131_UNIVERSE_MIN,
 };
 use crate::effect::{ClipId, DefinitionProblem};
 use crate::fixture::{FixtureDefinitionError, FixtureGeometryError};
@@ -1075,6 +1076,10 @@ impl fmt::Display for ControllerValidationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::EmptySenderName => f.write_str("the E1.31 sender name is empty"),
+            Self::SenderNameTooLong => write!(
+                f,
+                "the E1.31 sender name exceeds {E131_SENDER_NAME_MAX_BYTES} bytes"
+            ),
             Self::InvalidPriority(priority) => {
                 write!(f, "E1.31 priority {priority} is outside 1–200")
             }
@@ -1119,6 +1124,7 @@ impl ControllerValidationError {
             | Self::EmptyPort(port)
             | Self::InvalidDonderOutput { port, .. } => Some(*port),
             Self::EmptySenderName
+            | Self::SenderNameTooLong
             | Self::InvalidPriority(_)
             | Self::NoUniverses
             | Self::InvalidUniverseChannels(_)
@@ -1130,7 +1136,7 @@ impl ControllerValidationError {
 
     fn field(&self) -> Option<Field> {
         Some(match self {
-            Self::EmptySenderName => Field::SenderName,
+            Self::EmptySenderName | Self::SenderNameTooLong => Field::SenderName,
             Self::InvalidPriority(_) => Field::Priority,
             Self::NoUniverses => Field::UniverseCount,
             Self::InvalidUniverseChannels(_) => Field::UniverseChannels,

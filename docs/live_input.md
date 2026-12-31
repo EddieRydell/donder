@@ -207,14 +207,16 @@ action's panel names the effects that read its collection.
 
 ### Played values
 
-A clip's `played` values set parameters of each copy from how the press that
-started it was played, so every note sounds its own way:
+A console clip's `Played` placement sets parameters of each copy from how the
+press that started it was played, so every note sounds its own way:
 
 ```text
-played: [
-  PlayedValue { param: level, from: Velocity, window: (0.2, 1.0) },
-  PlayedValue { param: hue, from: PitchClass, window: (0.0, 1.0) },
-],
+placement: Played {
+  values: [
+    PlayedValue { param: level, from: Velocity, window: (0.2, 1.0) },
+    PlayedValue { param: hue, from: PitchClass, window: (0.0, 1.0) },
+  ],
+},
 ```
 
 - `Velocity`: how hard the note was struck; a computer key or a pedal plays

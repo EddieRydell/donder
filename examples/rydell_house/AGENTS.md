@@ -87,7 +87,7 @@ Clip {
     effect: effects.Pulse,
     params: {
       gradient: Gradient { space: Oklab, stops: [(0.0, #fffaff), (1.0, #ff3355)] },
-      pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+      pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.4] },
     },
   },
 }
@@ -95,18 +95,18 @@ Clip {
 
 An automation clip is a clip too, drawn in its target's automation clip row, whose curve
 drives the parameters it binds while it plays:
-`content: Automation { curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] }, bindings: [Bound { binding: NodeParam { node: dim, param: amount }, window: (0.0, 1.0) }] }`, where `dim` is an operator node of the graph.
+`content: Automation { curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] }, bindings: [Bound { binding: NodeParam { node: dim, param: amount }, window: (0.0, 1.0) }] }`, where `dim` is an operator node of the graph.
 
 A number, bool or plain option parameter that an automation clip could drive
 can follow a curve of its own instead, over its clip's time:
-`speed: Curve { points: [(0.0, 0.2), (1.0, 0.8)] }` (values 0..1 of its range).
+`speed: Curve { points: [(0.0, 0.2), (1.0, 0.8)], tensions: [0.0] }` (values 0..1 of its range).
 Use that for a value that changes over one clip; use an automation clip for a
 curve that drives several clips or an operator.
 
 `params` lists all required parameters and any explicit overrides, in
 the order the effect declares them. Enum values are the option names
 (`direction: Inward`), curves and gradients are references or literals
-(`Curve { points: [(0.0, 1.0), (1.0, 0.0)] }`,
+(`Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.4] }`,
 `Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ff2a00)] }`; a gradient's
 `space` is `LinearRgb`, `Hsv` or `Oklab`), and mark
 parameters name one of the sequence's mark collections.
@@ -179,7 +179,7 @@ work on each pixel's exact position, stretched around the target's center by
 Read a definition's comment before using it.
 
 In a sequence, a local audio curve can drive a parameter or automation clip.
-For a bass pulse use `AudioCurve { low: 30.0, high: 120.0, attack: 0.01s, release: 0.18s, normalization: Song, gain: 1.0, floor: 0.0, invert: false, offset: 0.0, response: Curve { points: [(0.0, 0.0), (1.0, 1.0)] } }`.
+For a bass pulse use `AudioCurve { low: 30.0, high: 120.0, attack: 0.01s, release: 0.18s, normalization: Song, gain: 1.0, floor: 0.0, invert: false, offset: 0.0, response: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] } }`.
 Use `Song` to retain relative levels, `Clip` to scale each passage by its own
 peak, or `None` for raw amplitude. A positive offset delays the lights in
 seconds. Moving or resizing follows the new section of the song.

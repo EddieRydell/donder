@@ -50,8 +50,21 @@ impl E131Sender {
     ) -> Result<(), OutputError> {
         for frame in frames {
             for (index, (universe, channels)) in self.config.universes.iter().enumerate() {
-                self.universe_data[1..]
-                    .copy_from_slice(&frame.slots[channels.start as usize..channels.end as usize]);
+                let slice = frame
+                    .slots
+                    .get(channels.start as usize..channels.end as usize)
+                    .ok_or_else(|| {
+                        codec_error(
+                            self.id,
+                            format_args!(
+                                "frame has {} channels, fewer than universe {universe} requires ({})",
+                                frame.slots.len(),
+                                channels.end
+                            ),
+                            "channel slice out of range",
+                        )
+                    })?;
+                self.universe_data[1..].copy_from_slice(slice);
                 let sequence_number = self.next_sequence(index);
                 self.send_packet(universe, sequence_number, &self.universe_data, false)?;
             }

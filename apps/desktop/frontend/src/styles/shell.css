@@ -15,6 +15,26 @@
   color: var(--donder-text);
 }
 
+.app-fatal {
+  display: grid;
+  gap: var(--donder-space-8);
+  justify-items: start;
+  max-width: 420px;
+  padding: var(--donder-space-16);
+  border: var(--donder-border-width) solid var(--donder-border);
+  border-radius: var(--donder-radius-md);
+  background: var(--donder-bg-panel);
+}
+
+.app-fatal-title {
+  font-weight: 600;
+}
+
+.app-fatal-message {
+  color: var(--donder-text-muted);
+  word-break: break-word;
+}
+
 .titlebar {
   position: relative;
   z-index: var(--donder-z-titlebar);

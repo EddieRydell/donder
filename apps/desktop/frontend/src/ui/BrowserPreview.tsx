@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Box, Square, X } from "lucide-react";
+import { errorMessage } from "../api";
 import { IconButton } from "../ui/kit";
 import type { PreviewAppearance } from "../types";
 import type { BrowserEngine } from "../host/engine";
@@ -42,7 +43,7 @@ export function BrowserPreview({ engine, appearance, current, close }: PreviewHo
             void render();
           });
       } catch (reason) {
-        if (!disposed()) setError(String(reason));
+        if (!disposed()) setError(errorMessage(reason));
       }
     };
     const start = async () => {
@@ -55,7 +56,7 @@ export function BrowserPreview({ engine, appearance, current, close }: PreviewHo
       await render();
     };
     void start().catch((reason: unknown) => {
-      if (!disposed()) setError(String(reason));
+      if (!disposed()) setError(errorMessage(reason));
     });
     return () => {
       closed = true;

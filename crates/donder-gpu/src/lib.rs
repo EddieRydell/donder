@@ -329,15 +329,73 @@ impl GpuContext {
         if missing.is_empty() {
             return Ok(0);
         }
+        let scope = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
         let built: Vec<(u128, CachedProgramPipelines)> = missing
             .par_iter()
-            .map(|&(idx, prog)| Ok((prog.fingerprint, self.compile_program(idx, prog)?)))
-            .collect::<Result<Vec<_>, GpuError>>()?;
+            .map(|&(idx, prog)| (prog.fingerprint, self.compile_program_unchecked(idx, prog)))
+            .collect();
+        if futures_executor::block_on(scope.pop()).is_some() {
+            // Re-run sequentially with per-shader error scopes to report the
+            // exact failing program without concurrent error-scope races.
+            let mut checked = Vec::with_capacity(missing.len());
+            for &(idx, prog) in &missing {
+                checked.push((prog.fingerprint, self.compile_program(idx, prog)?));
+            }
+            let count = checked.len();
+            for (fp, entry) in checked {
+                self.pipelines.insert(fp, entry);
+            }
+            return Ok(count);
+        }
         let count = built.len();
         for (fp, entry) in built {
             self.pipelines.insert(fp, entry);
         }
         Ok(count)
+    }
+
+    fn compile_program_unchecked(
+        &self,
+        program_index: usize,
+        prog: &GpuProgram,
+    ) -> CachedProgramPipelines {
+        let main = prog
+            .wgsl
+            .as_deref()
+            .map(|src| self.compile_wgsl_unchecked(program_index, "main", src));
+        let scan = prog
+            .scan_wgsl
+            .as_deref()
+            .map(|src| self.compile_wgsl_unchecked(program_index, "scan", src));
+        let group = prog
+            .group_wgsl
+            .as_deref()
+            .map(|src| self.compile_wgsl_unchecked(program_index, "group", src));
+        CachedProgramPipelines { main, scan, group }
+    }
+
+    fn compile_wgsl_unchecked(
+        &self,
+        program_index: usize,
+        kind: &str,
+        wgsl: &str,
+    ) -> wgpu::ComputePipeline {
+        let label = format!("donder-gpu program #{program_index} ({kind})");
+        let module = self
+            .device
+            .create_shader_module(wgpu::ShaderModuleDescriptor {
+                label: Some(&label),
+                source: wgpu::ShaderSource::Wgsl(wgsl.into()),
+            });
+        self.device
+            .create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                label: Some(&label),
+                layout: Some(&self.program_layout),
+                module: &module,
+                entry_point: Some("main"),
+                compilation_options: wgpu::PipelineCompilationOptions::default(),
+                cache: None,
+            })
     }
 
     fn compile_program(
@@ -450,7 +508,50 @@ impl GpuPlayback {
         let static_data = show.data.gpu_static_data();
         let plan_pixels = static_data.offsets.plan_pixels;
         let fixture_count = static_data.offsets.fixture_count;
-        let buffer_stride = max_batch_frames * plan_pixels * 3;
+        let buffer_stride = max_batch_frames
+            .checked_mul(plan_pixels)
+            .and_then(|n| n.checked_mul(3))
+            .ok_or_else(|| GpuError::Device("GPU batch buffer stride overflows u32".into()))?;
+
+        let limits = ctx.device.limits();
+        let max_storage = limits
+            .max_buffer_size
+            .min(limits.max_storage_buffer_binding_size);
+        let check_storage = |label: &str, size: u64| -> Result<(), GpuError> {
+            if size > max_storage {
+                return Err(GpuError::Device(format!(
+                    "{label} ({size} bytes) exceeds GPU storage buffer limit ({max_storage} bytes)"
+                )));
+            }
+            Ok(())
+        };
+
+        let static_bytes = (static_data.words.len() as u64).saturating_mul(4);
+        check_storage("static show data", static_bytes)?;
+
+        let frame_words = u64::from(static_data.buffer_count.max(1))
+            .checked_mul(u64::from(buffer_stride))
+            .ok_or_else(|| GpuError::Device("GPU frame buffer size overflows u64".into()))?;
+        let frame_bytes = frame_words
+            .checked_mul(4)
+            .ok_or_else(|| GpuError::Device("GPU frame buffer size overflows u64".into()))?
+            .max(16);
+        check_storage("frame buffer", frame_bytes)?;
+
+        let scan_words = u64::from(static_data.max_scans)
+            .checked_mul(u64::from(buffer_stride))
+            .ok_or_else(|| GpuError::Device("GPU scan buffer size overflows u64".into()))?;
+        let scan_bytes = scan_words
+            .checked_mul(4)
+            .ok_or_else(|| GpuError::Device("GPU scan buffer size overflows u64".into()))?
+            .max(16);
+        check_storage("scan buffer", scan_bytes)?;
+
+        let extract_words = u64::from(buffer_stride).max(4);
+        let extract_bytes = extract_words
+            .checked_mul(4)
+            .ok_or_else(|| GpuError::Device("GPU extract buffer size overflows u64".into()))?;
+        check_storage("extract buffer", extract_bytes)?;
 
         let mut offsets: GpuShowOffsets = static_data.offsets;
         offsets.batch_frames = max_batch_frames;
@@ -471,8 +572,6 @@ impl GpuPlayback {
                 usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             });
 
-        let frame_words = u64::from(static_data.buffer_count.max(1)) * u64::from(buffer_stride);
-        let frame_bytes = (frame_words * 4).max(16);
         let frame_buf = ctx.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("donder-gpu frame_buffers"),
             size: frame_bytes,
@@ -480,8 +579,6 @@ impl GpuPlayback {
             mapped_at_creation: false,
         });
 
-        let scan_words = u64::from(static_data.max_scans) * u64::from(buffer_stride);
-        let scan_bytes = (scan_words * 4).max(16);
         let scan_buf = ctx.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("donder-gpu scan_buffers"),
             size: scan_bytes,
@@ -499,8 +596,6 @@ impl GpuPlayback {
         let pass_uniform_buf =
             create_pass_uniform_buf(&ctx.device, pass_uniform_capacity, ctx.uniform_stride);
 
-        let extract_words = (u64::from(max_batch_frames) * u64::from(plan_pixels) * 3).max(4);
-        let extract_bytes = extract_words * 4;
         let extract_out_buf = ctx.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("donder-gpu extract_out"),
             size: extract_bytes,

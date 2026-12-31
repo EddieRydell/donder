@@ -164,10 +164,15 @@ impl OutputTransports {
 
     /// Send frames prepared for the controllers the transports opened.
     pub fn send(&mut self, frames: &[OutputFrame]) -> Result<(), OutputError> {
+        let mut first_error = None;
         for (id, sender) in &mut self.senders {
-            sender.send(frames.iter().filter(|frame| &frame.controller == id))?;
+            if let Err(error) = sender.send(frames.iter().filter(|frame| &frame.controller == id))
+                && first_error.is_none()
+            {
+                first_error = Some(error);
+            }
         }
-        Ok(())
+        first_error.map_or(Ok(()), Err)
     }
 
     pub fn blackout_and_terminate(&mut self) -> Result<(), OutputError> {

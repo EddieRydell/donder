@@ -3,7 +3,7 @@
 Effects and operators are written in Donder's effect language, stored in
 script documents (`*.donder`, as opposed to `*.data.donder` data documents;
 see [project language](project_language.md)), and compiled by
-`donder-language` (see [effect compiler](effect_compiler.md)). The bundled
+`donder-compiler` (see [sequence compiler](sequence_compiler.md)). The bundled
 libraries are ordinary project files; `examples/starter` contains every bundled
 effect and operator.
 
@@ -614,11 +614,13 @@ checked once when they compile; a show is trusted when it loads.
 
 ## Standard library
 
-New projects include two effect libraries, `effects/standard.donder` and
-`effects/space.donder`, and two of operators. `effects/standard.donder` has:
+New projects include three effect libraries—`effects/standard.donder`,
+`effects/xlights.donder` and `effects/space.donder`—and two operator
+libraries (`operators/standard.donder` and `operators/space.donder`).
+`effects/standard.donder` has:
 
-- Pulse, Chase, Spin and Wipe, and the mark-driven MarkPulse, MarkChase and
-  MarkWipe.
+- Pulse, Gradient, Chase, Spin and Wipe, and the mark-driven MarkPulse,
+  MarkChase and MarkWipe.
 - RadialWipe, FieldWipe and MarkFieldWipe.
 - Effects ported from Vixen 3: SetLevel, Alternating, Strobe, Candle, Twinkle,
   Dissolve, Pinwheel, Butterfly, Colorwash, Plasma, Bars, Border, Spiral,
@@ -659,6 +661,10 @@ New projects include two effect libraries, `effects/standard.donder` and
   mark no longer cuts off earlier pulses: every pulse still running stays lit,
   up to the 32 latest, and where pulses overlap the brighter color wins.
 
+`effects/xlights.donder` holds effects ported from xLights (matching the
+definitions used by [profile import](profile_import.md) when importing xLights
+sequences).
+
 `effects/space.donder` has effects that use a light's depth as well as its place
 across and up. Each is a solid thing in the space around the display, and a
 light shows where it touches:
@@ -692,9 +698,18 @@ target's units. On a flat target they still run, without depth to show.
 | HueShift | `source` | Adds `shift = 0.0` turns to the hue |
 | Blur | `input` | Tent-weighted average of `radius = 2` pixels on each side along each fixture's pixel order, renormalized at fixture ends |
 | Threshold | `input` | Passes pixels whose brightness (`measure` = Brightest, Luminance or Average) exceeds `threshold = 0.5`, fading across `softness = 0.1`; `invert` passes the darker pixels instead |
+| Grayscale | `input` | Desaturates `input` toward gray by `amount = 1.0`, measuring brightness with `measure` (Brightest, Luminance or Average) |
 | Trail | `input` | Carries each pixel's light along each fixture's pixel order, keeping `decay = 0.8` of it per pixel, `Forward`, `Backward` or `Both` (the brighter) |
 | Bloom | `input` | Thresholds like Threshold (`threshold = 0.6`, `softness = 0.2`), spreads the passing light both ways along each fixture's pixel order with forward and backward scans, fading to a tenth over `radius = 6` pixels, scales it by `strength = 2.0` and `tint`, and combines it with the input by `blend` (Add, Screen, Lighten or GlowOnly). The glow fades off fixture ends, and its cost does not depend on the radius |
 | Grit | `input` | Rough texture: scales each group of `grain_pixels` by a random amount down to `1 - grain` (`grain = 0.6`), redrawn every `hold_frames = 3` frames; multiplies by `drive = 1.0`, clips each channel at full brightness and rounds it to `levels = 256` steps; with chance `tear` per hold, shifts each band of `tear_pixels = 16` up to `tear_shift = 8` pixels along the fixture |
+| ProportionalMix | `high`, `low` | Vixen layer mix: dims `low` by the brightness of `high`, then takes the brighter of each channel |
+| IntensityOverlay | `high`, `low` | Vixen layer mix: scales `low` to the brightness of `high` where `high` is lit |
+| Mask | `high`, `low` | Cuts out `low` (black) wherever `high` is lit, showing `low` elsewhere |
+| MaskFill | `high`, `low` | Replaces `low` with `high` where `high` is lit (`exclude_zero = true` keeps `low` where `high` is dark; `needs_partner = false` hides `high` when `low` is dark if enabled) |
+| ColorChange | `high`, `low` | Applies the color of `high` at the brightness of `low` where `high` is lit |
+| Darken | `high`, `low` | Vixen Multiply Color: dims each channel of `low` by the complement of the same channel in `high` |
+| LumaKey | `high`, `low` | Shows `high` where the brightness of `low` falls within `lower..upper`, and `low` elsewhere |
+| ChromaKey | `high`, `low` | Shows `high` where `low` matches `key_hue` / `key_saturation` (within `hue_tolerance` / `saturation_tolerance`) and brightness `lower..upper`, and `low` elsewhere |
 
 `operators/space.donder`:
 

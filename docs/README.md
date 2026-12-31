@@ -23,10 +23,14 @@ pages with relative paths.
   correspondence.
 - [Effect language](effect_language.md): declarations, builtins, numeric rules,
   limits and the standard effect and operator libraries.
+- [Effect tutorial](effect_tutorial.md): a step-by-step guide to writing
+  custom effects and operators.
+- [Effect builtins](effect_builtins.md): generated reference of every builtin
+  function and context value.
 - [Compiler overview](compiler.md): why Donder compiles light shows, the optimization pipeline and a worked example.
-- [Effect compiler](effect_compiler.md): source to dataflow IR, the global
-  signal graph, scheduling and bytecode.
-- [Effect calculus](effect_calculus.md) covers index abstraction, observations and lowering rules.
+- [Sequence compiler](sequence_compiler.md): pipeline overview, semantic invariants, and program inspection/tracing tools.
+- [Executable specification](spec.md): source index mapping each compiler and
+  runtime rule to its authoritative module.
 - [Output selection](output_selection.md): preparing a sequence for chosen
   controllers and ports.
 

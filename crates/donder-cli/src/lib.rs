@@ -147,6 +147,7 @@ enum Command {
         preview: Option<String>,
     },
     /// Write the generated effect-language builtin reference.
+    #[command(hide = true)]
     Builtins { output: Utf8PathBuf },
     /// Stream test patterns to the project's E1.31 and Art-Net controllers,
     /// reading one per line from standard input until it ends.
@@ -284,7 +285,7 @@ pub fn run(cli: Cli) -> Result<(), String> {
                 return Err(diagnostics_text(&report.diagnostics));
             };
             for warning in &report.diagnostics {
-                println!("warning: {warning}");
+                eprintln!("warning: {warning}");
             }
             println!(
                 "Project is valid ({} loaded documents)",
@@ -465,7 +466,7 @@ fn export_fseq(
             given_step.unwrap_or_else(|| donder_output::FseqStep::nearest(sequence.frame_rate));
         // One warning for a step, however many sequences use it.
         if !step.is_smooth() && jobs.iter().all(|job| job.step != step) {
-            println!(
+            eprintln!(
                 "warning: {} ms per frame plays less smoothly than live output; use {} ms or less",
                 step.millis(),
                 donder_output::FseqStep::SMOOTH_MILLIS
@@ -839,5 +840,9 @@ fn lsp() -> Result<(), String> {
         }
     }
     drop(connection);
-    threads.join().map_err(|error| error.to_string())
+    threads.join().map_err(|error| error.to_string())?;
+    if server.exited() && !server.shutdown_received() {
+        return Err("Language server exited before receiving shutdown.".into());
+    }
+    Ok(())
 }

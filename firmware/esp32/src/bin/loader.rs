@@ -365,26 +365,26 @@ impl RequestHandlerService<LoaderState> for UploadShow {
             .with_different_timeout(Duration::from_secs(15))
             .read_exact(&mut region.bytes_mut()[..length])
             .await;
-        let show = match read {
-            Ok(()) => region.open(length),
+        if let Err(error) = read {
+            *idle = Some(region);
+            return match error {
+                embedded_io_async::ReadExactError::UnexpectedEof => {
+                    (StatusCode::BAD_REQUEST, "Incomplete show body\n")
+                        .write_to(request.body_connection.finalize().await?, response_writer)
+                        .await
+                }
+                embedded_io_async::ReadExactError::Other(error) => Err(error),
+            };
+        }
+        let connection = match request.body_connection.finalize().await {
+            Ok(connection) => connection,
             Err(error) => {
                 *idle = Some(region);
-                return match error {
-                    embedded_io_async::ReadExactError::UnexpectedEof => {
-                        (
-                            StatusCode::BAD_REQUEST,
-                            "Incomplete show body
-",
-                        )
-                            .write_to(request.body_connection.finalize().await?, response_writer)
-                            .await
-                    }
-                    embedded_io_async::ReadExactError::Other(error) => Err(error),
-                };
+                return Err(error);
             }
         };
-        let connection = request.body_connection.finalize().await?;
-        match show
+        match region
+            .open(length)
             .map_err(|(region, error)| (region, error.into()))
             .and_then(admit)
         {
@@ -415,38 +415,59 @@ impl RequestHandlerService<LoaderState> for UpdateShow {
         mut request: picoserve::request::Request<'_, R>,
         response_writer: W,
     ) -> Result<picoserve::ResponseSent, W::Error> {
+        const MAX_DELTA_BYTES: usize = 24 * 1024;
         let mut idle = state.upload.lock().await;
         let length = request.body_connection.content_length();
-        if length % 4 != 0 || length > SHOW_REGION_WORDS * 4 {
+        if length % 4 != 0 {
             return (StatusCode::BAD_REQUEST, "Malformed show delta\n")
                 .write_to(request.body_connection.finalize().await?, response_writer)
                 .await;
         }
-        let mut bytes = alloc::vec![0; length];
-        match request
+        if length > MAX_DELTA_BYTES {
+            return (
+                StatusCode::PAYLOAD_TOO_LARGE,
+                "Show delta exceeds controller buffer\n",
+            )
+                .write_to(request.body_connection.finalize().await?, response_writer)
+                .await;
+        }
+        let mut words = Vec::new();
+        if words.try_reserve_exact(length / 4).is_err() {
+            return (
+                StatusCode::PAYLOAD_TOO_LARGE,
+                "Show delta exceeds available heap\n",
+            )
+                .write_to(request.body_connection.finalize().await?, response_writer)
+                .await;
+        }
+        let mut remaining = length;
+        let mut chunk = [0u8; 256];
+        let mut reader = request
             .body_connection
             .body()
             .reader()
-            .with_different_timeout(Duration::from_secs(15))
-            .read_exact(&mut bytes)
-            .await
-        {
-            Ok(()) => {}
-            Err(embedded_io_async::ReadExactError::UnexpectedEof) => {
-                return (StatusCode::BAD_REQUEST, "Incomplete show delta\n")
-                    .write_to(request.body_connection.finalize().await?, response_writer)
-                    .await;
+            .with_different_timeout(Duration::from_secs(15));
+        while remaining > 0 {
+            let take = remaining.min(chunk.len());
+            match reader.read_exact(&mut chunk[..take]).await {
+                Ok(()) => {}
+                Err(embedded_io_async::ReadExactError::UnexpectedEof) => {
+                    return (StatusCode::BAD_REQUEST, "Incomplete show delta\n")
+                        .write_to(request.body_connection.finalize().await?, response_writer)
+                        .await;
+                }
+                Err(embedded_io_async::ReadExactError::Other(error)) => return Err(error),
             }
-            Err(embedded_io_async::ReadExactError::Other(error)) => return Err(error),
+            words.extend(
+                chunk[..take]
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .map(|word| u32::from_le_bytes(*word)),
+            );
+            remaining -= take;
         }
         let connection = request.body_connection.finalize().await?;
-        let words = bytes
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .map(|word| u32::from_le_bytes(*word))
-            .collect::<Vec<_>>();
-        drop(bytes);
         let Some(delta) = Delta::decode(&words) else {
             return (StatusCode::BAD_REQUEST, "Malformed show delta\n")
                 .write_to(connection, response_writer)

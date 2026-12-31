@@ -226,10 +226,11 @@ pub(crate) fn import(
         return Err(error("missing xsequence"));
     }
     let head = root.child("head").ok_or_else(|| error("missing head"))?;
+    let max_seconds = f64::from(u32::MAX) / f64::from(donder_language::time::MICROS_PER_SECOND);
     let seconds = head
         .child("sequenceDuration")
         .and_then(|d| d.text.trim().parse::<f64>().ok())
-        .filter(|s| *s > 0.0 && *s <= 86400.0)
+        .filter(|s| *s > 0.0 && *s <= max_seconds)
         .ok_or_else(|| error("invalid duration"))?;
     let length = Duration::from_millis((seconds * 1000.).round() as u64);
     let millis = |node: &Element, field: &str| {

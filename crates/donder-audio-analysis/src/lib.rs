@@ -33,6 +33,7 @@ pub use features::{
     AudioFeature, AudioTrack, LEVEL_RATE, MAX_BANDS, SPECTRUM_HIGH, SPECTRUM_LOW, WAVE_RATE,
     analyze_audio, band_levels,
 };
+pub use spectrogram::resample_interleaved;
 pub use visualization::{
     SpectrogramPyramid, WaveformPyramid, build_spectrogram_pyramid, build_waveform_pyramid,
 };
