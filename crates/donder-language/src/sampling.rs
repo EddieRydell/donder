@@ -108,9 +108,224 @@ pub fn rgb(red: f32, green: f32, blue: f32) -> Color {
     Color { red, green, blue }
 }
 
-/// A curve's value at `position`; an empty curve is missing, NaN.
+/// Exponential steepness scaling for smooth tensions in `(-1.0, 1.0)`.
+/// Exact `tension = ±1.0` evaluates as a true stair step (vertical jump at the
+/// start or end of the segment).
+pub const CURVE_TENSION_STEEPNESS: f32 = 16.0;
+
+/// Maximum normalized chord error when adaptively flattening curved segments
+/// for playback tables.
+const CURVE_FLATTEN_TOLERANCE: f32 = 1e-4;
+const CURVE_FLATTEN_MAX_DEPTH: u8 = 8;
+
+/// Normalized exponential easing on `u` in `0..=1` for signed steepness `k`.
+#[inline]
+fn exponential_ease(k: f32, u: f32) -> f32 {
+    if u <= 0.0 {
+        return 0.0;
+    }
+    if u >= 1.0 {
+        return 1.0;
+    }
+    if libm::fabsf(k) < 1e-4 {
+        u + 0.5 * k * u * (u - 1.0)
+    } else {
+        (libm::expf(k * u) - 1.0) / (libm::expf(k) - 1.0)
+    }
+}
+
+/// Evaluate a single segment from `start` to `finish` with visual-bow
+/// `tension` in `-1.0..=1.0` at normalized fraction `u` in `0.0..=1.0`.
+/// At `|tension| == 1.0`, the segment is a true stair step.
+#[inline]
+pub fn sample_curve_segment(start: f32, finish: f32, tension: f32, u: f32) -> f32 {
+    if u.is_nan() {
+        return f32::NAN;
+    }
+    let delta = finish - start;
+    if delta == 0.0 || tension == 0.0 {
+        return start + delta * u;
+    }
+    if libm::fabsf(tension) >= 1.0 {
+        let jump_at_start = (delta > 0.0) == (tension > 0.0);
+        return if jump_at_start {
+            if u >= 0.0 { finish } else { start }
+        } else if u >= 1.0 {
+            finish
+        } else {
+            start
+        };
+    }
+    let k = if delta > 0.0 {
+        -tension * CURVE_TENSION_STEEPNESS
+    } else {
+        tension * CURVE_TENSION_STEEPNESS
+    };
+    start + delta * exponential_ease(k, u)
+}
+
+/// Exact tension for the sub-interval `[u0, u1]` of a segment with `tension`.
+#[inline]
+pub fn sub_segment_tension(tension: f32, u0: f32, u1: f32) -> f32 {
+    if tension == 0.0 {
+        return 0.0;
+    }
+    if libm::fabsf(tension) >= 1.0 {
+        return if u0 <= 0.0 || u1 >= 1.0 {
+            if tension > 0.0 { 1.0 } else { -1.0 }
+        } else {
+            0.0
+        };
+    }
+    clamp_float(tension * (u1 - u0), -1.0, 1.0)
+}
+
+/// A curve's exact value at `position`; an empty curve or NaN position is
+/// missing, NaN.
 pub fn sample_curve(curve: &Curve, position: f32) -> f32 {
-    CurveTables::new(&curve.points).view().sample(position)
+    let points = &curve.points;
+    let Some(first) = points.first() else {
+        return f32::NAN;
+    };
+    if position.is_nan() {
+        return f32::NAN;
+    }
+    if points.len() == 1 || position < first.position {
+        return first.value;
+    }
+    let last = &points[points.len() - 1];
+    if position >= last.position {
+        return last.value;
+    }
+    let index = 1 + points[1..points.len() - 1].partition_point(|point| point.position <= position);
+    let previous = &points[index - 1];
+    let next = &points[index];
+    let span = next.position - previous.position;
+    if span == 0.0 {
+        return next.value;
+    }
+    let u = (position - previous.position) / span;
+    sample_curve_segment(
+        previous.value,
+        next.value,
+        curve.segment_tension(index - 1),
+        u,
+    )
+}
+
+/// Number of points [`flatten_curve`] emits for `curve`, without allocating.
+pub fn flattened_curve_len(curve: &Curve) -> usize {
+    if curve.points.is_empty() {
+        return 0;
+    }
+    let mut count = 1usize;
+    for (segment, pair) in curve.points.windows(2).enumerate() {
+        let (start, finish) = (pair[0], pair[1]);
+        let tension = curve.segment_tension(segment);
+        let dx = finish.position - start.position;
+        let dy = finish.value - start.value;
+        if tension == 0.0 || dx <= 0.0 || dy == 0.0 {
+            count += 1;
+            continue;
+        }
+        if libm::fabsf(tension) >= 1.0 {
+            count += 2;
+            continue;
+        }
+        let k = if dy > 0.0 {
+            -tension * CURVE_TENSION_STEEPNESS
+        } else {
+            tension * CURVE_TENSION_STEEPNESS
+        };
+        fn extra(k: f32, u0: f32, s0: f32, u1: f32, s1: f32, depth: u8) -> usize {
+            let u_mid = 0.5 * (u0 + u1);
+            let s_mid = exponential_ease(k, u_mid);
+            let chord_mid = 0.5 * (s0 + s1);
+            if depth >= CURVE_FLATTEN_MAX_DEPTH
+                || libm::fabsf(s_mid - chord_mid) <= CURVE_FLATTEN_TOLERANCE
+            {
+                return 0;
+            }
+            1 + extra(k, u0, s0, u_mid, s_mid, depth + 1)
+                + extra(k, u_mid, s_mid, u1, s1, depth + 1)
+        }
+        count += extra(k, 0.0, 0.0, 1.0, 1.0, 0) + 1;
+    }
+    count
+}
+
+/// Adaptively flatten curved segments of `curve` into piecewise-linear points
+/// within [`CURVE_FLATTEN_TOLERANCE`] in normalized segment coordinates.
+/// Linear, flat and vertical step segments emit no extra points.
+pub fn flatten_curve(curve: &Curve) -> Vec<CurvePoint> {
+    let Some(first) = curve.points.first() else {
+        return Vec::new();
+    };
+    let mut out = Vec::with_capacity(curve.points.len());
+    out.push(*first);
+    for (segment, pair) in curve.points.windows(2).enumerate() {
+        let (start, finish) = (pair[0], pair[1]);
+        let tension = curve.segment_tension(segment);
+        let dx = finish.position - start.position;
+        let dy = finish.value - start.value;
+        if tension == 0.0 || dx <= 0.0 || dy == 0.0 {
+            out.push(finish);
+            continue;
+        }
+        if libm::fabsf(tension) >= 1.0 {
+            let jump_at_start = (dy > 0.0) == (tension > 0.0);
+            out.push(CurvePoint {
+                position: if jump_at_start {
+                    start.position
+                } else {
+                    finish.position
+                },
+                value: if jump_at_start {
+                    finish.value
+                } else {
+                    start.value
+                },
+            });
+            out.push(finish);
+            continue;
+        }
+        let k = if dy > 0.0 {
+            -tension * CURVE_TENSION_STEEPNESS
+        } else {
+            tension * CURVE_TENSION_STEEPNESS
+        };
+        #[allow(clippy::too_many_arguments)]
+        fn subdivide(
+            out: &mut Vec<CurvePoint>,
+            start: CurvePoint,
+            dx: f32,
+            dy: f32,
+            k: f32,
+            u0: f32,
+            s0: f32,
+            u1: f32,
+            s1: f32,
+            depth: u8,
+        ) {
+            let u_mid = 0.5 * (u0 + u1);
+            let s_mid = exponential_ease(k, u_mid);
+            let chord_mid = 0.5 * (s0 + s1);
+            if depth >= CURVE_FLATTEN_MAX_DEPTH
+                || libm::fabsf(s_mid - chord_mid) <= CURVE_FLATTEN_TOLERANCE
+            {
+                return;
+            }
+            subdivide(out, start, dx, dy, k, u0, s0, u_mid, s_mid, depth + 1);
+            out.push(CurvePoint {
+                position: start.position + dx * u_mid,
+                value: start.value + dy * s_mid,
+            });
+            subdivide(out, start, dx, dy, k, u_mid, s_mid, u1, s1, depth + 1);
+        }
+        subdivide(&mut out, start, dx, dy, k, 0.0, 0.0, 1.0, 1.0, 0);
+        out.push(finish);
+    }
+    out
 }
 
 /// The slope of the segment from `start` to `finish`.
@@ -368,14 +583,15 @@ pub struct CurveTables {
 }
 
 impl CurveTables {
-    pub fn new(points: &[CurvePoint]) -> Self {
-        let points = if points.is_empty() {
+    pub fn new(curve: &Curve) -> Self {
+        let flattened = flatten_curve(curve);
+        let points = if flattened.is_empty() {
             alloc::vec![CurvePoint {
                 position: 0.0,
                 value: f32::NAN,
             }]
         } else {
-            points.to_vec()
+            flattened
         };
         let mut areas = alloc::vec![0.0; points.len()];
         curve_prefix_areas(&points, &mut areas);

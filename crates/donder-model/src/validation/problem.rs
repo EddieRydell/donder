@@ -939,12 +939,41 @@ impl fmt::Display for AdmissionProblem {
     }
 }
 
-fn curve_error(error: &CurveValidationError) -> &'static str {
-    match error {
-        CurveValidationError::NonFinitePoint => "a point is not finite",
-        CurveValidationError::PositionOutOfRange => "a position lies outside 0..1",
-        CurveValidationError::PositionsNotStrictlyIncreasing => "positions decrease",
+struct CurveErrorDisplay(CurveValidationError);
+
+impl fmt::Display for CurveErrorDisplay {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.0 {
+            CurveValidationError::NonFinitePoint => f.write_str("a point is not finite"),
+            CurveValidationError::PositionOutOfRange => f.write_str("a position lies outside 0..1"),
+            CurveValidationError::PositionsNotStrictlyIncreasing => {
+                f.write_str("positions decrease")
+            }
+            CurveValidationError::TensionCountMismatch { expected, actual } => {
+                if expected == 0 {
+                    write!(
+                        f,
+                        "tensions has {actual} {}, expected 0 for a curve with fewer than 2 points",
+                        if actual == 1 { "entry" } else { "entries" }
+                    )
+                } else {
+                    write!(
+                        f,
+                        "tensions has {actual} {}, expected {expected} (one per segment between points)",
+                        if actual == 1 { "entry" } else { "entries" }
+                    )
+                }
+            }
+            CurveValidationError::NonFiniteTension => f.write_str("a tension is not finite"),
+            CurveValidationError::TensionOutOfRange => {
+                f.write_str("tensions must be between -1 and 1")
+            }
+        }
     }
+}
+
+fn curve_error(error: &CurveValidationError) -> CurveErrorDisplay {
+    CurveErrorDisplay(*error)
 }
 
 fn gradient_error(error: &GradientValidationError) -> &'static str {

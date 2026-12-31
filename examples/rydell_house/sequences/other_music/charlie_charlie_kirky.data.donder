@@ -103,7 +103,7 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 0.333), (1.0, 0.333)] },
+          pulse_shape: Curve { points: [(0.0, 0.333), (1.0, 0.333)], tensions: [0.0] },
         },
       },
     },
@@ -174,7 +174,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -193,12 +196,14 @@ Sequence charlie_charlie_kirky {
               (0.0, 0.55), (0.1, 1.0), (0.33, 1.0), (0.38, 0.08), (0.57, 0.15), (0.69, 0.98),
               (1.0, 0.75),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           lid: Curve {
             points: [
               (0.0, 0.5), (0.04, 1.0), (0.33, 1.0), (0.36, 0.0), (0.395, 1.0), (0.63, 1.0),
               (0.67, 0.25), (0.78, 0.25), (0.815, 1.0), (0.97, 1.0), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           tint: #affaff,
         },
@@ -463,6 +468,7 @@ Sequence charlie_charlie_kirky {
               (0.384, 0.15), (0.425, 0.74), (0.475, 0.08), (0.567, 1.0), (0.685, 0.38),
               (0.748, 0.9), (0.846, 0.01), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           scarf: #ffce24,
           small: false,
@@ -482,7 +488,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #1837ff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -499,7 +508,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #08dfff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -516,7 +528,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -625,7 +640,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -954,7 +972,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #08dfff), (1.0, #08dfff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -1272,6 +1293,7 @@ Sequence charlie_charlie_kirky {
               (0.394, 0.43), (0.465, 0.87), (0.52, 0.18), (0.614, 1.0), (0.709, 0.08),
               (0.787, 0.87), (0.866, 0.1), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           scarf: #08dfff,
           small: false,
@@ -1291,7 +1313,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #1837ff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -1308,7 +1333,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #08dfff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -1325,7 +1353,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -1434,7 +1465,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #08dfff), (1.0, #08dfff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -1744,7 +1778,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -2043,6 +2080,7 @@ Sequence charlie_charlie_kirky {
               (0.367, 0.15), (0.406, 0.74), (0.453, 0.08), (0.541, 1.0), (0.654, 0.38),
               (0.714, 0.9), (0.808, 0.01), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           scarf: #ff0857,
           small: true,
@@ -2062,7 +2100,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #1837ff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -2079,7 +2120,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #08dfff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -2096,7 +2140,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -2205,7 +2252,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -2515,7 +2565,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -2610,7 +2663,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #08dfff), (1.0, #08dfff)] },
-          pulse_shape: Curve { points: [(0.0, 0.8), (0.2, 0.624), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.8), (0.2, 0.624), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -2629,12 +2685,14 @@ Sequence charlie_charlie_kirky {
               (0.0, 0.55), (0.1, 1.0), (0.33, 1.0), (0.38, 0.08), (0.57, 0.15), (0.69, 0.98),
               (1.0, 0.75),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           lid: Curve {
             points: [
               (0.0, 0.5), (0.04, 1.0), (0.33, 1.0), (0.36, 0.0), (0.395, 1.0), (0.63, 1.0),
               (0.67, 0.25), (0.78, 0.25), (0.815, 1.0), (0.97, 1.0), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           tint: #ffaf4e,
         },
@@ -2695,7 +2753,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 0.8), (0.2, 0.624), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.8), (0.2, 0.624), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -2714,6 +2775,9 @@ Sequence charlie_charlie_kirky {
               (0.0, 0.0), (0.029, 0.72), (0.092, 0.1), (0.149, 0.65), (0.261, 0.91), (0.324, 0.76),
               (0.459, 1.0), (0.532, 0.7), (0.568, 0.99), (0.613, 0.64), (0.649, 1.0), (0.694, 0.57),
               (0.73, 0.99), (0.779, 0.54), (0.82, 1.0), (0.887, 0.8), (0.932, 1.0), (1.0, 0.0),
+            ],
+            tensions: [
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
             ],
           },
           scarf: #ff0857,
@@ -2817,7 +2881,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -2880,7 +2947,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -2899,12 +2969,14 @@ Sequence charlie_charlie_kirky {
               (0.0, 0.55), (0.1, 1.0), (0.33, 1.0), (0.38, 0.08), (0.57, 0.15), (0.69, 0.98),
               (1.0, 0.75),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           lid: Curve {
             points: [
               (0.0, 0.5), (0.04, 1.0), (0.33, 1.0), (0.36, 0.0), (0.395, 1.0), (0.63, 1.0),
               (0.67, 0.25), (0.78, 0.25), (0.815, 1.0), (0.97, 1.0), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           tint: #55ffdb,
         },
@@ -2950,6 +3022,7 @@ Sequence charlie_charlie_kirky {
               (0.397, 0.15), (0.439, 0.74), (0.49, 0.08), (0.585, 1.0), (0.707, 0.38), (0.772, 0.9),
               (0.874, 0.01), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           scarf: #ffce24,
           small: false,
@@ -2969,7 +3042,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #1837ff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -2986,7 +3062,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #08dfff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -3003,7 +3082,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -3144,7 +3226,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -3437,8 +3522,8 @@ Sequence charlie_charlie_kirky {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #08dfff), (1.0, #08dfff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.82,
           center_y: 0.5,
           acceleration: StrongOut,
@@ -3580,7 +3665,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #08dfff), (1.0, #08dfff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -3910,6 +3998,7 @@ Sequence charlie_charlie_kirky {
               (0.373, 0.43), (0.44, 0.87), (0.493, 0.18), (0.582, 1.0), (0.672, 0.08),
               (0.746, 0.87), (0.821, 0.1), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           scarf: #08dfff,
           small: true,
@@ -3929,7 +4018,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #1837ff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -3946,7 +4038,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #08dfff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -3963,7 +4058,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -4104,7 +4202,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #08dfff), (1.0, #08dfff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -4378,8 +4479,8 @@ Sequence charlie_charlie_kirky {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.18,
           center_y: 0.5,
           acceleration: StrongOut,
@@ -4521,7 +4622,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -4832,6 +4936,7 @@ Sequence charlie_charlie_kirky {
               (0.387, 0.15), (0.429, 0.74), (0.479, 0.08), (0.571, 1.0), (0.69, 0.38), (0.754, 0.9),
               (0.853, 0.01), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           scarf: #ff0857,
           small: true,
@@ -4851,7 +4956,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #1837ff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -4868,7 +4976,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #08dfff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -4885,7 +4996,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -5026,7 +5140,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -5300,8 +5417,8 @@ Sequence charlie_charlie_kirky {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.82,
           center_y: 0.5,
           acceleration: StrongOut,
@@ -5443,7 +5560,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -5550,7 +5670,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #08dfff), (1.0, #08dfff)] },
-          pulse_shape: Curve { points: [(0.0, 0.8), (0.2, 0.624), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.8), (0.2, 0.624), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -5629,7 +5752,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 0.8), (0.2, 0.624), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.8), (0.2, 0.624), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -6173,7 +6299,7 @@ Sequence charlie_charlie_kirky {
           high: 106.0,
           gain: 1.25,
           meter: false,
-          level: Curve { points: [(0.0, 0.64), (1.0, 0.64)] },
+          level: Curve { points: [(0.0, 0.64), (1.0, 0.64)], tensions: [0.0] },
         },
       },
     },
@@ -6193,7 +6319,7 @@ Sequence charlie_charlie_kirky {
           high: 1800.0,
           gain: 1.4,
           meter: false,
-          level: Curve { points: [(0.0, 0.82), (1.0, 0.82)] },
+          level: Curve { points: [(0.0, 0.82), (1.0, 0.82)], tensions: [0.0] },
         },
       },
     },
@@ -6244,7 +6370,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #08dfff), (1.0, #08dfff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -6339,7 +6468,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #1837ff,
-          level: Curve { points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -6780,7 +6912,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -7027,7 +7162,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff7a10), (1.0, #ff7a10)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -7122,7 +7260,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #ff0857,
-          level: Curve { points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -7415,8 +7556,8 @@ Sequence charlie_charlie_kirky {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #08dfff), (1.0, #08dfff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.13), (1.0, 0.052)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.13), (1.0, 0.052)], tensions: [0.0] },
           center_x: 0.2,
           center_y: 0.34,
           acceleration: StrongOut,
@@ -7582,7 +7723,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #08dfff), (1.0, #08dfff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -7997,7 +8141,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #1837ff), (1.0, #1837ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -8092,7 +8239,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #08dfff,
-          level: Curve { points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -8533,7 +8683,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff7a10), (1.0, #ff7a10)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -8780,7 +8933,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -8875,7 +9031,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #ff7a10,
-          level: Curve { points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -9168,8 +9327,8 @@ Sequence charlie_charlie_kirky {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff7a10), (1.0, #ff7a10)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.13), (1.0, 0.052)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.13), (1.0, 0.052)], tensions: [0.0] },
           center_x: 0.8,
           center_y: 0.34,
           acceleration: StrongOut,
@@ -9335,7 +9494,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #1837ff), (1.0, #1837ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -9750,7 +9912,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #08dfff), (1.0, #08dfff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -9845,7 +10010,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #1837ff,
-          level: Curve { points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -10286,7 +10454,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -10533,7 +10704,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff7a10), (1.0, #ff7a10)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -10628,7 +10802,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #ff0857,
-          level: Curve { points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -10921,8 +11098,8 @@ Sequence charlie_charlie_kirky {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #1837ff), (1.0, #1837ff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.13), (1.0, 0.052)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.13), (1.0, 0.052)], tensions: [0.0] },
           center_x: 0.2,
           center_y: 0.34,
           acceleration: StrongOut,
@@ -11120,7 +11297,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #08dfff), (1.0, #08dfff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -11535,7 +11715,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #1837ff), (1.0, #1837ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -11630,7 +11813,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #08dfff,
-          level: Curve { points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -12071,7 +12257,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff7a10), (1.0, #ff7a10)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -12318,7 +12507,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -12829,7 +13021,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #18ffc0), (1.0, #18ffc0)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -12848,12 +13043,14 @@ Sequence charlie_charlie_kirky {
               (0.0, 0.55), (0.1, 1.0), (0.33, 1.0), (0.38, 0.08), (0.57, 0.15), (0.69, 0.98),
               (1.0, 0.75),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           lid: Curve {
             points: [
               (0.0, 0.5), (0.04, 1.0), (0.33, 1.0), (0.36, 0.0), (0.395, 1.0), (0.63, 1.0),
               (0.67, 0.25), (0.78, 0.25), (0.815, 1.0), (0.97, 1.0), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           tint: #ffef86,
         },
@@ -13082,6 +13279,7 @@ Sequence charlie_charlie_kirky {
               (0.384, 0.15), (0.425, 0.74), (0.475, 0.08), (0.567, 1.0), (0.685, 0.38),
               (0.748, 0.9), (0.846, 0.01), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           scarf: #18ffc0,
           small: false,
@@ -13101,7 +13299,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #1837ff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -13118,7 +13319,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #08dfff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -13135,7 +13339,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -13244,7 +13451,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #18ffc0), (1.0, #18ffc0)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -13573,7 +13783,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #8015ff), (1.0, #8015ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -13891,6 +14104,7 @@ Sequence charlie_charlie_kirky {
               (0.394, 0.43), (0.465, 0.87), (0.52, 0.18), (0.614, 1.0), (0.709, 0.08),
               (0.787, 0.87), (0.866, 0.1), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           scarf: #8015ff,
           small: false,
@@ -13910,7 +14124,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #1837ff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -13927,7 +14144,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #08dfff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -13944,7 +14164,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -14053,7 +14276,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #8015ff), (1.0, #8015ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -14363,7 +14589,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff7a10), (1.0, #ff7a10)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -14662,6 +14891,7 @@ Sequence charlie_charlie_kirky {
               (0.367, 0.15), (0.406, 0.74), (0.453, 0.08), (0.541, 1.0), (0.654, 0.38),
               (0.714, 0.9), (0.808, 0.01), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           scarf: #ff7a10,
           small: true,
@@ -14681,7 +14911,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #1837ff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -14698,7 +14931,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #08dfff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -14715,7 +14951,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -14824,7 +15063,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff7a10), (1.0, #ff7a10)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -15134,7 +15376,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #18ffc0), (1.0, #18ffc0)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -15229,7 +15474,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #8015ff), (1.0, #8015ff)] },
-          pulse_shape: Curve { points: [(0.0, 0.8), (0.2, 0.624), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.8), (0.2, 0.624), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -15308,7 +15556,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #18ffc0), (1.0, #18ffc0)] },
-          pulse_shape: Curve { points: [(0.0, 0.8), (0.2, 0.624), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.8), (0.2, 0.624), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -15832,7 +16083,7 @@ Sequence charlie_charlie_kirky {
           high: 106.0,
           gain: 1.25,
           meter: false,
-          level: Curve { points: [(0.0, 0.64), (1.0, 0.64)] },
+          level: Curve { points: [(0.0, 0.64), (1.0, 0.64)], tensions: [0.0] },
         },
       },
     },
@@ -15852,7 +16103,7 @@ Sequence charlie_charlie_kirky {
           high: 1800.0,
           gain: 1.4,
           meter: false,
-          level: Curve { points: [(0.0, 0.82), (1.0, 0.82)] },
+          level: Curve { points: [(0.0, 0.82), (1.0, 0.82)], tensions: [0.0] },
         },
       },
     },
@@ -15903,7 +16154,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -15998,7 +16252,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #8015ff,
-          level: Curve { points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -16559,7 +16816,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #18ffc0), (1.0, #18ffc0)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -16830,7 +17090,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -16925,7 +17188,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #18ffc0,
-          level: Curve { points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -17218,8 +17484,8 @@ Sequence charlie_charlie_kirky {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.13), (1.0, 0.052)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.13), (1.0, 0.052)], tensions: [0.0] },
           center_x: 0.8,
           center_y: 0.34,
           acceleration: StrongOut,
@@ -17385,7 +17651,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -17780,7 +18049,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #8015ff), (1.0, #8015ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -17875,7 +18147,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #ff0857,
-          level: Curve { points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -18436,7 +18711,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -18707,7 +18985,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #18ffc0), (1.0, #18ffc0)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -18802,7 +19083,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #ffce24,
-          level: Curve { points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -19095,8 +19379,8 @@ Sequence charlie_charlie_kirky {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.13), (1.0, 0.052)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.13), (1.0, 0.052)], tensions: [0.0] },
           center_x: 0.2,
           center_y: 0.34,
           acceleration: StrongOut,
@@ -19262,7 +19546,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #8015ff), (1.0, #8015ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -19657,7 +19944,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -19752,7 +20042,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #8015ff,
-          level: Curve { points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -20313,7 +20606,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #18ffc0), (1.0, #18ffc0)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -20584,7 +20880,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -20679,7 +20978,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #18ffc0,
-          level: Curve { points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -20972,8 +21274,8 @@ Sequence charlie_charlie_kirky {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #8015ff), (1.0, #8015ff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.13), (1.0, 0.052)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.13), (1.0, 0.052)], tensions: [0.0] },
           center_x: 0.8,
           center_y: 0.34,
           acceleration: StrongOut,
@@ -21171,7 +21473,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -21566,7 +21871,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #8015ff), (1.0, #8015ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -21661,7 +21969,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #ff0857,
-          level: Curve { points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.15, 0.48), (0.72, 0.48), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -22222,7 +22533,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -22493,7 +22807,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #18ffc0), (1.0, #18ffc0)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -22836,6 +23153,7 @@ Sequence charlie_charlie_kirky {
               (0.0, 0.0), (0.095, 1.0), (0.19, 0.2), (0.31, 0.92), (0.452, 0.27), (0.603, 1.0),
               (0.825, 0.6), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           scarf: #ff0857,
           small: true,
@@ -22879,12 +23197,14 @@ Sequence charlie_charlie_kirky {
               (0.0, 0.55), (0.1, 1.0), (0.33, 1.0), (0.38, 0.08), (0.57, 0.15), (0.69, 0.98),
               (1.0, 0.75),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           lid: Curve {
             points: [
               (0.0, 0.5), (0.04, 1.0), (0.33, 1.0), (0.36, 0.0), (0.395, 1.0), (0.63, 1.0),
               (0.67, 0.25), (0.78, 0.25), (0.815, 1.0), (0.97, 1.0), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           tint: #bfe3ff,
         },
@@ -23041,7 +23361,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -23060,12 +23383,14 @@ Sequence charlie_charlie_kirky {
               (0.0, 0.55), (0.1, 1.0), (0.33, 1.0), (0.38, 0.08), (0.57, 0.15), (0.69, 0.98),
               (1.0, 0.75),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           lid: Curve {
             points: [
               (0.0, 0.5), (0.04, 1.0), (0.33, 1.0), (0.36, 0.0), (0.395, 1.0), (0.63, 1.0),
               (0.67, 0.25), (0.78, 0.25), (0.815, 1.0), (0.97, 1.0), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           tint: #affaff,
         },
@@ -23294,6 +23619,7 @@ Sequence charlie_charlie_kirky {
               (0.384, 0.15), (0.425, 0.74), (0.475, 0.08), (0.567, 1.0), (0.685, 0.38),
               (0.748, 0.9), (0.846, 0.01), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           scarf: #ff0857,
           small: false,
@@ -23313,7 +23639,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #1837ff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -23330,7 +23659,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #08dfff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -23347,7 +23679,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -23488,7 +23823,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -23781,8 +24119,8 @@ Sequence charlie_charlie_kirky {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.18,
           center_y: 0.5,
           acceleration: StrongOut,
@@ -23924,7 +24262,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -24254,6 +24595,7 @@ Sequence charlie_charlie_kirky {
               (0.394, 0.43), (0.465, 0.87), (0.52, 0.18), (0.614, 1.0), (0.709, 0.08),
               (0.787, 0.87), (0.866, 0.1), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           scarf: #ffce24,
           small: false,
@@ -24273,7 +24615,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #1837ff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -24290,7 +24635,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #08dfff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -24307,7 +24655,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -24448,7 +24799,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -24722,8 +25076,8 @@ Sequence charlie_charlie_kirky {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #08dfff), (1.0, #08dfff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.82,
           center_y: 0.5,
           acceleration: StrongOut,
@@ -24865,7 +25219,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #08dfff), (1.0, #08dfff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -25176,6 +25533,7 @@ Sequence charlie_charlie_kirky {
               (0.367, 0.15), (0.406, 0.74), (0.453, 0.08), (0.541, 1.0), (0.654, 0.38),
               (0.714, 0.9), (0.808, 0.01), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           scarf: #08dfff,
           small: true,
@@ -25195,7 +25553,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #1837ff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -25212,7 +25573,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #08dfff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -25229,7 +25593,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -25370,7 +25737,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #08dfff), (1.0, #08dfff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -25644,8 +26014,8 @@ Sequence charlie_charlie_kirky {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.18,
           center_y: 0.5,
           acceleration: StrongOut,
@@ -25787,7 +26157,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -25894,7 +26267,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 0.8), (0.2, 0.624), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.8), (0.2, 0.624), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -25913,12 +26289,14 @@ Sequence charlie_charlie_kirky {
               (0.0, 0.55), (0.1, 1.0), (0.33, 1.0), (0.38, 0.08), (0.57, 0.15), (0.69, 0.98),
               (1.0, 0.75),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           lid: Curve {
             points: [
               (0.0, 0.5), (0.04, 1.0), (0.33, 1.0), (0.36, 0.0), (0.395, 1.0), (0.63, 1.0),
               (0.67, 0.25), (0.78, 0.25), (0.815, 1.0), (0.97, 1.0), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           tint: #ffaf4e,
         },
@@ -25979,7 +26357,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          pulse_shape: Curve { points: [(0.0, 0.8), (0.2, 0.624), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.8), (0.2, 0.624), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -25998,6 +26379,9 @@ Sequence charlie_charlie_kirky {
               (0.0, 0.0), (0.029, 0.72), (0.092, 0.1), (0.149, 0.65), (0.261, 0.91), (0.324, 0.76),
               (0.459, 1.0), (0.532, 0.7), (0.568, 0.99), (0.613, 0.64), (0.649, 1.0), (0.694, 0.57),
               (0.73, 0.99), (0.779, 0.54), (0.82, 1.0), (0.887, 0.8), (0.932, 1.0), (1.0, 0.0),
+            ],
+            tensions: [
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
             ],
           },
           scarf: #08dfff,
@@ -26101,7 +26485,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #08dfff), (1.0, #08dfff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -26164,7 +26551,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -26183,12 +26573,14 @@ Sequence charlie_charlie_kirky {
               (0.0, 0.55), (0.1, 1.0), (0.33, 1.0), (0.38, 0.08), (0.57, 0.15), (0.69, 0.98),
               (1.0, 0.75),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           lid: Curve {
             points: [
               (0.0, 0.5), (0.04, 1.0), (0.33, 1.0), (0.36, 0.0), (0.395, 1.0), (0.63, 1.0),
               (0.67, 0.25), (0.78, 0.25), (0.815, 1.0), (0.97, 1.0), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           tint: #ff76b8,
         },
@@ -26320,6 +26712,7 @@ Sequence charlie_charlie_kirky {
               (0.397, 0.15), (0.439, 0.74), (0.49, 0.08), (0.585, 1.0), (0.707, 0.38), (0.772, 0.9),
               (0.874, 0.01), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           scarf: #ff0857,
           small: false,
@@ -26339,7 +26732,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #1837ff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -26356,7 +26752,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #08dfff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -26373,7 +26772,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -26514,7 +26916,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -26855,8 +27260,8 @@ Sequence charlie_charlie_kirky {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.82,
           center_y: 0.5,
           acceleration: StrongOut,
@@ -26998,7 +27403,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -27388,6 +27796,7 @@ Sequence charlie_charlie_kirky {
               (0.373, 0.43), (0.44, 0.87), (0.493, 0.18), (0.582, 1.0), (0.672, 0.08),
               (0.746, 0.87), (0.821, 0.1), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           scarf: #ffce24,
           small: true,
@@ -27407,7 +27816,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #1837ff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -27424,7 +27836,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #08dfff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -27441,7 +27856,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -27582,7 +28000,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -27880,8 +28301,8 @@ Sequence charlie_charlie_kirky {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #08dfff), (1.0, #08dfff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.18,
           center_y: 0.5,
           acceleration: StrongOut,
@@ -28023,7 +28444,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #08dfff), (1.0, #08dfff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -28418,6 +28842,7 @@ Sequence charlie_charlie_kirky {
               (0.387, 0.15), (0.429, 0.74), (0.479, 0.08), (0.571, 1.0), (0.69, 0.38), (0.754, 0.9),
               (0.853, 0.01), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           scarf: #08dfff,
           small: true,
@@ -28437,7 +28862,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #1837ff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.86), (0.88, 0.86), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -28454,7 +28882,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #08dfff,
-          level: Curve { points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.045, 0.64), (0.88, 0.64), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -28471,7 +28902,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 0.8), (0.91, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -28612,7 +29046,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #08dfff), (1.0, #08dfff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -28934,8 +29371,8 @@ Sequence charlie_charlie_kirky {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.82,
           center_y: 0.5,
           acceleration: StrongOut,
@@ -29077,7 +29514,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -29184,7 +29624,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 0.8), (0.2, 0.624), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.8), (0.2, 0.624), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -29271,7 +29714,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -29290,6 +29736,7 @@ Sequence charlie_charlie_kirky {
               (0.0, 0.0), (0.051, 1.0), (0.167, 0.0), (0.274, 0.6), (0.342, 0.0), (0.543, 0.9),
               (0.637, 0.0), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           scarf: #ffce24,
           small: false,
@@ -29313,12 +29760,14 @@ Sequence charlie_charlie_kirky {
               (0.0, 0.55), (0.1, 1.0), (0.33, 1.0), (0.38, 0.08), (0.57, 0.15), (0.69, 0.98),
               (1.0, 0.75),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           lid: Curve {
             points: [
               (0.0, 0.5), (0.04, 1.0), (0.33, 1.0), (0.36, 0.0), (0.395, 1.0), (0.63, 1.0),
               (0.67, 0.25), (0.78, 0.25), (0.815, 1.0), (0.97, 1.0), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           tint: #ffce24,
         },
@@ -29379,7 +29828,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0857), (1.0, #ff0857)] },
-          pulse_shape: Curve { points: [(0.0, 0.8), (0.2, 0.624), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.8), (0.2, 0.624), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -29466,7 +29918,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #08dfff), (1.0, #08dfff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -29553,7 +30008,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.2, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -29638,7 +30096,10 @@ Sequence charlie_charlie_kirky {
         effect: song.Glow,
         params: {
           ink: #ff7a10,
-          level: Curve { points: [(0.0, 0.0), (0.05, 0.38), (0.56, 0.38), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.05, 0.38), (0.56, 0.38), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.32,
           rate: 1.5,
         },
@@ -29657,6 +30118,7 @@ Sequence charlie_charlie_kirky {
           ink: #fff1d0,
           level: Curve {
             points: [(0.0, 0.0), (0.21, 0.33), (0.47, 0.23), (0.76, 0.094), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           shimmer: 0.66,
           rate: 1.3,
@@ -29698,7 +30160,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 0.351), (0.2, 0.274), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.351), (0.2, 0.274), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -29785,7 +30250,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 0.351), (0.2, 0.274), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.351), (0.2, 0.274), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -29872,7 +30340,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 0.351), (0.2, 0.274), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.351), (0.2, 0.274), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -29959,7 +30430,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 0.313), (0.2, 0.244), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.313), (0.2, 0.244), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -30046,7 +30520,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 0.178), (0.2, 0.139), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.178), (0.2, 0.139), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -30133,7 +30610,10 @@ Sequence charlie_charlie_kirky {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffce24), (1.0, #ffce24)] },
-          pulse_shape: Curve { points: [(0.0, 0.044), (0.2, 0.034), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.044), (0.2, 0.034), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },

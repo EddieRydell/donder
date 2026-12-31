@@ -45,7 +45,7 @@ pub(crate) fn curves(data: &Element) -> Result<Vec<(String, Curve)>, FieldError>
                 })
                 .collect::<Result<Vec<_>, FieldError>>()?;
             points.sort_by(|a, b| a.position.total_cmp(&b.position));
-            Ok((name.to_string(), Curve { points }))
+            Ok((name.to_string(), Curve::linear(points)))
         })
         .collect()
 }

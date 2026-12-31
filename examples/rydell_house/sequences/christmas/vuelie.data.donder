@@ -85,12 +85,13 @@ Sequence vuelie {
             stops: [(0.0, #080c6d), (0.333333, #1d37e9), (0.666667, #38a0ff), (1.0, #99f7ff)],
           },
           turns: 0.58,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [
               (0.0, 0.0), (0.166667, 0.34), (0.333333, 0.55), (0.5, 0.38), (0.666667, 0.6),
               (0.833333, 0.41), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -108,6 +109,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #f3ffff), (1.0, #2372ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.65), (0.23, 0.5135), (0.61, 0.1625), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -125,6 +127,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #429aff), (1.0, #2511d3)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.77), (0.23, 0.6083), (0.61, 0.1925), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -142,6 +145,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #f3ffff), (1.0, #2372ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.65), (0.23, 0.5135), (0.61, 0.1625), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -159,6 +163,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #429aff), (1.0, #2511d3)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.77), (0.23, 0.6083), (0.61, 0.1925), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -176,6 +181,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #f3ffff), (1.0, #2372ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.65), (0.23, 0.5135), (0.61, 0.1625), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -193,6 +199,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #429aff), (1.0, #2511d3)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.77), (0.23, 0.6083), (0.61, 0.1925), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -213,8 +220,11 @@ Sequence vuelie {
           },
           path: Open,
           width: 0.3,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -236,8 +246,12 @@ Sequence vuelie {
           width: 0.32,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -254,6 +268,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.65), (0.23, 0.5135), (0.61, 0.1625), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -274,7 +289,10 @@ Sequence vuelie {
           },
           speed: 0.38,
           tail: 0.115,
-          level: Curve { points: [(0.0, 0.0), (0.35, 0.47), (0.78, 0.47), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.35, 0.47), (0.78, 0.47), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -291,6 +309,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.65), (0.23, 0.5135), (0.61, 0.1625), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -308,6 +327,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.65), (0.23, 0.5135), (0.61, 0.1625), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -325,6 +345,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffbe8), (1.0, #43dfff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.65), (0.23, 0.5135), (0.61, 0.1625), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -345,8 +366,11 @@ Sequence vuelie {
           },
           path: Close,
           width: 0.15,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -365,8 +389,11 @@ Sequence vuelie {
             stops: [(0.0, #101489), (0.333333, #134bff), (0.666667, #18dde9), (1.0, #a8ffff)],
           },
           turns: -0.6,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.25, 0.26), (0.5, 0.4), (0.75, 0.19), (1.0, 0.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.25, 0.26), (0.5, 0.4), (0.75, 0.19), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -383,6 +410,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #2372ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.5525), (0.23, 0.436475), (0.61, 0.138125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -400,6 +428,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #2372ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.5525), (0.23, 0.436475), (0.61, 0.138125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -417,6 +446,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #2372ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.5525), (0.23, 0.436475), (0.61, 0.138125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -434,6 +464,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #2372ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.5525), (0.23, 0.436475), (0.61, 0.138125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -451,6 +482,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #2372ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.5525), (0.23, 0.436475), (0.61, 0.138125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -468,6 +500,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #2372ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.5525), (0.23, 0.436475), (0.61, 0.138125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -485,6 +518,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #2372ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.5525), (0.23, 0.436475), (0.61, 0.138125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -502,6 +536,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #2372ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.5525), (0.23, 0.436475), (0.61, 0.138125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -519,6 +554,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #2372ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.5525), (0.23, 0.436475), (0.61, 0.138125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -540,8 +576,12 @@ Sequence vuelie {
           turns: 0.07,
           growth: Curve {
             points: [(0.0, 0.0), (0.2, 0.38), (0.4, 0.83), (0.6, 1.0), (0.8, 1.0), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.46, 0.82), (0.72, 0.82), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.46, 0.82), (0.72, 0.82), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -558,6 +598,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #d2ffff), (1.0, #6e82ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.65), (0.23, 0.5135), (0.61, 0.1625), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -575,6 +616,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #d2ffff), (1.0, #6e82ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.65), (0.23, 0.5135), (0.61, 0.1625), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -595,8 +637,11 @@ Sequence vuelie {
           },
           path: Rise,
           width: 0.37,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -613,6 +658,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #d2ffff), (1.0, #6e82ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.65), (0.23, 0.5135), (0.61, 0.1625), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -631,7 +677,10 @@ Sequence vuelie {
             space: Oklab,
             stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
           },
-          strength: Curve { points: [(0.0, 0.0), (0.17, 0.85), (0.58, 0.85), (1.0, 0.0)] },
+          strength: Curve {
+            points: [(0.0, 0.0), (0.17, 0.85), (0.58, 0.85), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           seed: 12.09,
           pace: 0.59,
         },
@@ -648,7 +697,10 @@ Sequence vuelie {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #50f5ff), (1.0, #24178d)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.17, 0.5135), (0.61, 0.5135), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.17, 0.5135), (0.61, 0.5135), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -667,12 +719,13 @@ Sequence vuelie {
             stops: [(0.0, #061c98), (0.333333, #007df4), (0.666667, #13f8bd), (1.0, #9c99ff)],
           },
           turns: 0.79,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [
               (0.0, 0.0), (0.142857, 0.4), (0.285714, 0.56), (0.428571, 0.28), (0.571429, 0.58),
               (0.714286, 0.63), (0.857143, 0.41), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -690,6 +743,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #cfffff), (1.0, #006cec)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.73), (0.23, 0.5767), (0.61, 0.1825), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -707,6 +761,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #cfffff), (1.0, #006cec)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.73), (0.23, 0.5767), (0.61, 0.1825), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -728,9 +783,11 @@ Sequence vuelie {
           turns: 1.85,
           motion: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [(0.0, 0.0), (0.2, 0.55), (0.4, 0.88), (0.6, 0.6), (0.8, 0.77), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -748,6 +805,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #cfffff), (1.0, #006cec)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.73), (0.23, 0.5767), (0.61, 0.1825), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -768,8 +826,11 @@ Sequence vuelie {
           },
           path: Wings,
           width: 0.3,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.73), (0.78, 0.73), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.73), (0.78, 0.73), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -789,7 +850,10 @@ Sequence vuelie {
           },
           speed: 0.73,
           tail: 0.28,
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.78), (0.7, 0.78), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 0.78), (0.7, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -811,8 +875,12 @@ Sequence vuelie {
           width: 0.32,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.73), (0.78, 0.73), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.73), (0.78, 0.73), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -829,6 +897,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.73), (0.23, 0.5767), (0.61, 0.1825), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -846,6 +915,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.73), (0.23, 0.5767), (0.61, 0.1825), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -863,6 +933,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.73), (0.23, 0.5767), (0.61, 0.1825), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -880,6 +951,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffbe8), (1.0, #43dfff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.73), (0.23, 0.5767), (0.61, 0.1825), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -900,8 +972,11 @@ Sequence vuelie {
           },
           path: Open,
           width: 0.15,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.73), (0.78, 0.73), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.73), (0.78, 0.73), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -918,6 +993,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #006cec)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.6205), (0.23, 0.490195), (0.61, 0.155125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -935,6 +1011,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #006cec)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.6205), (0.23, 0.490195), (0.61, 0.155125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -952,6 +1029,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #006cec)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.6205), (0.23, 0.490195), (0.61, 0.155125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -969,6 +1047,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #006cec)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.6205), (0.23, 0.490195), (0.61, 0.155125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -986,6 +1065,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #006cec)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.6205), (0.23, 0.490195), (0.61, 0.155125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1003,6 +1083,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #006cec)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.6205), (0.23, 0.490195), (0.61, 0.155125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1020,6 +1101,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #006cec)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.6205), (0.23, 0.490195), (0.61, 0.155125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1037,6 +1119,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #006cec)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.6205), (0.23, 0.490195), (0.61, 0.155125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1054,6 +1137,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #006cec)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.6205), (0.23, 0.490195), (0.61, 0.155125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1071,6 +1155,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #d2ffff), (1.0, #6e82ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.73), (0.23, 0.5767), (0.61, 0.1825), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1092,8 +1177,12 @@ Sequence vuelie {
           turns: -0.15,
           growth: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.44, 0.94), (0.74, 0.94), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.44, 0.94), (0.74, 0.94), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1110,6 +1199,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #d2ffff), (1.0, #6e82ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.73), (0.23, 0.5767), (0.61, 0.1825), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1130,8 +1220,11 @@ Sequence vuelie {
           },
           path: Rise,
           width: 0.37,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.73), (0.78, 0.73), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.73), (0.78, 0.73), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1148,6 +1241,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #d2ffff), (1.0, #6e82ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.73), (0.23, 0.5767), (0.61, 0.1825), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1166,7 +1260,10 @@ Sequence vuelie {
             space: Oklab,
             stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
           },
-          strength: Curve { points: [(0.0, 0.0), (0.17, 0.85), (0.58, 0.85), (1.0, 0.0)] },
+          strength: Curve {
+            points: [(0.0, 0.0), (0.17, 0.85), (0.58, 0.85), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           seed: 27.32,
           pace: 0.59,
         },
@@ -1183,7 +1280,10 @@ Sequence vuelie {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff9cc), (1.0, #ff5aa1)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.26, 0.96), (0.61, 0.96), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.26, 0.96), (0.61, 0.96), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1205,8 +1305,12 @@ Sequence vuelie {
           width: 0.38,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.97), (0.78, 0.97), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.97), (0.78, 0.97), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1221,7 +1325,10 @@ Sequence vuelie {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #01e4b1), (1.0, #0d1885)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.17, 0.5767), (0.61, 0.5767), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.17, 0.5767), (0.61, 0.5767), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1240,12 +1347,13 @@ Sequence vuelie {
             stops: [(0.0, #23076d), (0.333333, #7040fb), (0.666667, #ed95ff), (1.0, #fff9ff)],
           },
           turns: -1.23,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [
               (0.0, 0.0), (0.142857, 0.51), (0.285714, 0.84), (0.428571, 0.51), (0.571429, 0.74),
               (0.714286, 0.65), (0.857143, 0.9), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1267,8 +1375,12 @@ Sequence vuelie {
           turns: -3.19,
           motion: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.17, 1.0), (0.83, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.17, 1.0), (0.83, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1285,6 +1397,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff9ff), (1.0, #7040fb)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.84), (0.23, 0.6636), (0.61, 0.21), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1302,6 +1415,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff9ff), (1.0, #7040fb)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.84), (0.23, 0.6636), (0.61, 0.21), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1319,6 +1433,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff9ff), (1.0, #7040fb)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.84), (0.23, 0.6636), (0.61, 0.21), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1339,8 +1454,11 @@ Sequence vuelie {
           },
           path: Ripple,
           width: 0.3,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.84), (0.78, 0.84), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.84), (0.78, 0.84), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1360,7 +1478,10 @@ Sequence vuelie {
           },
           speed: -0.77,
           tail: 0.27,
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.8), (0.7, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 0.8), (0.7, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1382,8 +1503,12 @@ Sequence vuelie {
           width: 0.32,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.84), (0.78, 0.84), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.84), (0.78, 0.84), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1400,6 +1525,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.84), (0.23, 0.6636), (0.61, 0.21), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1417,6 +1543,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.84), (0.23, 0.6636), (0.61, 0.21), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1434,6 +1561,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.84), (0.23, 0.6636), (0.61, 0.21), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1451,6 +1579,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffbe8), (1.0, #43dfff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.84), (0.23, 0.6636), (0.61, 0.21), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1471,8 +1600,11 @@ Sequence vuelie {
           },
           path: Close,
           width: 0.15,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.84), (0.78, 0.84), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.84), (0.78, 0.84), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1489,6 +1621,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7040fb)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.714), (0.23, 0.56406), (0.61, 0.1785), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1504,7 +1637,10 @@ Sequence vuelie {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff7c9), (1.0, #f96549)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.26, 0.96), (0.61, 0.96), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.26, 0.96), (0.61, 0.96), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1526,8 +1662,12 @@ Sequence vuelie {
           width: 0.38,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.97), (0.78, 0.97), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.97), (0.78, 0.97), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1544,6 +1684,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7040fb)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.714), (0.23, 0.56406), (0.61, 0.1785), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1561,6 +1702,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7040fb)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.714), (0.23, 0.56406), (0.61, 0.1785), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1578,6 +1720,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7040fb)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.714), (0.23, 0.56406), (0.61, 0.1785), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1595,6 +1738,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7040fb)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.714), (0.23, 0.56406), (0.61, 0.1785), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1612,6 +1756,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7040fb)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.714), (0.23, 0.56406), (0.61, 0.1785), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1629,6 +1774,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7040fb)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.714), (0.23, 0.56406), (0.61, 0.1785), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1646,6 +1792,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7040fb)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.714), (0.23, 0.56406), (0.61, 0.1785), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1663,6 +1810,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7040fb)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.714), (0.23, 0.56406), (0.61, 0.1785), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1684,8 +1832,12 @@ Sequence vuelie {
           turns: 0.26,
           growth: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.33, 1.0), (0.79, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.33, 1.0), (0.79, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1702,6 +1854,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffdf9d), (1.0, #f99779)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.84), (0.23, 0.6636), (0.61, 0.21), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1719,6 +1872,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffdf9d), (1.0, #f99779)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.84), (0.23, 0.6636), (0.61, 0.21), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1739,8 +1893,11 @@ Sequence vuelie {
           },
           path: Rise,
           width: 0.37,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.84), (0.78, 0.84), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.84), (0.78, 0.84), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1757,6 +1914,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffdf9d), (1.0, #f99779)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.84), (0.23, 0.6636), (0.61, 0.21), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1775,7 +1933,10 @@ Sequence vuelie {
             space: Oklab,
             stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
           },
-          strength: Curve { points: [(0.0, 0.0), (0.17, 0.85), (0.58, 0.85), (1.0, 0.0)] },
+          strength: Curve {
+            points: [(0.0, 0.0), (0.17, 0.85), (0.58, 0.85), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           seed: 42.52,
           pace: 0.59,
         },
@@ -1792,7 +1953,10 @@ Sequence vuelie {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff9cc), (1.0, #ff5aa1)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.26, 0.96), (0.61, 0.96), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.26, 0.96), (0.61, 0.96), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1814,8 +1978,12 @@ Sequence vuelie {
           width: 0.38,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.97), (0.78, 0.97), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.97), (0.78, 0.97), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1830,7 +1998,10 @@ Sequence vuelie {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ed95ff), (1.0, #23076d)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.17, 0.6636), (0.61, 0.6636), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.17, 0.6636), (0.61, 0.6636), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1851,12 +2022,14 @@ Sequence vuelie {
           turns: 1.08,
           tide: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.0), (0.142857, 0.68), (0.285714, 0.92), (0.428571, 0.42), (0.571429, 0.28),
               (0.714286, 0.39), (0.857143, 0.24), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1878,8 +2051,12 @@ Sequence vuelie {
           turns: -0.42,
           growth: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.19, 1.0), (0.74, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.19, 1.0), (0.74, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1896,6 +2073,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff9cc), (1.0, #ff5aa1)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.9), (0.23, 0.711), (0.61, 0.225), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1913,6 +2091,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff9cc), (1.0, #ff5aa1)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.9), (0.23, 0.711), (0.61, 0.225), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1928,7 +2107,10 @@ Sequence vuelie {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff), (1.0, #7cd6ff)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.26, 0.96), (0.61, 0.96), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.26, 0.96), (0.61, 0.96), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1950,8 +2132,12 @@ Sequence vuelie {
           width: 0.38,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.97), (0.78, 0.97), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.97), (0.78, 0.97), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1968,6 +2154,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff9cc), (1.0, #ff5aa1)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.9), (0.23, 0.711), (0.61, 0.225), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1988,8 +2175,11 @@ Sequence vuelie {
           },
           path: Close,
           width: 0.3,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.9), (0.78, 0.9), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.9), (0.78, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2011,8 +2201,12 @@ Sequence vuelie {
           width: 0.32,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.9), (0.78, 0.9), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.9), (0.78, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2029,6 +2223,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.9), (0.23, 0.711), (0.61, 0.225), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2046,6 +2241,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.9), (0.23, 0.711), (0.61, 0.225), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2063,6 +2259,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.9), (0.23, 0.711), (0.61, 0.225), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2080,6 +2277,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffbe8), (1.0, #43dfff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.9), (0.23, 0.711), (0.61, 0.225), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2100,7 +2298,10 @@ Sequence vuelie {
           },
           speed: 0.31,
           tail: 0.16,
-          level: Curve { points: [(0.0, 0.0), (0.18, 0.62), (0.56, 0.62), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.18, 0.62), (0.56, 0.62), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2120,8 +2321,11 @@ Sequence vuelie {
           },
           path: Open,
           width: 0.15,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.9), (0.78, 0.9), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.9), (0.78, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2140,9 +2344,10 @@ Sequence vuelie {
             stops: [(0.0, #23076d), (0.333333, #7040fb), (0.666667, #ed95ff), (1.0, #fff9ff)],
           },
           turns: 1.45,
-          motion: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          motion: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [(0.0, 0.0), (0.25, 0.74), (0.5, 0.51), (0.75, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2160,6 +2365,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #ff5aa1)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.765), (0.23, 0.60435), (0.61, 0.19125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2177,6 +2383,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #ff5aa1)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.765), (0.23, 0.60435), (0.61, 0.19125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2194,6 +2401,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #ff5aa1)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.765), (0.23, 0.60435), (0.61, 0.19125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2211,6 +2419,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #ff5aa1)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.765), (0.23, 0.60435), (0.61, 0.19125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2228,6 +2437,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #ff5aa1)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.765), (0.23, 0.60435), (0.61, 0.19125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2245,6 +2455,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #ff5aa1)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.765), (0.23, 0.60435), (0.61, 0.19125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2262,6 +2473,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #ff5aa1)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.765), (0.23, 0.60435), (0.61, 0.19125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2279,6 +2491,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #ff5aa1)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.765), (0.23, 0.60435), (0.61, 0.19125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2296,6 +2509,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #ff5aa1)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.765), (0.23, 0.60435), (0.61, 0.19125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2313,6 +2527,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffdf9d), (1.0, #f99779)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.9), (0.23, 0.711), (0.61, 0.225), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2330,6 +2545,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffdf9d), (1.0, #f99779)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.9), (0.23, 0.711), (0.61, 0.225), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2350,8 +2566,11 @@ Sequence vuelie {
           },
           path: Rise,
           width: 0.37,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.9), (0.78, 0.9), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.9), (0.78, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2368,6 +2587,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffdf9d), (1.0, #f99779)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.9), (0.23, 0.711), (0.61, 0.225), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2386,7 +2606,10 @@ Sequence vuelie {
             space: Oklab,
             stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
           },
-          strength: Curve { points: [(0.0, 0.0), (0.17, 0.85), (0.58, 0.85), (1.0, 0.0)] },
+          strength: Curve {
+            points: [(0.0, 0.0), (0.17, 0.85), (0.58, 0.85), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           seed: 57.83,
           pace: 0.59,
         },
@@ -2403,7 +2626,10 @@ Sequence vuelie {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffaf85), (1.0, #731dbe)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.17, 0.711), (0.61, 0.711), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.17, 0.711), (0.61, 0.711), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2418,7 +2644,10 @@ Sequence vuelie {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff9cc), (1.0, #ff5aa1)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.26, 0.96), (0.61, 0.96), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.26, 0.96), (0.61, 0.96), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2440,8 +2669,12 @@ Sequence vuelie {
           width: 0.38,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.97), (0.78, 0.97), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.97), (0.78, 0.97), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2461,8 +2694,11 @@ Sequence vuelie {
           },
           path: East,
           width: 0.28,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2481,12 +2717,13 @@ Sequence vuelie {
             stops: [(0.0, #080c6d), (0.333333, #1d37e9), (0.666667, #38a0ff), (1.0, #99f7ff)],
           },
           turns: -0.71,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [
               (0.0, 0.0), (0.142857, 0.55), (0.285714, 0.3), (0.428571, 0.55), (0.571429, 0.27),
               (0.714286, 0.55), (0.857143, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2507,7 +2744,10 @@ Sequence vuelie {
           },
           speed: -0.73,
           tail: 0.31,
-          level: Curve { points: [(0.0, 0.0), (0.12, 1.0), (0.7, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 1.0), (0.7, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2522,7 +2762,10 @@ Sequence vuelie {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffb5ed), (1.0, #8f47ff)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.13, 0.8), (0.62, 0.8), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.13, 0.8), (0.62, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2546,8 +2789,12 @@ Sequence vuelie {
               (0.0, 0.0), (0.142857, 0.12), (0.285714, 0.29), (0.428571, 0.37), (0.571429, 0.49),
               (0.714286, 0.61), (0.857143, 0.78), (1.0, 1.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.19, 1.0), (0.91, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.19, 1.0), (0.91, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2567,8 +2814,11 @@ Sequence vuelie {
           },
           path: West,
           width: 0.28,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2588,7 +2838,10 @@ Sequence vuelie {
           },
           speed: 0.63,
           tail: 0.31,
-          level: Curve { points: [(0.0, 0.0), (0.12, 1.0), (0.7, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 1.0), (0.7, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2603,7 +2856,10 @@ Sequence vuelie {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #94ffff), (1.0, #1b7cff)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.13, 0.8), (0.62, 0.8), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.13, 0.8), (0.62, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2623,8 +2879,11 @@ Sequence vuelie {
           },
           path: East,
           width: 0.28,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2644,7 +2903,10 @@ Sequence vuelie {
           },
           speed: -0.73,
           tail: 0.31,
-          level: Curve { points: [(0.0, 0.0), (0.12, 1.0), (0.7, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 1.0), (0.7, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2659,7 +2921,10 @@ Sequence vuelie {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffb5ed), (1.0, #8f47ff)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.13, 0.8), (0.62, 0.8), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.13, 0.8), (0.62, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2679,8 +2944,11 @@ Sequence vuelie {
           },
           path: West,
           width: 0.28,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2700,7 +2968,10 @@ Sequence vuelie {
           },
           speed: 0.63,
           tail: 0.31,
-          level: Curve { points: [(0.0, 0.0), (0.12, 1.0), (0.7, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 1.0), (0.7, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2715,7 +2986,10 @@ Sequence vuelie {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #94ffff), (1.0, #1b7cff)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.13, 0.8), (0.62, 0.8), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.13, 0.8), (0.62, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2735,8 +3009,11 @@ Sequence vuelie {
           },
           path: East,
           width: 0.28,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2756,7 +3033,10 @@ Sequence vuelie {
           },
           speed: -0.73,
           tail: 0.31,
-          level: Curve { points: [(0.0, 0.0), (0.12, 1.0), (0.7, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 1.0), (0.7, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2771,7 +3051,10 @@ Sequence vuelie {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffb5ed), (1.0, #8f47ff)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.13, 0.8), (0.62, 0.8), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.13, 0.8), (0.62, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2791,8 +3074,11 @@ Sequence vuelie {
           },
           path: West,
           width: 0.28,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2812,7 +3098,10 @@ Sequence vuelie {
           },
           speed: 0.63,
           tail: 0.31,
-          level: Curve { points: [(0.0, 0.0), (0.12, 1.0), (0.7, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 1.0), (0.7, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2827,7 +3116,10 @@ Sequence vuelie {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #94ffff), (1.0, #1b7cff)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.13, 0.8), (0.62, 0.8), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.13, 0.8), (0.62, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2847,8 +3139,11 @@ Sequence vuelie {
           },
           path: Close,
           width: 0.22,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2867,12 +3162,13 @@ Sequence vuelie {
             stops: [(0.0, #101489), (0.333333, #134bff), (0.666667, #18dde9), (1.0, #a8ffff)],
           },
           turns: 1.73,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [
               (0.0, 0.0), (0.05, 0.86), (0.21, 1.0), (0.39, 0.61), (0.52, 0.87), (0.68, 0.66),
               (0.8, 1.0), (0.93, 0.89), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2894,8 +3190,12 @@ Sequence vuelie {
           turns: 0.33,
           growth: Curve {
             points: [(0.0, 0.0), (0.2, 1.0), (0.4, 1.0), (0.6, 1.0), (0.8, 1.0), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.15, 1.0), (0.82, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.15, 1.0), (0.82, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2912,6 +3212,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff), (1.0, #7cd6ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 1.0), (0.23, 0.79), (0.61, 0.25), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2929,6 +3230,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff), (1.0, #7cd6ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 1.0), (0.23, 0.79), (0.61, 0.25), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2946,6 +3248,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff), (1.0, #7cd6ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 1.0), (0.23, 0.79), (0.61, 0.25), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2966,8 +3269,11 @@ Sequence vuelie {
           },
           path: Rise,
           width: 0.3,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2987,7 +3293,10 @@ Sequence vuelie {
           },
           speed: 0.91,
           tail: 0.29,
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.98), (0.7, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 0.98), (0.7, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -3009,8 +3318,12 @@ Sequence vuelie {
           width: 0.32,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -3027,6 +3340,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 1.0), (0.23, 0.79), (0.61, 0.25), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3044,6 +3358,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 1.0), (0.23, 0.79), (0.61, 0.25), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3061,6 +3376,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 1.0), (0.23, 0.79), (0.61, 0.25), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3078,6 +3394,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffbe8), (1.0, #43dfff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 1.0), (0.23, 0.79), (0.61, 0.25), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3098,8 +3415,11 @@ Sequence vuelie {
           },
           path: Close,
           width: 0.15,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -3118,8 +3438,11 @@ Sequence vuelie {
             stops: [(0.0, #0d1885), (0.333333, #006cec), (0.666667, #01e4b1), (1.0, #cfffff)],
           },
           turns: 2.17,
-          motion: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.19, 1.0), (0.74, 1.0), (1.0, 0.0)] },
+          motion: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.19, 1.0), (0.74, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -3136,6 +3459,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7cd6ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.85), (0.23, 0.6715), (0.61, 0.2125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3153,6 +3477,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7cd6ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.85), (0.23, 0.6715), (0.61, 0.2125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3170,6 +3495,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7cd6ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.85), (0.23, 0.6715), (0.61, 0.2125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3187,6 +3513,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7cd6ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.85), (0.23, 0.6715), (0.61, 0.2125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3204,6 +3531,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7cd6ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.85), (0.23, 0.6715), (0.61, 0.2125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3221,6 +3549,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7cd6ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.85), (0.23, 0.6715), (0.61, 0.2125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3238,6 +3567,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7cd6ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.85), (0.23, 0.6715), (0.61, 0.2125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3255,6 +3585,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7cd6ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.85), (0.23, 0.6715), (0.61, 0.2125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3272,6 +3603,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7cd6ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.85), (0.23, 0.6715), (0.61, 0.2125), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3289,6 +3621,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #d2ffff), (1.0, #6e82ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 1.0), (0.23, 0.79), (0.61, 0.25), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3306,6 +3639,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #d2ffff), (1.0, #6e82ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 1.0), (0.23, 0.79), (0.61, 0.25), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3326,8 +3660,11 @@ Sequence vuelie {
           },
           path: Rise,
           width: 0.37,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -3344,6 +3681,7 @@ Sequence vuelie {
           gradient: Gradient { space: Oklab, stops: [(0.0, #d2ffff), (1.0, #6e82ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 1.0), (0.23, 0.79), (0.61, 0.25), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3365,9 +3703,11 @@ Sequence vuelie {
           turns: -0.13,
           growth: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [(0.0, 0.0), (0.2, 1.0), (0.57, 1.0), (0.68, 0.48), (0.8, 0.17), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3388,6 +3728,7 @@ Sequence vuelie {
           },
           strength: Curve {
             points: [(0.0, 0.0), (0.21, 0.79), (0.52, 0.67), (0.63, 0.18), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           seed: 89.37,
           pace: 0.49,
@@ -3412,8 +3753,12 @@ Sequence vuelie {
           width: 0.38,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -3433,6 +3778,7 @@ Sequence vuelie {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.09, 1.0), (0.46, 1.0), (0.6, 0.39), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3451,7 +3797,10 @@ Sequence vuelie {
             space: Oklab,
             stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
           },
-          strength: Curve { points: [(0.0, 0.0), (0.17, 0.85), (0.58, 0.85), (1.0, 0.0)] },
+          strength: Curve {
+            points: [(0.0, 0.0), (0.17, 0.85), (0.58, 0.85), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           seed: 89.55,
           pace: 0.59,
         },
@@ -3468,7 +3817,10 @@ Sequence vuelie {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #d4faff), (1.0, #473bff)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.17, 0.79), (0.61, 0.79), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.17, 0.79), (0.61, 0.79), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },

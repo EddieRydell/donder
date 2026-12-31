@@ -138,8 +138,8 @@ Sequence answer {
         effect: effects.Wipe,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #007aff), (1.0, #afffff)] },
-          wipe_position: Curve { points: [(0.0, 0.0), (0.6, 0.85), (1.0, 1.0)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.3, 1.0), (1.0, 0.0)] },
+          wipe_position: Curve { points: [(0.0, 0.0), (0.6, 0.85), (1.0, 1.0)], tensions: [0.0, 0.0] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (0.3, 1.0), (1.0, 0.0)], tensions: [0.0, -0.3] },
         },
       },
     },
@@ -149,7 +149,7 @@ Sequence answer {
       target: all_outputs,
       placement: Timed { start: 0s, duration: 4s },
       content: Automation {
-        curve: Curve { points: [(0.0, 0.0), (0.55, 1.0), (0.72, 1.0), (1.0, 0.0)] },
+        curve: Curve { points: [(0.0, 0.0), (0.55, 1.0), (0.72, 1.0), (1.0, 0.0)], tensions: [0.0, 0.0, 0.0] },
         bindings: [
           Bound { binding: ClipParam { clip: sweep, param: pulse_width }, window: (0.04, 0.48) },
           Bound { binding: NodeParam { node: bed_level, param: amount }, window: (0.32, 0.02) },
@@ -184,7 +184,7 @@ its own blue.
 
 For one gesture, give an eligible parameter its own curve. For example, replace
 a constant `intensity` on `SetLevel` with
-`Curve { points: [(0.0, 0.0), (0.07, 1.0), (1.0, 0.0)] }`. The horizontal
+`Curve { points: [(0.0, 0.0), (0.07, 1.0), (1.0, 0.0)], tensions: [0.0, -0.35] }`. The horizontal
 axis runs over the clip, or over the sequence for a node. Resizing stretches
 the motion. An inline curve on a parameter and an automation binding to the
 same parameter are mutually exclusive.
@@ -223,7 +223,7 @@ AudioCurve {
   floor: 0.0,
   invert: false,
   offset: 0.0,
-  response: Curve { points: [(0.0, 0.0), (0.25, 0.06), (1.0, 1.0)] },
+  response: Curve { points: [(0.0, 0.0), (0.25, 0.06), (1.0, 1.0)], tensions: [0.0, 0.0] },
 }
 ```
 

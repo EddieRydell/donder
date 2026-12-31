@@ -354,12 +354,12 @@ pub(super) fn one_pixel(progress: f32) -> PixelContext {
 
 pub(super) fn curve(points: &[(f32, f32)]) -> Value {
     Value::Curve(
-        Curve {
-            points: points
+        Curve::linear(
+            points
                 .iter()
                 .map(|&(position, value)| CurvePoint { position, value })
                 .collect(),
-        }
+        )
         .into(),
     )
 }

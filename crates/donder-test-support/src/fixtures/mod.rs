@@ -130,45 +130,41 @@ fn identifier(value: &str) -> Identifier {
 }
 
 fn curve() -> Arc<Curve> {
-    Arc::new(Curve {
-        points: vec![
-            CurvePoint {
-                position: 0.0,
-                value: 0.0,
-            },
-            CurvePoint {
-                position: 0.12,
-                value: 1.0,
-            },
-            CurvePoint {
-                position: 0.45,
-                value: 0.35,
-            },
-            CurvePoint {
-                position: 0.78,
-                value: 0.8,
-            },
-            CurvePoint {
-                position: 1.0,
-                value: 0.0,
-            },
-        ],
-    })
+    Arc::new(Curve::linear(vec![
+        CurvePoint {
+            position: 0.0,
+            value: 0.0,
+        },
+        CurvePoint {
+            position: 0.12,
+            value: 1.0,
+        },
+        CurvePoint {
+            position: 0.45,
+            value: 0.35,
+        },
+        CurvePoint {
+            position: 0.78,
+            value: 0.8,
+        },
+        CurvePoint {
+            position: 1.0,
+            value: 0.0,
+        },
+    ]))
 }
 
 fn ramp() -> Arc<Curve> {
-    Arc::new(Curve {
-        points: vec![
-            CurvePoint {
-                position: 0.0,
-                value: 0.0,
-            },
-            CurvePoint {
-                position: 1.0,
-                value: 1.0,
-            },
-        ],
-    })
+    Arc::new(Curve::linear(vec![
+        CurvePoint {
+            position: 0.0,
+            value: 0.0,
+        },
+        CurvePoint {
+            position: 1.0,
+            value: 1.0,
+        },
+    ]))
 }
 
 fn gradient() -> Arc<Gradient> {

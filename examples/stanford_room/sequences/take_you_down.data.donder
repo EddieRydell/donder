@@ -157,7 +157,7 @@ Sequence take_you_down {
         params: {
           beats: predrop_16ths,
           accent: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (0.776, #ff0000)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           offset_seconds: -0.08,
           decay_seconds: 0.3,
           clusters_per_mark: 8,
@@ -179,10 +179,13 @@ Sequence take_you_down {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
           pulse_width: 0.7,
           direction_angle: 90.0,
-          wipe_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          wipe_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           extend_to_start: false,
           extend_to_end: false,
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.202, 0.319), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.202, 0.319), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -198,7 +201,7 @@ Sequence take_you_down {
         params: {
           beats: predrop_snares,
           accent: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           offset_seconds: -0.08,
           decay_seconds: 0.3,
           cluster_width_pixels: 1,
@@ -219,7 +222,7 @@ Sequence take_you_down {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -235,7 +238,7 @@ Sequence take_you_down {
         params: {
           beats: marks,
           accent: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           offset_seconds: -0.08,
           decay_seconds: 0.3,
           cluster_width_pixels: 100,
@@ -258,7 +261,7 @@ Sequence take_you_down {
             Gradient { space: LinearRgb, stops: [(0.0, #ff0000)] },
             Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
           ],
-          levels: [Curve { points: [(0.0, 0.0), (0.0, 1.0), (1.0, 1.0)] }],
+          levels: [Curve { points: [(0.0, 0.0), (0.0, 1.0), (1.0, 1.0)], tensions: [0.0, 0.0] }],
           interval_ms: 2.0,
           enable_static: true,
         },
@@ -275,6 +278,7 @@ Sequence take_you_down {
             (0.0, 0.021734985), (0.030460222, 0.022), (0.5260764, 0.087), (0.77475405, 0.281),
             (0.9294398, 1.0), (0.9910441, 1.0), (1.0, 1.0),
           ],
+          tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
         },
         bindings: [Bound { binding: NodeParam { node: dim, param: amount }, window: (0.0, 1.0) }],
       },
@@ -290,6 +294,7 @@ Sequence take_you_down {
             (0.0, 0.9886584), (0.029105762, 1.0), (0.5380385, 1.0), (0.5380385, 0.983),
             (0.7895747, 0.928), (0.98242944, 0.565), (1.0, 0.56620085),
           ],
+          tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: saturate, param: amount }, window: (0.0, 1.0) },
@@ -306,6 +311,7 @@ Sequence take_you_down {
           points: [
             (0.0, 0.75), (0.48461574, 0.668), (0.7717163, 0.421), (0.89916164, 0.0), (1.0, 0.0),
           ],
+          tensions: [0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: hue_shift, param: shift }, window: (0.0, 1.0) },

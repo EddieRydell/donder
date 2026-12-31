@@ -20,7 +20,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff9100)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -35,7 +35,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff9100)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -50,7 +50,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff9100)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -65,7 +65,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff9100)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -80,7 +80,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff9100)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -95,7 +95,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff9100)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -110,7 +110,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -125,7 +125,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -140,7 +140,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -155,7 +155,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -170,7 +170,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -185,7 +185,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -200,7 +200,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -215,7 +215,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -230,7 +230,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -245,7 +245,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -260,7 +260,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff9100)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -275,7 +275,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff9100)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -290,7 +290,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff9100)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -305,7 +305,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -320,7 +320,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -335,7 +335,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -658,7 +658,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -673,7 +673,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0000)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -688,7 +688,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0000)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -703,7 +703,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0000)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -718,7 +718,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0000)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -733,7 +733,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #6115ff)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -748,7 +748,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #6115ff)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -763,7 +763,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #6115ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -778,7 +778,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #6115ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -793,7 +793,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #6115ff)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -808,7 +808,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #6115ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -823,7 +823,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #6115ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -844,7 +844,7 @@ Sequence ira_2026 {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -865,7 +865,7 @@ Sequence ira_2026 {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -886,7 +886,7 @@ Sequence ira_2026 {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -907,7 +907,7 @@ Sequence ira_2026 {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -928,7 +928,7 @@ Sequence ira_2026 {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -949,7 +949,7 @@ Sequence ira_2026 {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -1492,7 +1492,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1507,7 +1507,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1522,7 +1522,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1537,7 +1537,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1552,7 +1552,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1567,7 +1567,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1582,7 +1582,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1597,7 +1597,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1612,7 +1612,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1627,7 +1627,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1642,7 +1642,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1657,7 +1657,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1672,7 +1672,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1687,7 +1687,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1702,7 +1702,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1717,7 +1717,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1732,7 +1732,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1747,7 +1747,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1762,7 +1762,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1777,7 +1777,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1792,7 +1792,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1807,7 +1807,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1822,7 +1822,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1837,7 +1837,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1852,7 +1852,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1867,7 +1867,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1888,7 +1888,7 @@ Sequence ira_2026 {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -1903,7 +1903,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -1918,7 +1918,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -1933,7 +1933,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -1948,7 +1948,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -1963,7 +1963,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -1978,7 +1978,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -1993,7 +1993,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2008,7 +2008,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2023,7 +2023,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2038,7 +2038,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2053,7 +2053,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2068,7 +2068,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2083,7 +2083,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2098,7 +2098,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2113,7 +2113,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2128,7 +2128,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2143,7 +2143,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2158,7 +2158,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2173,7 +2173,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2188,7 +2188,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2203,7 +2203,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2218,7 +2218,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2233,7 +2233,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2248,7 +2248,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2263,7 +2263,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2278,7 +2278,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2293,7 +2293,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2308,7 +2308,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2323,7 +2323,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2338,7 +2338,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2353,7 +2353,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2368,7 +2368,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2383,7 +2383,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2398,7 +2398,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2413,7 +2413,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2428,7 +2428,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2443,7 +2443,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2458,7 +2458,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2473,7 +2473,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2488,7 +2488,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2503,7 +2503,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2518,7 +2518,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2533,7 +2533,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2548,7 +2548,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2563,7 +2563,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2578,7 +2578,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2593,7 +2593,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2608,7 +2608,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2623,7 +2623,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2638,7 +2638,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2653,7 +2653,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2668,7 +2668,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2683,7 +2683,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2698,7 +2698,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2713,7 +2713,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2728,7 +2728,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2743,7 +2743,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2758,7 +2758,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2773,7 +2773,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2788,7 +2788,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2803,7 +2803,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2818,7 +2818,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2833,7 +2833,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2848,7 +2848,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2863,7 +2863,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2878,7 +2878,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2893,7 +2893,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2908,7 +2908,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2923,7 +2923,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2938,7 +2938,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2953,7 +2953,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2968,7 +2968,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2983,7 +2983,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -2998,7 +2998,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -3013,7 +3013,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -3028,7 +3028,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -3043,7 +3043,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -3058,7 +3058,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -3115,9 +3115,12 @@ Sequence ira_2026 {
               (0.7879, 0.4854), (0.8182, 0.4469), (0.8485, 0.3924), (0.8788, 0.33),
               (0.9091, 0.2676), (0.9394, 0.2131), (0.9697, 0.1746), (1.0, 0.16),
             ],
+            tensions: [
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+            ],
           },
-          reveal: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          reveal: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -3140,9 +3143,12 @@ Sequence ira_2026 {
               (0.791, 0.4854), (0.8209, 0.4469), (0.8507, 0.3924), (0.8806, 0.33), (0.9104, 0.2676),
               (0.9403, 0.2131), (0.9701, 0.1746), (1.0, 0.16),
             ],
+            tensions: [
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+            ],
           },
-          reveal: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          reveal: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -3165,9 +3171,12 @@ Sequence ira_2026 {
               (0.8223, 0.4854), (0.8477, 0.4469), (0.8731, 0.3924), (0.8985, 0.33),
               (0.9239, 0.2676), (0.9492, 0.2131), (0.9746, 0.1746), (1.0, 0.16),
             ],
+            tensions: [
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+            ],
           },
-          reveal: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          reveal: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -3182,7 +3191,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 0.33333334), (1.0, 0.33333334)] },
+          pulse_shape: Curve { points: [(0.0, 0.33333334), (1.0, 0.33333334)], tensions: [0.0] },
         },
       },
     },
@@ -3219,7 +3228,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -3234,7 +3243,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -3249,7 +3258,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -3264,7 +3273,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -3345,7 +3354,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -3360,7 +3369,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -3375,7 +3384,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -3390,7 +3399,7 @@ Sequence ira_2026 {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -3411,7 +3420,7 @@ Sequence ira_2026 {
           angle: 0.0,
           length: 35.0,
           shift: 0.81,
-          level: Curve { points: [(0.0, 0.5), (1.0, 0.5)] },
+          level: Curve { points: [(0.0, 0.5), (1.0, 0.5)], tensions: [0.0] },
         },
       },
     },

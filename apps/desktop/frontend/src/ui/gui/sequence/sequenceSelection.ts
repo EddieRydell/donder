@@ -39,7 +39,7 @@ export type SequenceContextMenu =
 
 export type SequenceHover =
   | null
-  | { kind: "clip"; clipId: number; resize: "left" | "right" | "none" }
+  | { kind: "clip"; clipId: number; resize: "left" | "right" | "none"; pointIndex?: number; tensionIndex?: number }
   | { kind: "mark"; collectionId: number; index: number };
 
 /**
@@ -354,7 +354,10 @@ export function sequenceHoverEqual(left: SequenceHover, right: SequenceHover) {
   if (left === right) return true;
   if (left === null || right === null || left.kind !== right.kind) return false;
   if (left.kind === "clip" && right.kind === "clip") {
-    return left.clipId === right.clipId && left.resize === right.resize;
+    return left.clipId === right.clipId
+      && left.resize === right.resize
+      && left.pointIndex === right.pointIndex
+      && left.tensionIndex === right.tensionIndex;
   }
   if (left.kind !== "mark" || right.kind !== "mark") return false;
   return left.collectionId === right.collectionId && left.index === right.index;

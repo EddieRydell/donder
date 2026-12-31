@@ -795,50 +795,203 @@
   gap: var(--donder-space-8);
 }
 
-.float-curve-graph {
-  width: 100%;
-  aspect-ratio: 2 / 1;
-  overflow: visible;
+.float-curve-frame {
+  display: grid;
   border: var(--donder-border-width) solid var(--donder-border);
   border-radius: var(--donder-radius-md);
-  background: var(--donder-bg);
+  background: var(--donder-automation-graph);
+  overflow: hidden;
+  transition: border-color var(--donder-transition-fast);
+}
+
+.float-curve-frame:hover,
+.float-curve-frame:focus-within {
+  border-color: var(--donder-border-control);
+}
+
+.float-curve-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--donder-space-8);
+  height: var(--donder-curve-header-height);
+  padding: 0 var(--donder-space-8);
+  border-bottom: var(--donder-border-width) solid var(--donder-border-soft);
+  background: var(--donder-curve-header-bg);
+  font-size: var(--donder-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.float-curve-header.active {
+  background: var(--donder-curve-header-bg-active);
+}
+
+.float-curve-readout {
+  display: flex;
+  align-items: center;
+  gap: var(--donder-space-8);
+  min-width: 0;
+  font-family: var(--donder-font-code);
+  color: var(--donder-text-faint);
+  white-space: nowrap;
+}
+
+.float-curve-readout-tag {
+  color: var(--donder-automation);
+}
+
+.float-curve-readout-pair {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--donder-space-2);
+}
+
+.float-curve-readout-key {
+  color: var(--donder-text-faint);
+}
+
+.float-curve-readout-val {
+  color: var(--donder-text);
+}
+
+.float-curve-hint {
+  color: var(--donder-text-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.float-curve-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--donder-space-2);
+  margin-right: calc(-1 * var(--donder-space-4));
+}
+
+.float-curve-header-actions .kit-icon-button {
+  width: 20px;
+  height: 18px;
+  color: var(--donder-text-muted);
+}
+
+.float-curve-graph {
+  display: block;
+  width: 100%;
+  aspect-ratio: 260 / 132;
+  background: var(--donder-automation-graph);
   cursor: crosshair;
   touch-action: none;
 }
 
-.float-curve-graph-bg {
-  fill: var(--donder-bg);
+.float-curve-graph.readonly {
+  cursor: default;
+}
+
+.float-curve-graph.cursor-grab {
+  cursor: grab;
+}
+
+.float-curve-graph.cursor-grabbing {
+  cursor: grabbing;
+}
+
+.float-curve-graph.cursor-ns-resize {
+  cursor: ns-resize;
 }
 
 .float-curve-grid-line {
-  stroke: var(--donder-hover);
+  stroke: var(--donder-automation-graph-grid);
   stroke-width: 1;
+}
+
+.float-curve-grid-line.major {
+  stroke: var(--donder-automation-graph-major-grid);
 }
 
 .float-curve-line {
   fill: none;
-  stroke: var(--donder-accent);
+  stroke: var(--donder-automation);
   stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 3;
+  stroke-linejoin: miter;
+  stroke-miterlimit: 2;
+  stroke-width: 1.35;
 }
 
-.float-curve-point {
-  fill: var(--donder-text);
-  stroke: var(--donder-bg-page);
-  stroke-width: 2;
-  cursor: grab;
-}
-
-.float-curve-point.selected {
-  fill: var(--donder-warning);
-  stroke: var(--donder-text-strong);
-}
-
-.float-curve-point:focus-visible {
+.float-curve-point-group,
+.float-curve-tension-group {
+  pointer-events: none;
   outline: none;
+}
+
+.float-curve-point-outline {
+  fill: none;
+  stroke: var(--donder-automation);
+  stroke-opacity: 0.82;
+  stroke-width: 1.25;
+}
+
+.float-curve-point-group.active .float-curve-point-outline {
   stroke: var(--donder-text-strong);
-  stroke-width: 3;
+  stroke-opacity: 1;
+  stroke-width: 1.5;
+}
+
+.float-curve-point-group:focus-visible .float-curve-point-outline {
+  stroke: var(--donder-focus);
+  stroke-opacity: 1;
+  stroke-width: 1.6;
+}
+
+.float-curve-tension-outline {
+  fill: none;
+  stroke: var(--donder-accent);
+  stroke-width: 1.25;
+}
+
+.float-curve-tension-group.dragging .float-curve-tension-outline {
+  stroke: var(--donder-text-soft);
+  stroke-width: 1.4;
+}
+
+.float-curve-tension-group:focus-visible .float-curve-tension-outline {
+  stroke: var(--donder-focus);
+  stroke-width: 1.5;
+}
+
+.float-curve-tension-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--donder-space-8);
+  padding: var(--donder-space-2) var(--donder-space-4) var(--donder-space-2) var(--donder-space-16);
+  border-top: var(--donder-border-width) dashed var(--donder-hover);
+  color: var(--donder-text-disabled);
+}
+
+.float-curve-tension-row label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--donder-space-4);
+  margin: var(--donder-space-0);
+  color: var(--donder-text-disabled);
+}
+
+.float-curve-tension-row input:not([class*="kit-"]) {
+  height: var(--donder-curve-point-row-height);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: var(--donder-space-0) var(--donder-space-2);
+  color: var(--donder-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.float-curve-tension-row input:not([class*="kit-"]):focus {
+  background: var(--donder-bg);
+  box-shadow: inset 0 -1px 0 var(--donder-accent);
+  outline: none;
 }
 
 .float-curve-point-list {

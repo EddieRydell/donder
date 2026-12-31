@@ -30,18 +30,16 @@ fn frame(playback: &mut ShowPlayback, time: SampleTime) -> Vec<u8> {
 }
 
 fn ramp(from: f32, to: f32) -> Curve {
-    Curve {
-        points: vec![
-            CurvePoint {
-                position: 0.0,
-                value: from,
-            },
-            CurvePoint {
-                position: 1.0,
-                value: to,
-            },
-        ],
-    }
+    Curve::linear(vec![
+        CurvePoint {
+            position: 0.0,
+            value: from,
+        },
+        CurvePoint {
+            position: 1.0,
+            value: to,
+        },
+    ])
 }
 
 fn automation(

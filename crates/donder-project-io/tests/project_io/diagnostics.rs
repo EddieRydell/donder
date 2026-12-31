@@ -324,7 +324,7 @@ fn unclosed_bracket_inside_a_record_is_one_syntax_error() {
 fn comments_are_syntax_errors_in_data_documents() {
     let diagnostics = common::document_diagnostics(
         Utf8Path::new("curves/commented.data.donder"),
-        "-- a note\nCurve flat { description: none, points: [] }\n",
+        "-- a note\nCurve flat { description: none, points: [], tensions: [] }\n",
     );
     let diagnostic = diagnostics
         .iter()

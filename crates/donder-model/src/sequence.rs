@@ -1,7 +1,7 @@
 use crate::composition::{Composition, CompositionGraphNodeId};
 use crate::effect::{Clip, ClipContent, ClipId, CurveValue, ParamValue, Placement};
 pub(crate) use crate::identity::SequenceId;
-use donder_language::sampling::sample_curve;
+use donder_language::sampling::{sample_curve, sub_segment_tension};
 use donder_language::values::Identifier;
 use donder_language::{DonderDuration, DonderTime};
 use donder_language::{values::Curve, values::CurvePoint};
@@ -65,6 +65,13 @@ impl Window {
     }
 
     fn apply_to_curve(self, curve: &Curve) -> Curve {
+        let tensions = if self.high < self.low {
+            curve.tensions.iter().map(|&t| -t).collect()
+        } else if self.high == self.low {
+            vec![0.0; curve.tensions.len()]
+        } else {
+            curve.tensions.clone()
+        };
         Curve {
             points: curve
                 .points
@@ -74,6 +81,7 @@ impl Window {
                     value: self.apply(point.value),
                 })
                 .collect(),
+            tensions,
         }
     }
 }
@@ -215,6 +223,9 @@ impl Automation {
 /// window `to`. GUI timing passes through f32 seconds, so an edge that did not
 /// move can shift slightly: points this close to an edge stay inside it.
 fn crop_curve(curve: &Curve, (old_start, old_duration): (f64, f64), to: (f64, f64)) -> Curve {
+    if curve.points.is_empty() {
+        return Curve::linear(Vec::new());
+    }
     let (new_start, new_duration) = to;
     let new_end = new_start + new_duration;
     let (inner_start, inner_end) = (
@@ -232,20 +243,93 @@ fn crop_curve(curve: &Curve, (old_start, old_duration): (f64, f64), to: (f64, f6
         .points
         .iter()
         .any(|point| time(point.position) > inner_end);
-    let kept = curve
+    let kept: Vec<(usize, f64, f32)> = curve
         .points
         .iter()
-        .map(|point| (time(point.position), point.value))
-        .filter(|(seconds, _)| (inner_start..=inner_end).contains(seconds))
-        .collect::<Vec<_>>();
-    let mut points = Vec::with_capacity(kept.len() + 2);
-    if cut_left && kept.first().is_none_or(|(seconds, _)| *seconds > new_start) {
+        .enumerate()
+        .map(|(index, point)| (index, time(point.position), point.value))
+        .filter(|(_, seconds, _)| (inner_start..=inner_end).contains(seconds))
+        .collect();
+    let mut points: Vec<(f64, f32)> = Vec::with_capacity(kept.len() + 2);
+    let mut tensions: Vec<f32> = Vec::with_capacity(kept.len() + 1);
+
+    let add_left = cut_left
+        && kept
+            .first()
+            .is_none_or(|(_, seconds, _)| *seconds > new_start);
+    let add_right = cut_right && kept.last().is_none_or(|(_, seconds, _)| *seconds < new_end);
+
+    if let (Some(&(first_idx, first_time, _)), Some(&(last_idx, last_time, _))) =
+        (kept.first(), kept.last())
+    {
+        if add_left {
+            points.push((new_start, value_at(new_start)));
+            let tension = if first_idx > 0 {
+                let prev_time = time(curve.points[first_idx - 1].position);
+                let span = first_time - prev_time;
+                if span > 0.0 {
+                    let u = ((new_start - prev_time) / span).clamp(0.0, 1.0) as f32;
+                    sub_segment_tension(curve.segment_tension(first_idx - 1), u, 1.0)
+                } else {
+                    0.0
+                }
+            } else {
+                0.0
+            };
+            tensions.push(tension);
+        }
+        for (slot, &(index, seconds, value)) in kept.iter().enumerate() {
+            if slot > 0 {
+                tensions.push(curve.segment_tension(index - 1));
+            }
+            points.push((seconds, value));
+        }
+        if add_right {
+            let tension = if last_idx + 1 < curve.points.len() {
+                let next_time = time(curve.points[last_idx + 1].position);
+                let span = next_time - last_time;
+                if span > 0.0 {
+                    let u = ((new_end - last_time) / span).clamp(0.0, 1.0) as f32;
+                    sub_segment_tension(curve.segment_tension(last_idx), 0.0, u)
+                } else {
+                    0.0
+                }
+            } else {
+                0.0
+            };
+            tensions.push(tension);
+            points.push((new_end, value_at(new_end)));
+        }
+    } else if add_left && add_right {
+        // Both crop edges fall inside one segment (no points in between).
+        let left_idx = curve
+            .points
+            .iter()
+            .rposition(|point| time(point.position) < inner_start);
+        let tension = match left_idx {
+            Some(idx) if idx + 1 < curve.points.len() => {
+                let t0 = time(curve.points[idx].position);
+                let t1 = time(curve.points[idx + 1].position);
+                let span = t1 - t0;
+                if span > 0.0 {
+                    let u0 = ((new_start - t0) / span).clamp(0.0, 1.0) as f32;
+                    let u1 = ((new_end - t0) / span).clamp(0.0, 1.0) as f32;
+                    sub_segment_tension(curve.segment_tension(idx), u0, u1)
+                } else {
+                    0.0
+                }
+            }
+            _ => 0.0,
+        };
         points.push((new_start, value_at(new_start)));
-    }
-    points.extend(kept.iter().copied());
-    if cut_right && kept.last().is_none_or(|(seconds, _)| *seconds < new_end) {
+        tensions.push(tension);
+        points.push((new_end, value_at(new_end)));
+    } else if add_left {
+        points.push((new_start, value_at(new_start)));
+    } else if add_right {
         points.push((new_end, value_at(new_end)));
     }
+
     Curve {
         points: points
             .into_iter()
@@ -254,6 +338,7 @@ fn crop_curve(curve: &Curve, (old_start, old_duration): (f64, f64), to: (f64, f6
                 value,
             })
             .collect(),
+        tensions,
     }
 }
 
@@ -333,6 +418,13 @@ impl Composition {
             |seconds: f64| ((seconds - start.as_secs_f64()) / span).clamp(0.0, 1.0) as f32;
         let last = clips.len() - 1;
         let mut points = Vec::new();
+        let mut tensions = Vec::new();
+        let mut push_point = |point: CurvePoint, tension: f32| {
+            if !points.is_empty() {
+                tensions.push(tension);
+            }
+            points.push(point);
+        };
         let mut held = None;
         for (index, (clip_start, clip_duration, curve)) in clips.iter().enumerate() {
             if curve.points.is_empty() {
@@ -343,33 +435,52 @@ impl Composition {
             if index > 0 {
                 let start_position = position(clip_start);
                 if let Some(value) = held {
-                    points.push(CurvePoint {
-                        position: start_position,
-                        value,
-                    });
+                    push_point(
+                        CurvePoint {
+                            position: start_position,
+                            value,
+                        },
+                        0.0,
+                    );
                 }
-                points.push(CurvePoint {
-                    position: start_position,
-                    value: sample_curve(curve, 0.0),
-                });
+                push_point(
+                    CurvePoint {
+                        position: start_position,
+                        value: sample_curve(curve, 0.0),
+                    },
+                    0.0,
+                );
             }
-            points.extend(curve.points.iter().map(|point| CurvePoint {
-                position: position(clip_start + f64::from(point.position) * clip_duration),
-                value: point.value,
-            }));
+            for (point_index, point) in curve.points.iter().enumerate() {
+                let incoming = if point_index == 0 {
+                    0.0
+                } else {
+                    curve.segment_tension(point_index - 1)
+                };
+                push_point(
+                    CurvePoint {
+                        position: position(clip_start + f64::from(point.position) * clip_duration),
+                        value: point.value,
+                    },
+                    incoming,
+                );
+            }
             if index < last {
                 let value = sample_curve(curve, 1.0);
-                points.push(CurvePoint {
-                    position: position(clip_start + clip_duration),
-                    value,
-                });
+                push_point(
+                    CurvePoint {
+                        position: position(clip_start + clip_duration),
+                        value,
+                    },
+                    0.0,
+                );
                 held = Some(value);
             }
         }
         Some(MergedAutomation {
             start: DonderTime(start),
             duration: DonderDuration(end - start),
-            curve: Curve { points },
+            curve: Curve { points, tensions },
         })
     }
 }
@@ -387,21 +498,83 @@ impl MergedAutomation {
             position: 0.0,
             value: sample_curve(&self.curve, start_position as f32),
         }];
-        points.extend(self.curve.points.iter().filter_map(|point| {
-            let position = ((f64::from(point.position) - start_position) * automation_duration
-                / range_duration) as f32;
-            (position > 0.0 && position <= 1.0).then_some(CurvePoint {
-                position,
-                value: point.value,
+        let mut tensions = Vec::new();
+        let kept: Vec<(usize, f32, f32)> = self
+            .curve
+            .points
+            .iter()
+            .enumerate()
+            .filter_map(|(index, point)| {
+                let position = ((f64::from(point.position) - start_position) * automation_duration
+                    / range_duration) as f32;
+                (position > 0.0 && position <= 1.0).then_some((index, position, point.value))
             })
-        }));
-        if points.last().is_none_or(|point| point.position < 1.0) {
+            .collect();
+
+        if let (Some(&(first_idx, _, _)), Some(&(last_idx, last_rel_pos, _))) =
+            (kept.first(), kept.last())
+        {
+            let first_tension = if first_idx > 0 {
+                let p0 = f64::from(self.curve.points[first_idx - 1].position);
+                let p1 = f64::from(self.curve.points[first_idx].position);
+                if p0 < start_position && start_position < p1 {
+                    let u = ((start_position - p0) / (p1 - p0)).clamp(0.0, 1.0) as f32;
+                    sub_segment_tension(self.curve.segment_tension(first_idx - 1), u, 1.0)
+                } else {
+                    0.0
+                }
+            } else {
+                0.0
+            };
+            tensions.push(first_tension);
+            for (slot, &(index, position, value)) in kept.iter().enumerate() {
+                if slot > 0 {
+                    tensions.push(self.curve.segment_tension(index - 1));
+                }
+                points.push(CurvePoint { position, value });
+            }
+            if last_rel_pos < 1.0 {
+                let end_tension = if last_idx + 1 < self.curve.points.len() {
+                    let p0 = f64::from(self.curve.points[last_idx].position);
+                    let p1 = f64::from(self.curve.points[last_idx + 1].position);
+                    if p0 < end_position && end_position < p1 {
+                        let u = ((end_position - p0) / (p1 - p0)).clamp(0.0, 1.0) as f32;
+                        sub_segment_tension(self.curve.segment_tension(last_idx), 0.0, u)
+                    } else {
+                        0.0
+                    }
+                } else {
+                    0.0
+                };
+                tensions.push(end_tension);
+                points.push(CurvePoint {
+                    position: 1.0,
+                    value: sample_curve(&self.curve, end_position as f32),
+                });
+            }
+        } else {
+            let span_tension = self
+                .curve
+                .points
+                .windows(2)
+                .enumerate()
+                .find_map(|(idx, pair)| {
+                    let p0 = f64::from(pair[0].position);
+                    let p1 = f64::from(pair[1].position);
+                    (p0 <= start_position && end_position <= p1 && p1 > p0).then(|| {
+                        let u0 = ((start_position - p0) / (p1 - p0)).clamp(0.0, 1.0) as f32;
+                        let u1 = ((end_position - p0) / (p1 - p0)).clamp(0.0, 1.0) as f32;
+                        sub_segment_tension(self.curve.segment_tension(idx), u0, u1)
+                    })
+                })
+                .unwrap_or(0.0);
+            tensions.push(span_tension);
             points.push(CurvePoint {
                 position: 1.0,
                 value: sample_curve(&self.curve, end_position as f32),
             });
         }
-        Curve { points }
+        Curve { points, tensions }
     }
 }
 

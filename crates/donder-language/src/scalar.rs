@@ -599,7 +599,7 @@ pub fn binary(op: Binary, left: &Value, right: &Value, ty: &Type) -> Option<Valu
         },
         CurveSample => match left {
             Value::Curve(curve) => Value::Float(
-                sampling::CurveTables::new(&curve.points)
+                sampling::CurveTables::new(curve)
                     .view()
                     .sample(as_float(right)?),
             ),
@@ -607,7 +607,7 @@ pub fn binary(op: Binary, left: &Value, right: &Value, ty: &Type) -> Option<Valu
         },
         CurveIntegral => match left {
             Value::Curve(curve) => Value::Float(
-                sampling::CurveTables::new(&curve.points)
+                sampling::CurveTables::new(curve)
                     .view()
                     .integral(as_float(right)?),
             ),
@@ -702,7 +702,7 @@ pub fn ternary(op: Ternary, a: &Value, b: &Value, c: &Value) -> Option<Value> {
         },
         Ternary::CurveFirstCrossing => match a {
             Value::Curve(curve) => Value::Float(
-                sampling::CurveTables::new(&curve.points)
+                sampling::CurveTables::new(curve)
                     .view()
                     .crossing(as_float(b)?, as_float(c)?),
             ),
@@ -710,7 +710,7 @@ pub fn ternary(op: Ternary, a: &Value, b: &Value, c: &Value) -> Option<Value> {
         },
         Ternary::CurveLastCrossing => match a {
             Value::Curve(curve) => Value::Float(
-                sampling::CurveTables::new(&curve.points)
+                sampling::CurveTables::new(curve)
                     .view()
                     .last_crossing(as_float(b)?, as_float(c)?),
             ),

@@ -44,7 +44,7 @@ export function titleFileMenu(
     ]
   );
   if (connection !== undefined) entries.push(separator, { type: "action", ...connection });
-  return [...entries, separator, item("file.settings"), item("file.keybindings")];
+  return [...entries, separator, item("file.settings")];
 }
 
 export const EDIT_MENU: AppMenuEntry[] = [item("edit.undo"), item("edit.redo")];

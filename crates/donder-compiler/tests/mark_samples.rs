@@ -49,18 +49,16 @@ fn starter() -> ProjectSession {
 }
 
 fn shape(start: f32, end: f32) -> ParamValue {
-    ParamValue::Curve(CurveValue::Literal(Curve {
-        points: vec![
-            CurvePoint {
-                position: 0.0,
-                value: start,
-            },
-            CurvePoint {
-                position: 1.0,
-                value: end,
-            },
-        ],
-    }))
+    ParamValue::Curve(CurveValue::Literal(Curve::linear(vec![
+        CurvePoint {
+            position: 0.0,
+            value: start,
+        },
+        CurvePoint {
+            position: 1.0,
+            value: end,
+        },
+    ])))
 }
 
 fn prepared(

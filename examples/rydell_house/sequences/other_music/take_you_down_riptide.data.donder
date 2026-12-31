@@ -196,7 +196,10 @@ Sequence take_you_down_riptide {
       target: everything,
       placement: Timed { start: 0s, duration: 11.61s },
       content: Automation {
-        curve: Curve { points: [(0.0, 0.03), (0.36, 0.43), (0.74, 0.86), (1.0, 0.15)] },
+        curve: Curve {
+          points: [(0.0, 0.03), (0.36, 0.43), (0.74, 0.86), (1.0, 0.15)],
+          tensions: [0.0, 0.0, 0.0],
+        },
         bindings: [
           Bound { binding: NodeParam { node: tide, param: amount }, window: (0.01, 0.0) },
           Bound { binding: NodeParam { node: drum_level, param: amount }, window: (0.67, 1.0) },
@@ -243,6 +246,7 @@ Sequence take_you_down_riptide {
             points: [
               (0.0, 0.0), (0.13, 0.51), (0.36, 0.18), (0.57, 0.42), (0.85, 0.15), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -272,6 +276,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -289,6 +294,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #1145f9)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.32), (0.28, 0.256), (0.76, 0.1248), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -306,6 +312,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -323,6 +330,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -352,6 +360,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -369,6 +378,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #1145f9)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.32), (0.28, 0.256), (0.76, 0.1248), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -386,6 +396,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -436,6 +447,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -453,6 +465,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #1145f9)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.32), (0.28, 0.256), (0.76, 0.1248), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -470,6 +483,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -487,6 +501,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -537,6 +552,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -554,6 +570,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #1145f9)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.32), (0.28, 0.256), (0.76, 0.1248), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -571,6 +588,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -588,6 +606,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -627,11 +646,13 @@ Sequence take_you_down_riptide {
           core: #fff29b,
           pitch: Curve {
             points: [(0.0, 0.18), (0.25, 0.53), (0.5, 0.39), (0.75, 0.32), (1.0, 0.25)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 0.66,
           width: 0.36,
@@ -644,7 +665,10 @@ Sequence take_you_down_riptide {
       target: everything,
       placement: Timed { start: 11.61s, duration: 21.55s },
       content: Automation {
-        curve: Curve { points: [(0.0, 0.03), (0.36, 0.43), (0.74, 0.86), (1.0, 0.15)] },
+        curve: Curve {
+          points: [(0.0, 0.03), (0.36, 0.43), (0.74, 0.86), (1.0, 0.15)],
+          tensions: [0.0, 0.0, 0.0],
+        },
         bindings: [
           Bound { binding: NodeParam { node: tide, param: amount }, window: (0.01, 0.56) },
           Bound { binding: NodeParam { node: drum_level, param: amount }, window: (0.67, 1.0) },
@@ -704,6 +728,7 @@ Sequence take_you_down_riptide {
           turns: 1.0,
           level: Curve {
             points: [(0.0, 0.0), (0.12, 0.79), (0.48, 0.5), (0.86, 0.95), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -758,11 +783,13 @@ Sequence take_you_down_riptide {
           core: #fff29b,
           pitch: Curve {
             points: [(0.0, 0.18), (0.25, 0.31), (0.5, 0.18), (0.75, 0.36), (1.0, 0.23)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -0.66,
           width: 0.36,
@@ -867,11 +894,13 @@ Sequence take_you_down_riptide {
           core: #fff29b,
           pitch: Curve {
             points: [(0.0, 0.27), (0.25, 0.5), (0.5, 0.42), (0.75, 0.39), (1.0, 0.58)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 0.66,
           width: 0.36,
@@ -976,11 +1005,13 @@ Sequence take_you_down_riptide {
           core: #fff29b,
           pitch: Curve {
             points: [(0.0, 0.62), (0.25, 0.74), (0.5, 0.67), (0.75, 0.5), (1.0, 0.25)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -0.66,
           width: 0.36,
@@ -1083,11 +1114,15 @@ Sequence take_you_down_riptide {
         params: {
           ink: #ff6a01,
           core: #fff29b,
-          pitch: Curve { points: [(0.0, 0.36), (0.333333, 0.58), (0.666667, 0.48), (1.0, 0.22)] },
+          pitch: Curve {
+            points: [(0.0, 0.36), (0.333333, 0.58), (0.666667, 0.48), (1.0, 0.22)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 0.66,
           width: 0.36,
@@ -1232,11 +1267,15 @@ Sequence take_you_down_riptide {
         params: {
           ink: #ff6a01,
           core: #fff29b,
-          pitch: Curve { points: [(0.0, 0.26), (0.333333, 0.41), (0.666667, 0.56), (1.0, 0.39)] },
+          pitch: Curve {
+            points: [(0.0, 0.26), (0.333333, 0.41), (0.666667, 0.56), (1.0, 0.39)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -0.66,
           width: 0.36,
@@ -1383,11 +1422,13 @@ Sequence take_you_down_riptide {
           core: #fff29b,
           pitch: Curve {
             points: [(0.0, 0.28), (0.25, 0.44), (0.5, 0.63), (0.75, 0.56), (1.0, 0.83)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 0.66,
           width: 0.36,
@@ -1532,11 +1573,15 @@ Sequence take_you_down_riptide {
         params: {
           ink: #ff6a01,
           core: #fff29b,
-          pitch: Curve { points: [(0.0, 0.77), (0.333333, 0.61), (0.666667, 0.48), (1.0, 0.39)] },
+          pitch: Curve {
+            points: [(0.0, 0.77), (0.333333, 0.61), (0.666667, 0.48), (1.0, 0.39)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -0.66,
           width: 0.36,
@@ -1662,11 +1707,13 @@ Sequence take_you_down_riptide {
               (0.0, 0.2), (0.142857, 0.42), (0.285714, 0.8), (0.428571, 0.93), (0.571429, 0.92),
               (0.714286, 0.88), (0.857143, 0.82), (1.0, 0.58),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 0.58,
           width: 0.32,
@@ -1684,7 +1731,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1705,6 +1752,7 @@ Sequence take_you_down_riptide {
           turns: 1.0,
           lift: Curve {
             points: [(0.0, 0.08), (0.25, 0.54), (0.5, 0.98), (0.75, 0.95), (1.0, 0.61)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
@@ -1721,6 +1769,11 @@ Sequence take_you_down_riptide {
               (0.869565, 0.356), (0.891304, 0.339), (0.913043, 0.311), (0.934783, 0.311),
               (0.956522, 0.24), (0.978261, 0.123), (1.0, 0.0),
             ],
+            tensions: [
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+            ],
           },
         },
       },
@@ -1736,7 +1789,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1746,7 +1799,10 @@ Sequence take_you_down_riptide {
       target: everything,
       placement: Timed { start: 33.16s, duration: 24.44s },
       content: Automation {
-        curve: Curve { points: [(0.0, 0.03), (0.36, 0.43), (0.74, 0.86), (1.0, 0.15)] },
+        curve: Curve {
+          points: [(0.0, 0.03), (0.36, 0.43), (0.74, 0.86), (1.0, 0.15)],
+          tensions: [0.0, 0.0, 0.0],
+        },
         bindings: [
           Bound { binding: NodeParam { node: tide, param: amount }, window: (0.01, 0.43) },
           Bound { binding: NodeParam { node: drum_level, param: amount }, window: (0.67, 1.0) },
@@ -1835,6 +1891,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffeea), (1.0, #f08c52)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.96), (0.28, 0.768), (0.76, 0.3744), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1907,11 +1964,13 @@ Sequence take_you_down_riptide {
           core: #ffede2,
           pitch: Curve {
             points: [(0.0, 0.74), (0.2, 0.94), (0.4, 0.85), (0.6, 0.72), (0.8, 0.57), (1.0, 0.49)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 0.75,
           width: 0.23,
@@ -1929,7 +1988,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1950,6 +2009,7 @@ Sequence take_you_down_riptide {
           turns: -0.5,
           level: Curve {
             points: [(0.0, 0.0), (0.12, 0.79), (0.48, 0.5), (0.86, 0.95), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1979,6 +2039,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffb580), (1.0, #ff6a28)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.58), (0.28, 0.464), (0.76, 0.2262), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1997,11 +2058,13 @@ Sequence take_you_down_riptide {
           core: #ffede2,
           pitch: Curve {
             points: [(0.0, 0.61), (0.2, 0.55), (0.4, 0.49), (0.6, 0.36), (0.8, 0.29), (1.0, 0.21)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -0.75,
           width: 0.23,
@@ -2019,7 +2082,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2048,6 +2111,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffb580), (1.0, #ff6a28)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.58), (0.28, 0.464), (0.76, 0.2262), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2077,6 +2141,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffb580), (1.0, #ff6a28)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.58), (0.28, 0.464), (0.76, 0.2262), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2119,11 +2184,13 @@ Sequence take_you_down_riptide {
               (0.0, 0.2), (0.142857, 0.42), (0.285714, 0.8), (0.428571, 0.93), (0.571429, 0.92),
               (0.714286, 0.88), (0.857143, 0.82), (1.0, 0.58),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 0.58,
           width: 0.32,
@@ -2141,7 +2208,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2162,8 +2229,12 @@ Sequence take_you_down_riptide {
           size: 0.22,
           radius: Curve {
             points: [(0.0, 0.0), (0.25, 0.54), (0.5, 0.99), (0.75, 0.93), (1.0, 0.37)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.25, 0.78), (0.61, 0.78), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.25, 0.78), (0.61, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2178,7 +2249,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2228,6 +2299,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffb580), (1.0, #ff6a28)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.58), (0.28, 0.464), (0.76, 0.2262), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2269,6 +2341,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffeea), (1.0, #f08c52)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.96), (0.28, 0.768), (0.76, 0.3744), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2311,11 +2384,13 @@ Sequence take_you_down_riptide {
               (0.0, 0.92), (0.142857, 0.84), (0.285714, 0.78), (0.428571, 0.69), (0.571429, 0.62),
               (0.714286, 0.51), (0.857143, 0.37), (1.0, 0.42),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 0.75,
           width: 0.28,
@@ -2333,7 +2408,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2362,6 +2437,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffb580), (1.0, #ff6a28)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.58), (0.28, 0.464), (0.76, 0.2262), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2379,6 +2455,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffb580), (1.0, #ff6a28)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.58), (0.28, 0.464), (0.76, 0.2262), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2433,11 +2510,13 @@ Sequence take_you_down_riptide {
               (0.0, 0.35), (0.166667, 0.29), (0.333333, 0.45), (0.5, 0.51), (0.666667, 0.24),
               (0.833333, 0.12), (1.0, 0.08),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -0.75,
           width: 0.28,
@@ -2455,7 +2534,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2484,6 +2563,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffb580), (1.0, #ff6a28)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.58), (0.28, 0.464), (0.76, 0.2262), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2534,6 +2614,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffb580), (1.0, #ff6a28)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.58), (0.28, 0.464), (0.76, 0.2262), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2591,8 +2672,12 @@ Sequence take_you_down_riptide {
               (0.0, 0.0), (0.166667, 0.94), (0.333333, 0.16), (0.5, 0.85), (0.666667, 0.2),
               (0.833333, 1.0), (1.0, 0.17),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.04, 0.94), (0.95, 0.94), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 0.94), (0.95, 0.94), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2607,7 +2692,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2640,6 +2725,7 @@ Sequence take_you_down_riptide {
           turns: 1.0,
           level: Curve {
             points: [(0.0, 0.0), (0.12, 0.79), (0.48, 0.5), (0.86, 0.95), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2650,7 +2736,10 @@ Sequence take_you_down_riptide {
       target: everything,
       placement: Timed { start: 57.6s, duration: 21.15s },
       content: Automation {
-        curve: Curve { points: [(0.0, 0.12), (0.52, 0.39), (0.96, 1.0), (1.0, 0.0)] },
+        curve: Curve {
+          points: [(0.0, 0.12), (0.52, 0.39), (0.96, 1.0), (1.0, 0.0)],
+          tensions: [0.0, 0.0, 0.0],
+        },
         bindings: [
           Bound { binding: NodeParam { node: tide, param: amount }, window: (0.01, 0.86) },
           Bound { binding: NodeParam { node: drum_level, param: amount }, window: (0.67, 1.0) },
@@ -2704,11 +2793,13 @@ Sequence take_you_down_riptide {
           core: #ffac63,
           pitch: Curve {
             points: [(0.0, 0.32), (0.25, 0.66), (0.5, 0.53), (0.75, 0.49), (1.0, 0.25)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 1.0,
           width: 0.31,
@@ -2795,11 +2886,13 @@ Sequence take_you_down_riptide {
           core: #ffac63,
           pitch: Curve {
             points: [(0.0, 0.52), (0.25, 0.75), (0.5, 0.64), (0.75, 0.53), (1.0, 0.23)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -1.0,
           width: 0.31,
@@ -2884,11 +2977,15 @@ Sequence take_you_down_riptide {
         params: {
           ink: #f40387,
           core: #ffac63,
-          pitch: Curve { points: [(0.0, 0.24), (0.333333, 0.71), (0.666667, 0.65), (1.0, 0.51)] },
+          pitch: Curve {
+            points: [(0.0, 0.24), (0.333333, 0.71), (0.666667, 0.65), (1.0, 0.51)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 1.0,
           width: 0.31,
@@ -2963,11 +3060,13 @@ Sequence take_you_down_riptide {
           core: #ffac63,
           pitch: Curve {
             points: [(0.0, 0.25), (0.25, 0.36), (0.5, 0.64), (0.75, 0.92), (1.0, 0.98)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -1.0,
           width: 0.31,
@@ -3036,8 +3135,12 @@ Sequence take_you_down_riptide {
           turns: 2.0,
           lift: Curve {
             points: [(0.0, 0.06), (0.25, 0.59), (0.5, 0.96), (0.75, 0.92), (1.0, 0.55)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -3052,7 +3155,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -3073,6 +3176,7 @@ Sequence take_you_down_riptide {
           turns: -2.0,
           level: Curve {
             points: [(0.0, 0.0), (0.12, 0.79), (0.48, 0.5), (0.86, 0.95), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3256,8 +3360,12 @@ Sequence take_you_down_riptide {
           turns: -2.0,
           lift: Curve {
             points: [(0.0, 0.96), (0.25, 0.69), (0.5, 0.44), (0.75, 0.09), (1.0, 0.36)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -3272,7 +3380,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -3500,8 +3608,12 @@ Sequence take_you_down_riptide {
           turns: 2.0,
           lift: Curve {
             points: [(0.0, 0.06), (0.25, 0.59), (0.5, 0.96), (0.75, 0.92), (1.0, 0.55)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -3516,7 +3628,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -3816,8 +3928,12 @@ Sequence take_you_down_riptide {
           turns: -2.0,
           lift: Curve {
             points: [(0.0, 0.96), (0.25, 0.69), (0.5, 0.44), (0.75, 0.09), (1.0, 0.36)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -3832,7 +3948,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -4057,6 +4173,7 @@ Sequence take_you_down_riptide {
             (0.0, 1.0), (0.21, 0.61), (0.44, 0.94), (0.5, 0.1), (0.54, 1.0), (0.75, 0.65),
             (0.89, 0.93), (1.0, 0.21),
           ],
+          tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: tide, param: amount }, window: (0.01, 1.0) },
@@ -4150,7 +4267,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -4165,7 +4282,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -4192,7 +4309,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffc84a), (1.0, #fa0032)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -4207,7 +4327,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffc84a), (1.0, #fa0032)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -4228,6 +4351,7 @@ Sequence take_you_down_riptide {
           turns: -3.0,
           level: Curve {
             points: [(0.0, 0.37), (0.28, 1.0), (0.5, 0.44), (0.72, 0.86), (1.0, 0.12)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4245,6 +4369,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffc84a), (1.0, #fa0032)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.9), (0.28, 0.72), (0.76, 0.351), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4266,8 +4391,12 @@ Sequence take_you_down_riptide {
           turns: 0.74,
           lift: Curve {
             points: [(0.0, 0.06), (0.25, 0.59), (0.5, 0.96), (0.75, 0.92), (1.0, 0.55)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -4282,7 +4411,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -4438,7 +4567,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -4579,8 +4708,12 @@ Sequence take_you_down_riptide {
           turns: 0.74,
           lift: Curve {
             points: [(0.0, 0.96), (0.25, 0.69), (0.5, 0.44), (0.75, 0.09), (1.0, 0.36)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -4595,7 +4728,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -4673,7 +4806,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffc84a), (1.0, #fa0032)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -4688,7 +4824,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffc84a), (1.0, #fa0032)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -4748,7 +4887,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -4874,7 +5013,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -4889,7 +5028,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffc84a), (1.0, #fa0032)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -4904,7 +5046,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffc84a), (1.0, #fa0032)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -4937,8 +5082,12 @@ Sequence take_you_down_riptide {
           turns: -0.74,
           lift: Curve {
             points: [(0.0, 0.06), (0.25, 0.59), (0.5, 0.96), (0.75, 0.92), (1.0, 0.55)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -4953,7 +5102,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -5109,7 +5258,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -5229,8 +5378,12 @@ Sequence take_you_down_riptide {
           turns: -0.74,
           lift: Curve {
             points: [(0.0, 0.96), (0.25, 0.69), (0.5, 0.44), (0.75, 0.09), (1.0, 0.36)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -5245,7 +5398,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -5323,7 +5476,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffc84a), (1.0, #fa0032)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -5338,7 +5494,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffc84a), (1.0, #fa0032)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -5398,7 +5557,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -5563,8 +5722,12 @@ Sequence take_you_down_riptide {
           turns: -0.74,
           lift: Curve {
             points: [(0.0, 0.06), (0.25, 0.59), (0.5, 0.96), (0.75, 0.92), (1.0, 0.55)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -5579,7 +5742,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -5657,7 +5820,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -5672,7 +5835,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffc84a), (1.0, #fa0032)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -5687,7 +5853,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffc84a), (1.0, #fa0032)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -5708,6 +5877,7 @@ Sequence take_you_down_riptide {
           turns: 3.0,
           level: Curve {
             points: [(0.0, 0.37), (0.28, 1.0), (0.5, 0.44), (0.72, 0.86), (1.0, 0.12)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5725,6 +5895,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.9), (0.28, 0.72), (0.76, 0.351), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5773,7 +5944,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -5893,8 +6064,12 @@ Sequence take_you_down_riptide {
           turns: 1.0,
           lift: Curve {
             points: [(0.0, 0.06), (0.25, 0.59), (0.5, 0.96), (0.75, 0.92), (1.0, 0.55)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -5909,7 +6084,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -5928,8 +6103,14 @@ Sequence take_you_down_riptide {
           turns: 0.75,
           cone: true,
           size: 0.32,
-          radius: Curve { points: [(0.0, 0.05), (0.333333, 0.96), (0.666667, 0.83), (1.0, 0.27)] },
-          level: Curve { points: [(0.0, 0.0), (0.04, 1.0), (0.8, 1.0), (1.0, 0.0)] },
+          radius: Curve {
+            points: [(0.0, 0.05), (0.333333, 0.96), (0.666667, 0.83), (1.0, 0.27)],
+            tensions: [0.0, 0.0, 0.0],
+          },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 1.0), (0.8, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -5944,7 +6125,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -6121,7 +6302,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -6190,7 +6371,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6205,7 +6389,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6238,8 +6425,12 @@ Sequence take_you_down_riptide {
           turns: 1.0,
           lift: Curve {
             points: [(0.0, 0.06), (0.25, 0.59), (0.5, 0.96), (0.75, 0.92), (1.0, 0.55)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6254,7 +6445,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -6273,8 +6464,14 @@ Sequence take_you_down_riptide {
           turns: 0.75,
           cone: true,
           size: 0.32,
-          radius: Curve { points: [(0.0, 0.05), (0.333333, 0.96), (0.666667, 0.83), (1.0, 0.27)] },
-          level: Curve { points: [(0.0, 0.0), (0.04, 1.0), (0.8, 1.0), (1.0, 0.0)] },
+          radius: Curve {
+            points: [(0.0, 0.05), (0.333333, 0.96), (0.666667, 0.83), (1.0, 0.27)],
+            tensions: [0.0, 0.0, 0.0],
+          },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 1.0), (0.8, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6289,7 +6486,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -6424,7 +6621,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6439,7 +6639,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6487,7 +6690,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -6583,8 +6786,12 @@ Sequence take_you_down_riptide {
           turns: -0.74,
           lift: Curve {
             points: [(0.0, 0.96), (0.25, 0.69), (0.5, 0.44), (0.75, 0.09), (1.0, 0.36)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6599,7 +6806,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -6755,7 +6962,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -6830,8 +7037,12 @@ Sequence take_you_down_riptide {
           turns: -1.0,
           lift: Curve {
             points: [(0.0, 0.96), (0.25, 0.69), (0.5, 0.44), (0.75, 0.09), (1.0, 0.36)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6846,7 +7057,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -6873,7 +7084,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffac63), (1.0, #f40387)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6888,7 +7102,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffac63), (1.0, #f40387)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6996,7 +7213,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -7029,8 +7246,12 @@ Sequence take_you_down_riptide {
           turns: 0.74,
           lift: Curve {
             points: [(0.0, 0.06), (0.25, 0.59), (0.5, 0.96), (0.75, 0.92), (1.0, 0.55)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -7045,7 +7266,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -7111,6 +7332,7 @@ Sequence take_you_down_riptide {
           turns: -3.0,
           level: Curve {
             points: [(0.0, 0.37), (0.28, 1.0), (0.5, 0.44), (0.72, 0.86), (1.0, 0.12)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7128,6 +7350,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffac63), (1.0, #f40387)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.9), (0.28, 0.72), (0.76, 0.351), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7143,7 +7366,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffac63), (1.0, #f40387)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -7158,7 +7384,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffac63), (1.0, #f40387)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -7290,7 +7519,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -7410,8 +7639,12 @@ Sequence take_you_down_riptide {
           turns: 0.74,
           lift: Curve {
             points: [(0.0, 0.96), (0.25, 0.69), (0.5, 0.44), (0.75, 0.09), (1.0, 0.36)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -7426,7 +7659,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -7504,7 +7737,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffac63), (1.0, #f40387)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -7519,7 +7755,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffac63), (1.0, #f40387)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -7591,7 +7830,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -7606,7 +7845,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffac63), (1.0, #f40387)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -7621,7 +7863,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffac63), (1.0, #f40387)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -7669,7 +7914,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -7801,8 +8046,12 @@ Sequence take_you_down_riptide {
           turns: -0.74,
           lift: Curve {
             points: [(0.0, 0.06), (0.25, 0.59), (0.5, 0.96), (0.75, 0.92), (1.0, 0.55)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -7817,7 +8066,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -7973,7 +8222,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -8042,7 +8291,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff3fce), (1.0, #6c0fff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8057,7 +8309,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff3fce), (1.0, #6c0fff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8090,8 +8345,12 @@ Sequence take_you_down_riptide {
           turns: -0.74,
           lift: Curve {
             points: [(0.0, 0.96), (0.25, 0.69), (0.5, 0.44), (0.75, 0.09), (1.0, 0.36)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8106,7 +8365,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -8295,7 +8554,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -8364,7 +8623,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -8379,7 +8638,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff3fce), (1.0, #6c0fff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8394,7 +8656,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff3fce), (1.0, #6c0fff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8415,6 +8680,7 @@ Sequence take_you_down_riptide {
           turns: 3.0,
           level: Curve {
             points: [(0.0, 0.37), (0.28, 1.0), (0.5, 0.44), (0.72, 0.86), (1.0, 0.12)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8432,6 +8698,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #c3ff2d), (1.0, #02bd95)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.9), (0.28, 0.72), (0.76, 0.351), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8465,8 +8732,12 @@ Sequence take_you_down_riptide {
           turns: 1.0,
           lift: Curve {
             points: [(0.0, 0.06), (0.25, 0.59), (0.5, 0.96), (0.75, 0.92), (1.0, 0.55)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8481,7 +8752,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -8500,8 +8771,14 @@ Sequence take_you_down_riptide {
           turns: 0.75,
           cone: true,
           size: 0.32,
-          radius: Curve { points: [(0.0, 0.05), (0.333333, 0.96), (0.666667, 0.83), (1.0, 0.27)] },
-          level: Curve { points: [(0.0, 0.0), (0.04, 1.0), (0.8, 1.0), (1.0, 0.0)] },
+          radius: Curve {
+            points: [(0.0, 0.05), (0.333333, 0.96), (0.666667, 0.83), (1.0, 0.27)],
+            tensions: [0.0, 0.0, 0.0],
+          },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 1.0), (0.8, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8516,7 +8793,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -8672,7 +8949,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -8813,8 +9090,12 @@ Sequence take_you_down_riptide {
           turns: 1.0,
           lift: Curve {
             points: [(0.0, 0.06), (0.25, 0.59), (0.5, 0.96), (0.75, 0.92), (1.0, 0.55)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8829,7 +9110,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -8848,8 +9129,14 @@ Sequence take_you_down_riptide {
           turns: 0.75,
           cone: true,
           size: 0.32,
-          radius: Curve { points: [(0.0, 0.05), (0.333333, 0.96), (0.666667, 0.83), (1.0, 0.27)] },
-          level: Curve { points: [(0.0, 0.0), (0.04, 1.0), (0.8, 1.0), (1.0, 0.0)] },
+          radius: Curve {
+            points: [(0.0, 0.05), (0.333333, 0.96), (0.666667, 0.83), (1.0, 0.27)],
+            tensions: [0.0, 0.0, 0.0],
+          },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 1.0), (0.8, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8864,7 +9151,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -8942,7 +9229,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #c3ff2d), (1.0, #02bd95)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8957,7 +9247,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #c3ff2d), (1.0, #02bd95)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -9029,7 +9322,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -9077,7 +9370,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -9128,7 +9421,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #c3ff2d), (1.0, #02bd95)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -9143,7 +9439,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #c3ff2d), (1.0, #02bd95)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -9218,8 +9517,12 @@ Sequence take_you_down_riptide {
           turns: -0.74,
           lift: Curve {
             points: [(0.0, 0.06), (0.25, 0.59), (0.5, 0.96), (0.75, 0.92), (1.0, 0.55)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -9234,7 +9537,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -9411,7 +9714,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -9486,8 +9789,12 @@ Sequence take_you_down_riptide {
           turns: -1.0,
           lift: Curve {
             points: [(0.0, 0.96), (0.25, 0.69), (0.5, 0.44), (0.75, 0.09), (1.0, 0.36)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -9502,7 +9809,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -9550,7 +9857,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffede2), (1.0, #9156ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -9565,7 +9875,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffede2), (1.0, #9156ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -9658,7 +9971,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -9668,7 +9981,10 @@ Sequence take_you_down_riptide {
       target: everything,
       placement: Timed { start: 102.77s, duration: 32.04s },
       content: Automation {
-        curve: Curve { points: [(0.0, 0.03), (0.36, 0.43), (0.74, 0.86), (1.0, 0.15)] },
+        curve: Curve {
+          points: [(0.0, 0.03), (0.36, 0.43), (0.74, 0.86), (1.0, 0.15)],
+          tensions: [0.0, 0.0, 0.0],
+        },
         bindings: [
           Bound { binding: NodeParam { node: tide, param: amount }, window: (0.01, 0.54) },
           Bound { binding: NodeParam { node: drum_level, param: amount }, window: (0.67, 1.0) },
@@ -9694,6 +10010,7 @@ Sequence take_you_down_riptide {
             points: [
               (0.0, 0.0), (0.13, 0.51), (0.36, 0.18), (0.57, 0.42), (0.85, 0.15), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -9715,8 +10032,12 @@ Sequence take_you_down_riptide {
           size: 0.16,
           radius: Curve {
             points: [(0.0, 0.2), (0.25, 0.95), (0.5, 0.74), (0.75, 0.4), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.08, 0.58), (0.78, 0.58), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.08, 0.58), (0.78, 0.58), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -9731,7 +10052,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -9760,6 +10081,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffede2), (1.0, #9156ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -9777,6 +10099,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #9156ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.32), (0.28, 0.256), (0.76, 0.1248), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -9794,6 +10117,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffede2), (1.0, #9156ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -9811,6 +10135,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffede2), (1.0, #9156ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -9840,6 +10165,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffede2), (1.0, #9156ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -9857,6 +10183,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #9156ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.32), (0.28, 0.256), (0.76, 0.1248), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -9874,6 +10201,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffede2), (1.0, #9156ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -9924,6 +10252,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffede2), (1.0, #9156ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -9941,6 +10270,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #9156ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.32), (0.28, 0.256), (0.76, 0.1248), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -9958,6 +10288,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffede2), (1.0, #9156ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -9975,6 +10306,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffede2), (1.0, #9156ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -10025,6 +10357,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffede2), (1.0, #9156ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -10042,6 +10375,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #9156ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.32), (0.28, 0.256), (0.76, 0.1248), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -10059,6 +10393,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffede2), (1.0, #9156ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -10076,6 +10411,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffede2), (1.0, #9156ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -10115,11 +10451,13 @@ Sequence take_you_down_riptide {
           core: #ffede2,
           pitch: Curve {
             points: [(0.0, 0.18), (0.25, 0.53), (0.5, 0.39), (0.75, 0.32), (1.0, 0.25)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 0.66,
           width: 0.36,
@@ -10179,6 +10517,7 @@ Sequence take_you_down_riptide {
           turns: -1.0,
           level: Curve {
             points: [(0.0, 0.0), (0.12, 0.79), (0.48, 0.5), (0.86, 0.95), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -10233,11 +10572,13 @@ Sequence take_you_down_riptide {
           core: #ffede2,
           pitch: Curve {
             points: [(0.0, 0.18), (0.25, 0.31), (0.5, 0.18), (0.75, 0.36), (1.0, 0.23)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -0.66,
           width: 0.36,
@@ -10342,11 +10683,13 @@ Sequence take_you_down_riptide {
           core: #ffede2,
           pitch: Curve {
             points: [(0.0, 0.27), (0.25, 0.5), (0.5, 0.42), (0.75, 0.39), (1.0, 0.58)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 0.66,
           width: 0.36,
@@ -10451,11 +10794,13 @@ Sequence take_you_down_riptide {
           core: #ffede2,
           pitch: Curve {
             points: [(0.0, 0.62), (0.25, 0.74), (0.5, 0.67), (0.75, 0.5), (1.0, 0.25)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -0.66,
           width: 0.36,
@@ -10558,11 +10903,15 @@ Sequence take_you_down_riptide {
         params: {
           ink: #9156ff,
           core: #ffede2,
-          pitch: Curve { points: [(0.0, 0.36), (0.333333, 0.58), (0.666667, 0.48), (1.0, 0.22)] },
+          pitch: Curve {
+            points: [(0.0, 0.36), (0.333333, 0.58), (0.666667, 0.48), (1.0, 0.22)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 0.66,
           width: 0.36,
@@ -10686,11 +11035,15 @@ Sequence take_you_down_riptide {
         params: {
           ink: #9156ff,
           core: #ffede2,
-          pitch: Curve { points: [(0.0, 0.26), (0.333333, 0.41), (0.666667, 0.56), (1.0, 0.39)] },
+          pitch: Curve {
+            points: [(0.0, 0.26), (0.333333, 0.41), (0.666667, 0.56), (1.0, 0.39)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -0.66,
           width: 0.36,
@@ -10837,11 +11190,13 @@ Sequence take_you_down_riptide {
           core: #ffede2,
           pitch: Curve {
             points: [(0.0, 0.28), (0.25, 0.44), (0.5, 0.63), (0.75, 0.56), (1.0, 0.83)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 0.66,
           width: 0.36,
@@ -11007,11 +11362,15 @@ Sequence take_you_down_riptide {
         params: {
           ink: #9156ff,
           core: #ffede2,
-          pitch: Curve { points: [(0.0, 0.77), (0.333333, 0.61), (0.666667, 0.48), (1.0, 0.39)] },
+          pitch: Curve {
+            points: [(0.0, 0.77), (0.333333, 0.61), (0.666667, 0.48), (1.0, 0.39)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -0.66,
           width: 0.36,
@@ -11137,11 +11496,13 @@ Sequence take_you_down_riptide {
               (0.0, 0.2), (0.142857, 0.42), (0.285714, 0.8), (0.428571, 0.93), (0.571429, 0.92),
               (0.714286, 0.88), (0.857143, 0.82), (1.0, 0.58),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 0.58,
           width: 0.32,
@@ -11159,7 +11520,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -11180,8 +11541,12 @@ Sequence take_you_down_riptide {
           size: 0.22,
           radius: Curve {
             points: [(0.0, 0.0), (0.25, 0.54), (0.5, 0.99), (0.75, 0.93), (1.0, 0.37)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.25, 0.78), (0.61, 0.78), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.25, 0.78), (0.61, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -11196,7 +11561,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -11206,7 +11571,10 @@ Sequence take_you_down_riptide {
       target: everything,
       placement: Timed { start: 134.81s, duration: 24.43s },
       content: Automation {
-        curve: Curve { points: [(0.0, 0.03), (0.36, 0.43), (0.74, 0.86), (1.0, 0.15)] },
+        curve: Curve {
+          points: [(0.0, 0.03), (0.36, 0.43), (0.74, 0.86), (1.0, 0.15)],
+          tensions: [0.0, 0.0, 0.0],
+        },
         bindings: [
           Bound { binding: NodeParam { node: tide, param: amount }, window: (0.01, 0.46) },
           Bound { binding: NodeParam { node: drum_level, param: amount }, window: (0.67, 1.0) },
@@ -11307,6 +11675,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffeea), (1.0, #f08c52)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.96), (0.28, 0.768), (0.76, 0.3744), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -11349,6 +11718,7 @@ Sequence take_you_down_riptide {
           turns: 0.5,
           level: Curve {
             points: [(0.0, 0.0), (0.12, 0.79), (0.48, 0.5), (0.86, 0.95), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -11367,11 +11737,13 @@ Sequence take_you_down_riptide {
           core: #64faff,
           pitch: Curve {
             points: [(0.0, 0.74), (0.2, 0.94), (0.4, 0.85), (0.6, 0.72), (0.8, 0.57), (1.0, 0.49)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -0.75,
           width: 0.23,
@@ -11389,7 +11761,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -11406,6 +11778,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #5cc5ff), (1.0, #5714fd)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.58), (0.28, 0.464), (0.76, 0.2262), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -11436,11 +11809,13 @@ Sequence take_you_down_riptide {
           core: #64faff,
           pitch: Curve {
             points: [(0.0, 0.61), (0.2, 0.55), (0.4, 0.49), (0.6, 0.36), (0.8, 0.29), (1.0, 0.21)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 0.75,
           width: 0.23,
@@ -11458,7 +11833,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -11475,6 +11850,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #5cc5ff), (1.0, #5714fd)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.58), (0.28, 0.464), (0.76, 0.2262), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -11504,6 +11880,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #5cc5ff), (1.0, #5714fd)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.58), (0.28, 0.464), (0.76, 0.2262), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -11558,11 +11935,13 @@ Sequence take_you_down_riptide {
               (0.0, 0.2), (0.142857, 0.42), (0.285714, 0.8), (0.428571, 0.93), (0.571429, 0.92),
               (0.714286, 0.88), (0.857143, 0.82), (1.0, 0.58),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 0.58,
           width: 0.32,
@@ -11580,7 +11959,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -11601,6 +11980,7 @@ Sequence take_you_down_riptide {
           turns: 1.0,
           lift: Curve {
             points: [(0.0, 0.08), (0.25, 0.54), (0.5, 0.98), (0.75, 0.95), (1.0, 0.61)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
@@ -11617,6 +11997,11 @@ Sequence take_you_down_riptide {
               (0.891304, 0.395), (0.913043, 0.37), (0.934783, 0.36), (0.956522, 0.266),
               (0.978261, 0.129), (1.0, 0.0),
             ],
+            tensions: [
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+            ],
           },
         },
       },
@@ -11632,7 +12017,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -11670,6 +12055,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #5cc5ff), (1.0, #5714fd)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.58), (0.28, 0.464), (0.76, 0.2262), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -11723,6 +12109,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffeea), (1.0, #f08c52)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.96), (0.28, 0.768), (0.76, 0.3744), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -11765,11 +12152,13 @@ Sequence take_you_down_riptide {
               (0.0, 0.92), (0.142857, 0.84), (0.285714, 0.78), (0.428571, 0.69), (0.571429, 0.62),
               (0.714286, 0.51), (0.857143, 0.37), (1.0, 0.42),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -0.75,
           width: 0.28,
@@ -11787,7 +12176,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -11804,6 +12193,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #5cc5ff), (1.0, #5714fd)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.58), (0.28, 0.464), (0.76, 0.2262), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -11833,6 +12223,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #5cc5ff), (1.0, #5714fd)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.58), (0.28, 0.464), (0.76, 0.2262), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -11887,11 +12278,13 @@ Sequence take_you_down_riptide {
               (0.0, 0.35), (0.166667, 0.29), (0.333333, 0.45), (0.5, 0.51), (0.666667, 0.24),
               (0.833333, 0.12), (1.0, 0.08),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 0.75,
           width: 0.28,
@@ -11909,7 +12302,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -11926,6 +12319,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #5cc5ff), (1.0, #5714fd)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.58), (0.28, 0.464), (0.76, 0.2262), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -11988,6 +12382,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #5cc5ff), (1.0, #5714fd)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.58), (0.28, 0.464), (0.76, 0.2262), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -12042,8 +12437,12 @@ Sequence take_you_down_riptide {
           size: 0.19,
           radius: Curve {
             points: [(0.0, 0.0), (0.25, 0.5), (0.5, 0.86), (0.75, 0.94), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.08, 0.71), (0.78, 0.71), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.08, 0.71), (0.78, 0.71), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -12058,7 +12457,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -12079,6 +12478,7 @@ Sequence take_you_down_riptide {
           turns: -0.5,
           level: Curve {
             points: [(0.0, 0.0), (0.12, 0.79), (0.48, 0.5), (0.86, 0.95), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -12089,7 +12489,10 @@ Sequence take_you_down_riptide {
       target: everything,
       placement: Timed { start: 159.24s, duration: 11.29s },
       content: Automation {
-        curve: Curve { points: [(0.0, 0.03), (0.36, 0.43), (0.74, 0.86), (1.0, 0.15)] },
+        curve: Curve {
+          points: [(0.0, 0.03), (0.36, 0.43), (0.74, 0.86), (1.0, 0.15)],
+          tensions: [0.0, 0.0, 0.0],
+        },
         bindings: [
           Bound { binding: NodeParam { node: tide, param: amount }, window: (0.01, 0.37) },
           Bound { binding: NodeParam { node: drum_level, param: amount }, window: (0.67, 1.0) },
@@ -12134,11 +12537,13 @@ Sequence take_you_down_riptide {
           core: #fff29b,
           pitch: Curve {
             points: [(0.0, 0.35), (0.2, 0.76), (0.4, 0.63), (0.6, 0.38), (0.8, 0.27), (1.0, 0.46)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 0.86,
           width: 0.31,
@@ -12158,6 +12563,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffeab8), (1.0, #ff652f)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.65), (0.28, 0.52), (0.76, 0.2535), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -12187,6 +12593,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffeab8), (1.0, #ff652f)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.65), (0.28, 0.52), (0.76, 0.2535), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -12204,6 +12611,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffeab8), (1.0, #ff652f)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.65), (0.28, 0.52), (0.76, 0.2535), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -12221,6 +12629,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffeab8), (1.0, #ff652f)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.65), (0.28, 0.52), (0.76, 0.2535), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -12284,11 +12693,13 @@ Sequence take_you_down_riptide {
           core: #fff29b,
           pitch: Curve {
             points: [(0.0, 0.48), (0.2, 0.65), (0.4, 0.43), (0.6, 0.28), (0.8, 0.12), (1.0, 0.09)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -0.86,
           width: 0.31,
@@ -12308,6 +12719,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffeab8), (1.0, #ff652f)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.65), (0.28, 0.52), (0.76, 0.2535), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -12325,6 +12737,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffeab8), (1.0, #ff652f)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.65), (0.28, 0.52), (0.76, 0.2535), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -12375,6 +12788,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffeab8), (1.0, #ff652f)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.65), (0.28, 0.52), (0.76, 0.2535), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -12417,11 +12831,13 @@ Sequence take_you_down_riptide {
           core: #fff29b,
           pitch: Curve {
             points: [(0.0, 0.17), (0.2, 0.56), (0.4, 0.82), (0.6, 0.93), (0.8, 0.67), (1.0, 0.63)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 0.86,
           width: 0.31,
@@ -12448,8 +12864,12 @@ Sequence take_you_down_riptide {
               (0.0, 0.98), (0.166667, 0.84), (0.333333, 0.61), (0.5, 0.81), (0.666667, 0.62),
               (0.833333, 0.23), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.08, 0.99), (0.97, 0.99), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.08, 0.99), (0.97, 0.99), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -12464,7 +12884,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -12495,7 +12915,10 @@ Sequence take_you_down_riptide {
       target: everything,
       placement: Timed { start: 170.53s, duration: 11.31s },
       content: Automation {
-        curve: Curve { points: [(0.0, 0.12), (0.52, 0.39), (0.96, 1.0), (1.0, 0.0)] },
+        curve: Curve {
+          points: [(0.0, 0.12), (0.52, 0.39), (0.96, 1.0), (1.0, 0.0)],
+          tensions: [0.0, 0.0, 0.0],
+        },
         bindings: [
           Bound { binding: NodeParam { node: tide, param: amount }, window: (0.01, 0.91) },
           Bound { binding: NodeParam { node: drum_level, param: amount }, window: (0.67, 1.0) },
@@ -12519,6 +12942,7 @@ Sequence take_you_down_riptide {
           turns: 2.0,
           level: Curve {
             points: [(0.0, 0.0), (0.12, 0.79), (0.48, 0.5), (0.86, 0.95), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -12552,8 +12976,12 @@ Sequence take_you_down_riptide {
           turns: 2.0,
           lift: Curve {
             points: [(0.0, 0.06), (0.25, 0.59), (0.5, 0.96), (0.75, 0.92), (1.0, 0.55)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -12568,7 +12996,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -12661,11 +13089,13 @@ Sequence take_you_down_riptide {
           core: #fff29b,
           pitch: Curve {
             points: [(0.0, 0.39), (0.25, 0.65), (0.5, 0.88), (0.75, 0.61), (1.0, 0.5)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -0.86,
           width: 0.31,
@@ -12722,8 +13152,12 @@ Sequence take_you_down_riptide {
           turns: -2.0,
           lift: Curve {
             points: [(0.0, 0.96), (0.25, 0.69), (0.5, 0.44), (0.75, 0.09), (1.0, 0.36)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -12738,7 +13172,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -12831,11 +13265,13 @@ Sequence take_you_down_riptide {
           core: #fff29b,
           pitch: Curve {
             points: [(0.0, 0.55), (0.25, 0.62), (0.5, 0.39), (0.75, 0.13), (1.0, 0.1)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 0.86,
           width: 0.31,
@@ -12892,8 +13328,12 @@ Sequence take_you_down_riptide {
           turns: 2.0,
           lift: Curve {
             points: [(0.0, 0.06), (0.25, 0.59), (0.5, 0.96), (0.75, 0.92), (1.0, 0.55)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -12908,7 +13348,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -12980,11 +13420,13 @@ Sequence take_you_down_riptide {
           core: #fff29b,
           pitch: Curve {
             points: [(0.0, 0.18), (0.25, 0.51), (0.5, 0.64), (0.75, 0.93), (1.0, 0.92)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.02), (0.09, 0.71), (0.34, 0.86), (0.59, 0.72), (0.82, 0.96), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -0.86,
           width: 0.31,
@@ -13062,8 +13504,12 @@ Sequence take_you_down_riptide {
           turns: -2.0,
           lift: Curve {
             points: [(0.0, 0.96), (0.25, 0.69), (0.5, 0.44), (0.75, 0.09), (1.0, 0.36)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -13078,7 +13524,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -13189,7 +13635,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -13222,8 +13668,12 @@ Sequence take_you_down_riptide {
           turns: -0.74,
           lift: Curve {
             points: [(0.0, 0.06), (0.25, 0.59), (0.5, 0.96), (0.75, 0.92), (1.0, 0.55)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -13238,7 +13688,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -13262,9 +13712,11 @@ Sequence take_you_down_riptide {
               (0.0, 0.05), (0.166667, 0.95), (0.333333, 0.64), (0.5, 0.98), (0.666667, 0.52),
               (0.833333, 0.85), (1.0, 0.2),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [(0.0, 0.92), (0.16, 1.0), (0.37, 0.55), (0.5, 1.0), (0.83, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -13292,6 +13744,7 @@ Sequence take_you_down_riptide {
             (0.0, 1.0), (0.21, 0.61), (0.44, 0.94), (0.5, 0.1), (0.54, 1.0), (0.75, 0.65),
             (0.89, 0.93), (1.0, 0.21),
           ],
+          tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: tide, param: amount }, window: (0.01, 1.0) },
@@ -13334,7 +13787,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -13355,8 +13808,12 @@ Sequence take_you_down_riptide {
           turns: -0.74,
           lift: Curve {
             points: [(0.0, 0.96), (0.25, 0.69), (0.5, 0.44), (0.75, 0.09), (1.0, 0.36)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -13371,7 +13828,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -13422,7 +13879,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -13470,7 +13927,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -13503,8 +13960,12 @@ Sequence take_you_down_riptide {
           turns: 0.74,
           lift: Curve {
             points: [(0.0, 0.06), (0.25, 0.59), (0.5, 0.96), (0.75, 0.92), (1.0, 0.55)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -13519,7 +13980,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -13579,7 +14040,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff3fce), (1.0, #6c0fff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -13594,7 +14058,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff3fce), (1.0, #6c0fff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -13615,6 +14082,7 @@ Sequence take_you_down_riptide {
           turns: 3.0,
           level: Curve {
             points: [(0.0, 0.37), (0.28, 1.0), (0.5, 0.44), (0.72, 0.86), (1.0, 0.12)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -13632,6 +14100,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff3fce), (1.0, #6c0fff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.9), (0.28, 0.72), (0.76, 0.351), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -13764,7 +14233,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -13908,8 +14377,12 @@ Sequence take_you_down_riptide {
           turns: 0.74,
           lift: Curve {
             points: [(0.0, 0.96), (0.25, 0.69), (0.5, 0.44), (0.75, 0.09), (1.0, 0.36)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -13924,7 +14397,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -14002,7 +14475,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff3fce), (1.0, #6c0fff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -14017,7 +14493,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff3fce), (1.0, #6c0fff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -14077,7 +14556,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -14218,8 +14697,12 @@ Sequence take_you_down_riptide {
           turns: 0.74,
           lift: Curve {
             points: [(0.0, 0.06), (0.25, 0.59), (0.5, 0.96), (0.75, 0.92), (1.0, 0.55)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -14234,7 +14717,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -14312,7 +14795,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -14360,7 +14843,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -14411,7 +14894,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff3fce), (1.0, #6c0fff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -14426,7 +14912,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff3fce), (1.0, #6c0fff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -14489,8 +14978,12 @@ Sequence take_you_down_riptide {
           turns: 1.0,
           lift: Curve {
             points: [(0.0, 0.96), (0.25, 0.69), (0.5, 0.44), (0.75, 0.09), (1.0, 0.36)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -14505,7 +14998,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -14524,8 +15017,14 @@ Sequence take_you_down_riptide {
           turns: 0.75,
           cone: true,
           size: 0.32,
-          radius: Curve { points: [(0.0, 0.05), (0.333333, 0.96), (0.666667, 0.83), (1.0, 0.27)] },
-          level: Curve { points: [(0.0, 0.0), (0.04, 1.0), (0.8, 1.0), (1.0, 0.0)] },
+          radius: Curve {
+            points: [(0.0, 0.05), (0.333333, 0.96), (0.666667, 0.83), (1.0, 0.27)],
+            tensions: [0.0, 0.0, 0.0],
+          },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 1.0), (0.8, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -14540,7 +15039,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -14741,7 +15240,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -14810,7 +15309,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff3fce), (1.0, #6c0fff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -14825,7 +15327,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff3fce), (1.0, #6c0fff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -14858,8 +15363,12 @@ Sequence take_you_down_riptide {
           turns: 1.0,
           lift: Curve {
             points: [(0.0, 0.96), (0.25, 0.69), (0.5, 0.44), (0.75, 0.09), (1.0, 0.36)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -14874,7 +15383,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -14893,8 +15402,14 @@ Sequence take_you_down_riptide {
           turns: 0.75,
           cone: true,
           size: 0.32,
-          radius: Curve { points: [(0.0, 0.05), (0.333333, 0.96), (0.666667, 0.83), (1.0, 0.27)] },
-          level: Curve { points: [(0.0, 0.0), (0.04, 1.0), (0.8, 1.0), (1.0, 0.0)] },
+          radius: Curve {
+            points: [(0.0, 0.05), (0.333333, 0.96), (0.666667, 0.83), (1.0, 0.27)],
+            tensions: [0.0, 0.0, 0.0],
+          },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 1.0), (0.8, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -14909,7 +15424,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -15020,7 +15535,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff3fce), (1.0, #6c0fff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -15035,7 +15553,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff3fce), (1.0, #6c0fff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -15083,7 +15604,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -15179,8 +15700,12 @@ Sequence take_you_down_riptide {
           turns: 0.74,
           lift: Curve {
             points: [(0.0, 0.96), (0.25, 0.69), (0.5, 0.44), (0.75, 0.09), (1.0, 0.36)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -15195,7 +15720,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -15375,7 +15900,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -15444,7 +15969,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -15459,7 +15987,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -15480,8 +16011,12 @@ Sequence take_you_down_riptide {
           turns: -1.0,
           lift: Curve {
             points: [(0.0, 0.96), (0.25, 0.69), (0.5, 0.44), (0.75, 0.09), (1.0, 0.36)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -15496,7 +16031,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -15592,7 +16127,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -15613,8 +16148,12 @@ Sequence take_you_down_riptide {
           turns: -0.74,
           lift: Curve {
             points: [(0.0, 0.06), (0.25, 0.59), (0.5, 0.96), (0.75, 0.92), (1.0, 0.55)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -15629,7 +16168,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -15695,6 +16234,7 @@ Sequence take_you_down_riptide {
           turns: 3.0,
           level: Curve {
             points: [(0.0, 0.37), (0.28, 1.0), (0.5, 0.44), (0.72, 0.86), (1.0, 0.12)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -15712,6 +16252,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff29b), (1.0, #ff6a01)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.9), (0.28, 0.72), (0.76, 0.351), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -15727,7 +16268,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff29b), (1.0, #ff6a01)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -15742,7 +16286,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff29b), (1.0, #ff6a01)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -15886,7 +16433,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -16030,8 +16577,12 @@ Sequence take_you_down_riptide {
           turns: -0.74,
           lift: Curve {
             points: [(0.0, 0.96), (0.25, 0.69), (0.5, 0.44), (0.75, 0.09), (1.0, 0.36)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -16046,7 +16597,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -16124,7 +16675,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff29b), (1.0, #ff6a01)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -16139,7 +16693,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff29b), (1.0, #ff6a01)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -16187,7 +16744,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -16235,7 +16792,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -16286,7 +16843,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff29b), (1.0, #ff6a01)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -16301,7 +16861,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff29b), (1.0, #ff6a01)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -16397,8 +16960,12 @@ Sequence take_you_down_riptide {
           turns: 0.74,
           lift: Curve {
             points: [(0.0, 0.06), (0.25, 0.59), (0.5, 0.96), (0.75, 0.92), (1.0, 0.55)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -16413,7 +16980,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -16581,7 +17148,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -16650,7 +17217,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff29b), (1.0, #ff6a01)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -16665,7 +17235,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff29b), (1.0, #ff6a01)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -16698,8 +17271,12 @@ Sequence take_you_down_riptide {
           turns: 0.74,
           lift: Curve {
             points: [(0.0, 0.96), (0.25, 0.69), (0.5, 0.44), (0.75, 0.09), (1.0, 0.36)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -16714,7 +17291,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -16879,7 +17456,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -16948,7 +17525,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -16963,7 +17540,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff29b), (1.0, #ff6a01)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -16978,7 +17558,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff29b), (1.0, #ff6a01)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -17011,8 +17594,12 @@ Sequence take_you_down_riptide {
           turns: 1.0,
           lift: Curve {
             points: [(0.0, 0.96), (0.25, 0.69), (0.5, 0.44), (0.75, 0.09), (1.0, 0.36)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -17027,7 +17614,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -17046,8 +17633,14 @@ Sequence take_you_down_riptide {
           turns: 0.75,
           cone: true,
           size: 0.32,
-          radius: Curve { points: [(0.0, 0.05), (0.333333, 0.96), (0.666667, 0.83), (1.0, 0.27)] },
-          level: Curve { points: [(0.0, 0.0), (0.04, 1.0), (0.8, 1.0), (1.0, 0.0)] },
+          radius: Curve {
+            points: [(0.0, 0.05), (0.333333, 0.96), (0.666667, 0.83), (1.0, 0.27)],
+            tensions: [0.0, 0.0, 0.0],
+          },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 1.0), (0.8, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -17062,7 +17655,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -17128,6 +17721,7 @@ Sequence take_you_down_riptide {
           turns: -3.0,
           level: Curve {
             points: [(0.0, 0.37), (0.28, 1.0), (0.5, 0.44), (0.72, 0.86), (1.0, 0.12)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -17145,6 +17739,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffac63), (1.0, #f40387)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.9), (0.28, 0.72), (0.76, 0.351), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -17268,7 +17863,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -17421,8 +18016,12 @@ Sequence take_you_down_riptide {
           turns: 1.0,
           lift: Curve {
             points: [(0.0, 0.96), (0.25, 0.69), (0.5, 0.44), (0.75, 0.09), (1.0, 0.36)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -17437,7 +18036,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -17456,8 +18055,14 @@ Sequence take_you_down_riptide {
           turns: 0.75,
           cone: true,
           size: 0.32,
-          radius: Curve { points: [(0.0, 0.05), (0.333333, 0.96), (0.666667, 0.83), (1.0, 0.27)] },
-          level: Curve { points: [(0.0, 0.0), (0.04, 1.0), (0.8, 1.0), (1.0, 0.0)] },
+          radius: Curve {
+            points: [(0.0, 0.05), (0.333333, 0.96), (0.666667, 0.83), (1.0, 0.27)],
+            tensions: [0.0, 0.0, 0.0],
+          },
+          level: Curve {
+            points: [(0.0, 0.0), (0.04, 1.0), (0.8, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -17472,7 +18077,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -17550,7 +18155,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffac63), (1.0, #f40387)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -17565,7 +18173,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffac63), (1.0, #f40387)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -17613,7 +18224,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -17661,7 +18272,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -17714,6 +18325,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.9), (0.28, 0.72), (0.76, 0.351), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -17729,7 +18341,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -17744,7 +18359,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -17840,8 +18458,12 @@ Sequence take_you_down_riptide {
           turns: 0.74,
           lift: Curve {
             points: [(0.0, 0.06), (0.25, 0.59), (0.5, 0.96), (0.75, 0.92), (1.0, 0.55)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -17856,7 +18478,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -18045,7 +18667,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -18114,7 +18736,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -18129,7 +18754,10 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #64faff), (1.0, #1145f9)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.15, 0.78), (0.54, 0.37), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -18150,8 +18778,12 @@ Sequence take_you_down_riptide {
           turns: -1.0,
           lift: Curve {
             points: [(0.0, 0.96), (0.25, 0.69), (0.5, 0.44), (0.75, 0.09), (1.0, 0.36)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.37), (0.066, 1.0), (0.74, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -18166,7 +18798,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -18280,7 +18912,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -18290,7 +18922,10 @@ Sequence take_you_down_riptide {
       target: everything,
       placement: Timed { start: 204.43s, duration: 16.925828s },
       content: Automation {
-        curve: Curve { points: [(0.0, 0.03), (0.36, 0.43), (0.74, 0.86), (1.0, 0.15)] },
+        curve: Curve {
+          points: [(0.0, 0.03), (0.36, 0.43), (0.74, 0.86), (1.0, 0.15)],
+          tensions: [0.0, 0.0, 0.0],
+        },
         bindings: [
           Bound { binding: NodeParam { node: tide, param: amount }, window: (0.01, 0.0) },
           Bound { binding: NodeParam { node: drum_level, param: amount }, window: (0.67, 1.0) },
@@ -18316,6 +18951,7 @@ Sequence take_you_down_riptide {
             points: [
               (0.0, 0.0), (0.13, 0.51), (0.36, 0.18), (0.57, 0.42), (0.85, 0.15), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -18337,8 +18973,12 @@ Sequence take_you_down_riptide {
           size: 0.18,
           radius: Curve {
             points: [(0.0, 0.92), (0.2, 0.85), (0.4, 0.62), (0.6, 0.38), (0.8, 0.14), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.05, 0.7), (0.95, 0.7), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.05, 0.7), (0.95, 0.7), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -18353,7 +18993,7 @@ Sequence take_you_down_riptide {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -18370,6 +19010,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff29b), (1.0, #ff6a01)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -18387,6 +19028,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff6a01)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.32), (0.28, 0.256), (0.76, 0.1248), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -18404,6 +19046,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff29b), (1.0, #ff6a01)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -18421,6 +19064,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff29b), (1.0, #ff6a01)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -18438,6 +19082,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff29b), (1.0, #ff6a01)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -18455,6 +19100,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff6a01)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.32), (0.28, 0.256), (0.76, 0.1248), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -18472,6 +19118,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff29b), (1.0, #ff6a01)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -18510,6 +19157,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff29b), (1.0, #ff6a01)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -18527,6 +19175,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff6a01)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.32), (0.28, 0.256), (0.76, 0.1248), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -18544,6 +19193,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff29b), (1.0, #ff6a01)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -18561,6 +19211,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff29b), (1.0, #ff6a01)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -18599,6 +19250,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff29b), (1.0, #ff6a01)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -18616,6 +19268,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff6a01)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.075, 0.32), (0.28, 0.256), (0.76, 0.1248), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -18633,6 +19286,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff29b), (1.0, #ff6a01)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -18650,6 +19304,7 @@ Sequence take_you_down_riptide {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff29b), (1.0, #ff6a01)] },
           pulse_shape: Curve {
             points: [(0.0, 0.8), (0.036, 1.0), (0.24, 0.58), (0.73, 0.16), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -18691,6 +19346,7 @@ Sequence take_you_down_riptide {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.97), (0.12, 0.69), (0.47, 0.21), (0.93, 0.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },

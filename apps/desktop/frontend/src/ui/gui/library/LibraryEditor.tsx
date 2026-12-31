@@ -4,7 +4,7 @@ import { useAppStore } from "../../../store";
 import { THEME_METRICS } from "../../../theme";
 import type {
   GuiDocument,
-  SequenceCurvePoint,
+  SequenceCurve,
   SequenceGradient,
   SequenceGradientSpace
 } from "../../../types";
@@ -21,13 +21,13 @@ import {
 
 export type LibraryDraft = {
   baseKey: string;
-  points?: SequenceCurvePoint[];
+  curve?: SequenceCurve;
   gradient?: SequenceGradient;
   description?: string;
 };
 
-export function curvePersistedKey(points: SequenceCurvePoint[], description: string | null): string {
-  return JSON.stringify([points, description ?? ""]);
+export function curvePersistedKey(curve: SequenceCurve, description: string | null): string {
+  return JSON.stringify([curve, description ?? ""]);
 }
 
 export function gradientPersistedKey(gradient: SequenceGradient, description: string | null): string {
@@ -35,14 +35,14 @@ export function gradientPersistedKey(gradient: SequenceGradient, description: st
 }
 
 export function isCurveDraftDirty(
-  persistedPoints: SequenceCurvePoint[],
+  persistedCurve: SequenceCurve,
   persistedDescription: string | null,
   draft: LibraryDraft | undefined
 ): boolean {
-  if (draft === undefined || draft.baseKey !== curvePersistedKey(persistedPoints, persistedDescription)) {
+  if (draft === undefined || draft.baseKey !== curvePersistedKey(persistedCurve, persistedDescription)) {
     return false;
   }
-  const valueDirty = draft.points !== undefined && JSON.stringify(draft.points) !== JSON.stringify(persistedPoints);
+  const valueDirty = draft.curve !== undefined && JSON.stringify(draft.curve) !== JSON.stringify(persistedCurve);
   const descDirty = draft.description !== undefined && draft.description.trim() !== (persistedDescription ?? "").trim();
   return valueDirty || descDirty;
 }
@@ -68,8 +68,8 @@ export function isGradientDraftDirty(
 export function LibraryTile(props: (
   | {
       kind: "curve";
-      points: SequenceCurvePoint[];
-      onChangePoints: (points: SequenceCurvePoint[]) => void;
+      curve: SequenceCurve;
+      onChangeCurve: (curve: SequenceCurve) => void;
     }
   | {
       kind: "gradient";
@@ -121,9 +121,9 @@ export function LibraryTile(props: (
           <CurveParam
             name={props.name}
             showName={false}
-            points={props.points}
-            commit={(points) => {
-              props.onChangePoints(points);
+            curve={props.curve}
+            commit={(curve) => {
+              props.onChangeCurve(curve);
               return Promise.resolve();
             }}
           />
@@ -189,7 +189,7 @@ export function LibraryStickySaveBar({
 /** Standalone curve/gradient document editor (Text mode or jumped to from a sequence parameter). */
 export function LibraryEditor({ gui }: { gui: Extract<GuiDocument, { type: "curve" | "gradient" }> }) {
   const persistedKey = gui.type === "curve"
-    ? curvePersistedKey(gui.document.points, gui.document.description)
+    ? curvePersistedKey(gui.document.curve, gui.document.description)
     : gradientPersistedKey(gui.document.gradient, gui.document.description);
   return <StandaloneLibraryEditorInner key={persistedKey} gui={gui} />;
 }
@@ -197,25 +197,25 @@ export function LibraryEditor({ gui }: { gui: Extract<GuiDocument, { type: "curv
 function StandaloneLibraryEditorInner({ gui }: { gui: Extract<GuiDocument, { type: "curve" | "gradient" }> }) {
   const pending = useAppStore((state) => state.guiEditPending);
   const problem = useFieldProblem(OBJECT, { type: "points" });
-  const [draftPoints, setDraftPoints] = useState<SequenceCurvePoint[]>(() =>
-    gui.type === "curve" ? gui.document.points : []
+  const [draftCurve, setDraftCurve] = useState<SequenceCurve>(() =>
+    gui.type === "curve" ? gui.document.curve : { points: [], tensions: [] }
   );
   const [draftGradient, setDraftGradient] = useState<SequenceGradient>(() =>
     gui.type === "gradient" ? gui.document.gradient : { space: "oklab", stops: [] }
   );
   const dirty = gui.type === "curve"
-    ? JSON.stringify(draftPoints) !== JSON.stringify(gui.document.points)
+    ? JSON.stringify(draftCurve) !== JSON.stringify(gui.document.curve)
     : JSON.stringify(draftGradient) !== JSON.stringify(gui.document.gradient);
 
   const discard = () => {
-    if (gui.type === "curve") setDraftPoints(gui.document.points);
+    if (gui.type === "curve") setDraftCurve(gui.document.curve);
     else setDraftGradient(gui.document.gradient);
   };
 
   const save = async () => {
     if (!dirty || pending) return;
     const value = gui.type === "curve"
-      ? { type: "curve" as const, points: draftPoints }
+      ? { type: "curve" as const, curve: draftCurve }
       : { type: "gradient" as const, gradient: draftGradient };
     await put({ object: null, member: null, field: { type: "points" } }, value);
   };
@@ -233,9 +233,9 @@ function StandaloneLibraryEditorInner({ gui }: { gui: Extract<GuiDocument, { typ
               <CurveParam
                 name={gui.document.objectKey}
                 showName={false}
-                points={draftPoints}
+                curve={draftCurve}
                 commit={(next) => {
-                  setDraftPoints(next);
+                  setDraftCurve(next);
                   return Promise.resolve();
                 }}
               />

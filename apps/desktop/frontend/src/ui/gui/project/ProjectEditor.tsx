@@ -444,7 +444,7 @@ export function ProjectEditor({ document }: { document: ProjectGuiDocument }) {
   };
 
   const dirtyCurves = listCategory === "curves"
-    ? document.curves.filter((curve) => isCurveDraftDirty(curve.points, curve.description, libraryDrafts[guiObjectKey(curve.sourceRef)]))
+    ? document.curves.filter((curve) => isCurveDraftDirty(curve.curve, curve.description, libraryDrafts[guiObjectKey(curve.sourceRef)]))
     : [];
   const dirtyGradients = listCategory === "gradients"
     ? document.gradients.filter((gradient) => isGradientDraftDirty(gradient.gradient, gradient.description, libraryDrafts[guiObjectKey(gradient.sourceRef)]))
@@ -475,8 +475,8 @@ export function ProjectEditor({ document }: { document: ProjectGuiDocument }) {
         const draft = libraryDrafts[key];
         if (draft === undefined) continue;
         let ok = true;
-        if (draft.points !== undefined && JSON.stringify(draft.points) !== JSON.stringify(curve.points)) {
-          const result = await put({ object: curve.sourceRef, member: null, field: { type: "points" } }, { type: "curve", points: draft.points });
+        if (draft.curve !== undefined && JSON.stringify(draft.curve) !== JSON.stringify(curve.curve)) {
+          const result = await put({ object: curve.sourceRef, member: null, field: { type: "points" } }, { type: "curve", curve: draft.curve });
           if (result === null) ok = false;
         }
         if (ok && draft.description !== undefined && draft.description.trim() !== (curve.description ?? "").trim()) {
@@ -580,7 +580,7 @@ export function ProjectEditor({ document }: { document: ProjectGuiDocument }) {
     }
     if (row.libraryCurve !== undefined) {
       const curve = row.libraryCurve;
-      const baseKey = curvePersistedKey(curve.points, curve.description);
+      const baseKey = curvePersistedKey(curve.curve, curve.description);
       const activeDraft = libraryDrafts[row.key]?.baseKey === baseKey ? libraryDrafts[row.key] : undefined;
       return (
         <LibraryTile
@@ -588,11 +588,11 @@ export function ProjectEditor({ document }: { document: ProjectGuiDocument }) {
           kind="curve"
           name={row.name}
           description={activeDraft?.description ?? curve.description ?? ""}
-          points={activeDraft?.points ?? curve.points}
-          dirty={isCurveDraftDirty(curve.points, curve.description, activeDraft)}
+          curve={activeDraft?.curve ?? curve.curve}
+          dirty={isCurveDraftDirty(curve.curve, curve.description, activeDraft)}
           disabled={pending || savingLibrary}
           actions={standardActions}
-          onChangePoints={(points) => { updateLibraryDraft(row.key, baseKey, { points }); }}
+          onChangeCurve={(next) => { updateLibraryDraft(row.key, baseKey, { curve: next }); }}
           onChangeDescription={(description) => { updateLibraryDraft(row.key, baseKey, { description }); }}
         />
       );

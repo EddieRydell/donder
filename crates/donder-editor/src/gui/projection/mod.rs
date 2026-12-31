@@ -80,11 +80,12 @@ pub(super) fn project_clip(
             }
             donder_model::ClipContent::Automation(automation) => GuiClipContent::Automation {
                 curve: match &automation.curve {
-                    donder_model::AutomationCurve::Manual(curve) => {
-                        super::model::curve_points(curve)
-                    }
+                    donder_model::AutomationCurve::Manual(curve) => super::model::curve_dto(curve),
                     // Generated points are requested only for visible rows.
-                    donder_model::AutomationCurve::Audio(_) => Vec::new(),
+                    donder_model::AutomationCurve::Audio(_) => crate::dto::SequenceCurve {
+                        points: Vec::new(),
+                        tensions: Vec::new(),
+                    },
                 },
                 audio: match &automation.curve {
                     donder_model::AutomationCurve::Manual(_) => None,

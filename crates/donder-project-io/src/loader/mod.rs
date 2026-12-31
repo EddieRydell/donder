@@ -1090,7 +1090,7 @@ impl Loader {
                         CurveId(self.intern(identity.clone())),
                         CurveDefinition {
                             description: curve.description.clone(),
-                            curve: resolve::curve(&curve.points),
+                            curve: resolve::curve(&curve.points, &curve.tensions),
                         },
                     );
                 }

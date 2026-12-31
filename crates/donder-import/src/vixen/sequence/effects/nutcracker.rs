@@ -437,15 +437,15 @@ fn head(gradient: &Gradient, end: f64) -> Gradient {
 }
 
 fn curve(points: impl IntoIterator<Item = (f64, f64)>) -> Curve {
-    Curve {
-        points: points
+    Curve::linear(
+        points
             .into_iter()
             .map(|(position, value)| CurvePoint {
                 position: position as f32,
                 value: value as f32,
             })
             .collect(),
-    }
+    )
 }
 
 fn clip(

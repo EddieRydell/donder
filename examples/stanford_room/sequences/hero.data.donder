@@ -245,7 +245,7 @@ Sequence hero {
         params: {
           beats: beats,
           accent: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           offset_seconds: -0.08,
           decay_seconds: 0.1,
           cluster_width_pixels: 100,
@@ -272,8 +272,12 @@ Sequence hero {
               (0.0, 0.0), (0.207, 0.471), (0.401, 0.719), (0.579, 0.874), (0.778, 0.963),
               (1.0, 1.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.381, 0.156), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.381, 0.156), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -289,7 +293,7 @@ Sequence hero {
         params: {
           beats: beats,
           accent: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           offset_seconds: -0.08,
           decay_seconds: 0.1,
           cluster_width_pixels: 100,
@@ -316,8 +320,12 @@ Sequence hero {
               (0.0, 0.0), (0.207, 0.471), (0.401, 0.719), (0.579, 0.874), (0.778, 0.963),
               (1.0, 1.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.381, 0.156), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.381, 0.156), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -333,7 +341,7 @@ Sequence hero {
         params: {
           beats: beats,
           accent: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           offset_seconds: -0.08,
           decay_seconds: 0.15,
           cluster_width_pixels: 100,
@@ -352,7 +360,7 @@ Sequence hero {
         params: {
           beats: beats,
           accent: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           offset_seconds: -0.08,
           decay_seconds: 0.2,
           cluster_width_pixels: 1000,
@@ -371,7 +379,7 @@ Sequence hero {
         params: {
           beats: beats,
           accent: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           offset_seconds: -0.08,
           decay_seconds: 0.12,
           cluster_width_pixels: 1000,
@@ -390,7 +398,10 @@ Sequence hero {
         params: {
           beats: beats,
           accent: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.367, 0.219), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.367, 0.219), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
           offset_seconds: -0.08,
           decay_seconds: 0.3,
           cluster_width_pixels: 1000,
@@ -409,7 +420,7 @@ Sequence hero {
         params: {
           beats: beats,
           accent: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           offset_seconds: -0.08,
           decay_seconds: 0.1,
           cluster_width_pixels: 1000,
@@ -441,8 +452,12 @@ Sequence hero {
               (0.0, 0.0), (0.207, 0.471), (0.401, 0.719), (0.579, 0.874), (0.778, 0.963),
               (1.0, 1.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.381, 0.156), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.381, 0.156), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -471,8 +486,12 @@ Sequence hero {
               (0.0, 1.0), (0.207, 0.529), (0.401, 0.281), (0.579, 0.126), (0.778, 0.037),
               (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.381, 0.156), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.381, 0.156), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -501,8 +520,12 @@ Sequence hero {
               (0.0, 0.0), (0.207, 0.471), (0.401, 0.719), (0.579, 0.874), (0.778, 0.963),
               (1.0, 1.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.381, 0.156), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.381, 0.156), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -528,6 +551,7 @@ Sequence hero {
           pulse_width: 0.6,
           direction_angle: Curve {
             points: [(0.0, 1.0), (0.259, 0.0), (0.5, 1.0), (0.738, 0.0), (1.0, 0.638)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
             Curve {
@@ -535,9 +559,10 @@ Sequence hero {
                 (0.0, 1.0), (0.142, 0.664), (0.307, 0.344), (0.528, 0.135), (0.732, 0.057),
                 (1.0, 0.0),
               ],
+              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
             },
           ],
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -553,7 +578,7 @@ Sequence hero {
         params: {
           beats: beats,
           accent: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           offset_seconds: -0.08,
           decay_seconds: 0.3,
           cluster_width_pixels: 1000,
@@ -575,8 +600,9 @@ Sequence hero {
           direction_angle: 90.0,
           wipe_position: Curve {
             points: [(0.0, 0.0), (0.157, 0.512), (0.355, 0.779), (0.644, 0.937), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -595,8 +621,9 @@ Sequence hero {
           direction_angle: 270.0,
           wipe_position: Curve {
             points: [(0.0, 0.0), (0.157, 0.512), (0.355, 0.779), (0.644, 0.937), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -625,6 +652,7 @@ Sequence hero {
               (0.0, 0.539), (0.287, 0.552), (0.338, 0.086), (0.439, 0.1), (0.746, 0.405),
               (0.765, 0.871), (1.0, 0.788),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
             Curve {
@@ -632,9 +660,10 @@ Sequence hero {
                 (0.0, 1.0), (0.142, 0.664), (0.307, 0.344), (0.528, 0.135), (0.732, 0.057),
                 (1.0, 0.0),
               ],
+              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
             },
           ],
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -658,8 +687,12 @@ Sequence hero {
               (0.0, 0.0), (0.207, 0.471), (0.401, 0.719), (0.579, 0.874), (0.778, 0.963),
               (1.0, 1.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.381, 0.156), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.381, 0.156), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -675,7 +708,7 @@ Sequence hero {
         params: {
           beats: beats,
           accent: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           offset_seconds: -0.08,
           decay_seconds: 0.4,
           cluster_width_pixels: 1000,
@@ -702,8 +735,12 @@ Sequence hero {
               (0.0, 0.0), (0.207, 0.471), (0.401, 0.719), (0.579, 0.874), (0.778, 0.963),
               (1.0, 1.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.381, 0.156), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.381, 0.156), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -719,7 +756,7 @@ Sequence hero {
         params: {
           beats: beats,
           accent: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           offset_seconds: -0.08,
           decay_seconds: 0.4,
           cluster_width_pixels: 1000,
@@ -738,7 +775,7 @@ Sequence hero {
         params: {
           beats: beats,
           accent: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           offset_seconds: -0.08,
           decay_seconds: 0.3,
           cluster_width_pixels: 1000,
@@ -784,6 +821,7 @@ Sequence hero {
               (0.0, 0.539), (0.123, 0.783), (0.287, 0.552), (0.338, 0.086), (0.439, 0.1),
               (0.746, 0.405), (0.765, 0.871), (1.0, 0.788),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
             Curve {
@@ -791,9 +829,10 @@ Sequence hero {
                 (0.0, 1.0), (0.142, 0.664), (0.307, 0.344), (0.528, 0.135), (0.732, 0.057),
                 (1.0, 0.0),
               ],
+              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
             },
           ],
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -822,6 +861,7 @@ Sequence hero {
               (0.0, 0.539), (0.123, 0.783), (0.287, 0.552), (0.338, 0.086), (0.439, 0.1),
               (0.746, 0.405), (0.765, 0.871), (1.0, 0.788),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
             Curve {
@@ -829,9 +869,10 @@ Sequence hero {
                 (0.0, 1.0), (0.142, 0.664), (0.307, 0.344), (0.528, 0.135), (0.732, 0.057),
                 (1.0, 0.0),
               ],
+              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
             },
           ],
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -860,6 +901,7 @@ Sequence hero {
               (0.0, 0.539), (0.123, 0.783), (0.287, 0.552), (0.338, 0.086), (0.439, 0.1),
               (0.746, 0.405), (0.765, 0.871), (1.0, 0.788),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
             Curve {
@@ -867,9 +909,10 @@ Sequence hero {
                 (0.0, 1.0), (0.142, 0.664), (0.307, 0.344), (0.528, 0.135), (0.732, 0.057),
                 (1.0, 0.0),
               ],
+              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
             },
           ],
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -898,6 +941,7 @@ Sequence hero {
               (0.0, 0.539), (0.123, 0.783), (0.287, 0.552), (0.338, 0.086), (0.439, 0.1),
               (0.746, 0.405), (0.765, 0.871), (1.0, 0.788),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
             Curve {
@@ -905,9 +949,10 @@ Sequence hero {
                 (0.0, 1.0), (0.142, 0.664), (0.307, 0.344), (0.528, 0.135), (0.732, 0.057),
                 (1.0, 0.0),
               ],
+              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
             },
           ],
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -933,6 +978,7 @@ Sequence hero {
           pulse_width: 0.6,
           direction_angle: Curve {
             points: [(0.0, 0.638), (0.262, 0.0), (0.5, 1.0), (0.741, 0.0), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
             Curve {
@@ -940,9 +986,10 @@ Sequence hero {
                 (0.0, 1.0), (0.142, 0.664), (0.307, 0.344), (0.528, 0.135), (0.732, 0.057),
                 (1.0, 0.0),
               ],
+              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
             },
           ],
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -986,7 +1033,7 @@ Sequence hero {
         params: {
           beats: melody,
           accent: Gradient { space: LinearRgb, stops: [(0.186, #000cff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           offset_seconds: -0.1,
           cluster_width_pixels: 13,
           clusters_per_mark: 4,
@@ -1009,13 +1056,14 @@ Sequence hero {
           offset_seconds: -0.1,
           wipe_seconds: 0.3,
           pulse_width: 0.8,
-          direction_angle: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          direction_angle: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           wipe_positions: [
             Curve {
               points: [(0.0, 1.0), (0.143, 0.524), (0.329, 0.246), (0.607, 0.087), (1.0, 0.0)],
+              tensions: [0.0, 0.0, 0.0, 0.0],
             },
           ],
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -1034,13 +1082,14 @@ Sequence hero {
           offset_seconds: -0.1,
           wipe_seconds: 0.3,
           pulse_width: 0.8,
-          direction_angle: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          direction_angle: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           wipe_positions: [
             Curve {
               points: [(0.0, 1.0), (0.143, 0.524), (0.329, 0.246), (0.607, 0.087), (1.0, 0.0)],
+              tensions: [0.0, 0.0, 0.0, 0.0],
             },
           ],
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -1056,7 +1105,7 @@ Sequence hero {
         params: {
           beats: beats,
           accent: Gradient { space: LinearRgb, stops: [(0.0, #0500ff)] },
-          pulse_shape: Curve { points: [(0.0, 0.616), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.616), (1.0, 0.0)], tensions: [0.0] },
           offset_seconds: -0.1,
           decay_seconds: 0.1,
           cluster_width_pixels: 1,
@@ -1076,7 +1125,7 @@ Sequence hero {
         params: {
           beats: offbeats,
           accent: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 0.616), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.616), (1.0, 0.0)], tensions: [0.0] },
           offset_seconds: -0.1,
           decay_seconds: 0.15,
           cluster_width_pixels: 1,
@@ -1096,7 +1145,7 @@ Sequence hero {
         params: {
           beats: melody,
           accent: Gradient { space: LinearRgb, stops: [(0.186, #00ffb4)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           offset_seconds: -0.1,
           cluster_width_pixels: 13,
           clusters_per_mark: 4,
@@ -1115,7 +1164,7 @@ Sequence hero {
         params: {
           beats: beats,
           accent: Gradient { space: LinearRgb, stops: [(0.0, #00ffc5)] },
-          pulse_shape: Curve { points: [(0.0, 0.616), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.616), (1.0, 0.0)], tensions: [0.0] },
           offset_seconds: -0.1,
           decay_seconds: 0.1,
           cluster_width_pixels: 1,
@@ -1135,7 +1184,7 @@ Sequence hero {
         params: {
           beats: beats,
           accent: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           offset_seconds: -0.1,
           decay_seconds: 0.2,
           cluster_width_pixels: 1,
@@ -1155,7 +1204,7 @@ Sequence hero {
         params: {
           beats: melody,
           accent: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (0.186, #ffd500)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           offset_seconds: -0.1,
           cluster_width_pixels: 13,
           clusters_per_mark: 6,
@@ -1177,16 +1226,17 @@ Sequence hero {
           offset_seconds: -0.1,
           wipe_seconds: 0.4,
           pulse_width: 0.7,
-          direction_angle: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          direction_angle: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           wipe_positions: [
             Curve {
               points: [
                 (0.0, 1.0), (0.139, 0.667), (0.298, 0.405), (0.528, 0.167), (0.754, 0.048),
                 (1.0, 0.0),
               ],
+              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
             },
           ],
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -1205,13 +1255,14 @@ Sequence hero {
           offset_seconds: -0.1,
           wipe_seconds: 0.3,
           pulse_width: 0.8,
-          direction_angle: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          direction_angle: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           wipe_positions: [
             Curve {
               points: [(0.0, 1.0), (0.143, 0.524), (0.329, 0.246), (0.607, 0.087), (1.0, 0.0)],
+              tensions: [0.0, 0.0, 0.0, 0.0],
             },
           ],
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -1227,7 +1278,10 @@ Sequence hero {
         params: {
           beats: beats,
           accent: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.197, 0.243), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.197, 0.243), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
           offset_seconds: -0.1,
           decay_seconds: 0.2,
           cluster_width_pixels: 1,
@@ -1250,13 +1304,14 @@ Sequence hero {
           offset_seconds: -0.1,
           wipe_seconds: 0.3,
           pulse_width: 0.8,
-          direction_angle: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          direction_angle: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           wipe_positions: [
             Curve {
               points: [(0.0, 1.0), (0.143, 0.524), (0.329, 0.246), (0.607, 0.087), (1.0, 0.0)],
+              tensions: [0.0, 0.0, 0.0, 0.0],
             },
           ],
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },
@@ -1281,6 +1336,11 @@ Sequence hero {
             (0.75276816, 0.101), (0.75929064, 0.939), (0.79641813, 0.939), (0.80043215, 0.287),
             (0.8871074, 1.0), (1.0, 1.0),
           ],
+          tensions: [
+            0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+            0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+            0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+          ],
         },
         bindings: [
           Bound { binding: NodeParam { node: hue_shift_2, param: shift }, window: (0.0, 1.0) },
@@ -1298,6 +1358,7 @@ Sequence hero {
             (0.0, 0.0), (0.13066296, 1.0), (0.20126168, 0.546), (0.29100838, 0.077),
             (0.48856378, 0.885), (0.6742658, 0.0), (0.86589456, 1.0), (1.0, 0.0),
           ],
+          tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: ClipParam { clip: gradient, param: angle }, window: (0.0, 1.0) },
@@ -1312,7 +1373,10 @@ Sequence hero {
       target: desk,
       placement: Timed { start: 54.79399537s, duration: 12.928729889s },
       content: Automation {
-        curve: Curve { points: [(0.0, 0.046), (0.7888914, 0.488), (0.9418507, 1.0), (1.0, 1.0)] },
+        curve: Curve {
+          points: [(0.0, 0.046), (0.7888914, 0.488), (0.9418507, 1.0), (1.0, 1.0)],
+          tensions: [0.0, 0.0, 0.0],
+        },
         bindings: [Bound { binding: NodeParam { node: dim, param: amount }, window: (0.0, 1.0) }],
       },
     },
@@ -1322,7 +1386,7 @@ Sequence hero {
       target: desk,
       placement: Timed { start: 54.755928302s, duration: 12.916355382s },
       content: Automation {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.744)] },
+        curve: Curve { points: [(0.0, 1.0), (1.0, 0.744)], tensions: [0.0] },
         bindings: [
           Bound { binding: NodeParam { node: saturate, param: amount }, window: (0.0, 1.0) },
         ],

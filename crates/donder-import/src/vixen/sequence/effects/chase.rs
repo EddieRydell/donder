@@ -228,18 +228,16 @@ pub(super) fn slice(gradient: &Gradient, start: f64, end: f64) -> Gradient {
 /// A level that holds over the whole clip.
 pub(super) fn flat(level: f64) -> Value {
     let value = level as f32;
-    Value::Curve(Curve {
-        points: vec![
-            CurvePoint {
-                position: 0.0,
-                value,
-            },
-            CurvePoint {
-                position: 1.0,
-                value,
-            },
-        ],
-    })
+    Value::Curve(Curve::linear(vec![
+        CurvePoint {
+            position: 0.0,
+            value,
+        },
+        CurvePoint {
+            position: 1.0,
+            value,
+        },
+    ]))
 }
 
 pub(super) fn millis(duration: Duration) -> f64 {

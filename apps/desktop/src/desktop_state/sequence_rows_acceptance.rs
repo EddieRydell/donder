@@ -483,7 +483,10 @@ fn audio_automation_keeps_its_source_and_bindings_across_a_cut() {
         floor: 0.,
         invert: false,
         offset: 0.,
-        response: serde_json::from_str(r#"[{"time":0,"value":0},{"time":1,"value":1}]"#).unwrap(),
+        response: serde_json::from_str(
+            r#"{"points":[{"time":0,"value":0},{"time":1,"value":1}],"tensions":[0]}"#,
+        )
+        .unwrap(),
     };
     timeline.put(
         site.clone(),
@@ -518,7 +521,7 @@ fn audio_automation_keeps_its_source_and_bindings_across_a_cut() {
     timeline.put(
         site,
         GuiValue::Curve {
-            points: settings.response,
+            curve: settings.response,
         },
     );
     assert!(matches!(

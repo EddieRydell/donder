@@ -2152,6 +2152,7 @@ fn param_value_to_data(value: &ParamValue) -> DataValue {
         ),
         ParamValue::Curve(CurveValue::Literal(c)) => types::CurveValue {
             points: c.points.iter().map(|p| (p.position, p.value)).collect(),
+            tensions: c.tensions.clone(),
         }
         .encode(),
         ParamValue::Gradient(GradientValue::Literal(g)) => types::GradientValue {

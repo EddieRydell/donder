@@ -423,7 +423,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 0.33333334), (1.0, 0.33333334)] },
+          pulse_shape: Curve { points: [(0.0, 0.33333334), (1.0, 0.33333334)], tensions: [0.0] },
         },
       },
     },
@@ -435,6 +435,7 @@ Sequence fein_lockjaw {
       content: Automation {
         curve: Curve {
           points: [(0.0, 0.63), (0.15, 0.34), (0.62, 0.64), (0.91, 1.0), (1.0, 0.06)],
+          tensions: [0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: tone, param: amount }, window: (0.09, 0.62) },
@@ -471,17 +472,20 @@ Sequence fein_lockjaw {
               (0.0, 0.5), (0.125, 0.5), (0.25, 0.5), (0.375, 0.2), (0.5, 0.2), (0.625, 0.85),
               (0.75, 0.85), (0.875, 0.5), (1.0, 0.5),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           lid: Curve {
             points: [
               (0.0, 0.0), (0.11, 0.13), (0.2, 0.12), (0.33, 0.69), (0.54, 0.77), (0.59, 0.03),
               (0.62, 0.91), (0.91, 1.0), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           pressure: Curve {
             points: [
               (0.0, 0.24), (0.18, 0.83), (0.42, 0.38), (0.66, 0.92), (0.92, 0.51), (1.0, 0.18),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -497,7 +501,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -514,6 +518,7 @@ Sequence fein_lockjaw {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff3708), (1.0, #980017)] },
           pulse_shape: Curve {
             points: [(0.0, 1.0), (0.09, 0.69), (0.73, 0.27), (0.92, 0.72), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -618,6 +623,7 @@ Sequence fein_lockjaw {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff3708), (1.0, #980017)] },
           pulse_shape: Curve {
             points: [(0.0, 1.0), (0.09, 0.69), (0.73, 0.27), (0.92, 0.72), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -668,6 +674,7 @@ Sequence fein_lockjaw {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff3708), (1.0, #980017)] },
           pulse_shape: Curve {
             points: [(0.0, 1.0), (0.09, 0.69), (0.73, 0.27), (0.92, 0.72), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -784,6 +791,7 @@ Sequence fein_lockjaw {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff3708), (1.0, #980017)] },
           pulse_shape: Curve {
             points: [(0.0, 1.0), (0.09, 0.69), (0.73, 0.27), (0.92, 0.72), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -834,6 +842,7 @@ Sequence fein_lockjaw {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff3708), (1.0, #980017)] },
           pulse_shape: Curve {
             points: [(0.0, 1.0), (0.09, 0.69), (0.73, 0.27), (0.92, 0.72), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -884,6 +893,7 @@ Sequence fein_lockjaw {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ff3708), (1.0, #980017)] },
           pulse_shape: Curve {
             points: [(0.0, 1.0), (0.09, 0.69), (0.73, 0.27), (0.92, 0.72), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -929,6 +939,7 @@ Sequence fein_lockjaw {
       content: Automation {
         curve: Curve {
           points: [(0.0, 0.63), (0.15, 0.34), (0.62, 0.64), (0.91, 1.0), (1.0, 0.06)],
+          tensions: [0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: tone, param: amount }, window: (0.09, 0.81) },
@@ -972,6 +983,7 @@ Sequence fein_lockjaw {
           shape: Horizon,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 1.0,
           scale: 1.85,
@@ -1321,6 +1333,7 @@ Sequence fein_lockjaw {
           shape: Fangs,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -2.0,
           scale: 1.85,
@@ -1558,7 +1571,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1699,7 +1712,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1726,7 +1739,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1738,6 +1751,7 @@ Sequence fein_lockjaw {
       content: Automation {
         curve: Curve {
           points: [(0.0, 0.63), (0.15, 0.34), (0.62, 0.64), (0.91, 1.0), (1.0, 0.06)],
+          tensions: [0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: tone, param: amount }, window: (0.09, 0.8) },
@@ -1874,6 +1888,7 @@ Sequence fein_lockjaw {
           shape: Fangs,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 4.0,
           scale: 1.85,
@@ -1892,7 +1907,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1907,7 +1922,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1922,7 +1937,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1937,7 +1952,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1952,7 +1967,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1967,7 +1982,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2087,7 +2102,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2273,7 +2288,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2447,7 +2462,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2717,7 +2732,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2906,7 +2921,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -3113,7 +3128,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -3266,7 +3281,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -3536,7 +3551,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -3555,6 +3570,7 @@ Sequence fein_lockjaw {
           shape: Chevron,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -4.0,
           scale: 1.85,
@@ -3780,7 +3796,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -3978,7 +3994,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -4143,7 +4159,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -4401,7 +4417,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -4623,7 +4639,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -4821,7 +4837,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -5007,7 +5023,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -5298,7 +5314,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -5310,6 +5326,7 @@ Sequence fein_lockjaw {
       content: Automation {
         curve: Curve {
           points: [(0.0, 0.63), (0.15, 0.34), (0.62, 0.64), (0.91, 1.0), (1.0, 0.06)],
+          tensions: [0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: tone, param: amount }, window: (0.09, 0.4) },
@@ -5331,14 +5348,17 @@ Sequence fein_lockjaw {
           rim: #86faff,
           gaze: Curve {
             points: [(0.0, 0.2), (0.2, 0.6), (0.4, 0.8), (0.6, 0.09), (0.8, 0.7), (1.0, 0.48)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           lid: Curve {
             points: [(0.0, 0.0), (0.2, 0.7), (0.61, 0.9), (0.67, 0.07), (0.76, 0.97), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           pressure: Curve {
             points: [
               (0.0, 0.24), (0.18, 0.83), (0.42, 0.38), (0.66, 0.92), (0.92, 0.51), (1.0, 0.18),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5354,7 +5374,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -5476,6 +5496,27 @@ Sequence fein_lockjaw {
               (0.9775641, 0.43410733), (0.9807692, 0.5179137), (0.98397434, 0.4277738),
               (0.9871795, 0.20119704), (0.99038464, 0.09528874), (0.99358976, 0.11139607),
               (0.9967949, 0.1968051), (1.0, 0.578303),
+            ],
+            tensions: [
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
             ],
           },
           turns: 4.0,
@@ -6270,7 +6311,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -6282,6 +6323,7 @@ Sequence fein_lockjaw {
       content: Automation {
         curve: Curve {
           points: [(0.0, 0.63), (0.15, 0.34), (0.62, 0.64), (0.91, 1.0), (1.0, 0.06)],
+          tensions: [0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: tone, param: amount }, window: (0.09, 0.84) },
@@ -6376,6 +6418,7 @@ Sequence fein_lockjaw {
           shape: Circuit,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 3.0,
           scale: 1.85,
@@ -7412,6 +7455,7 @@ Sequence fein_lockjaw {
           shape: Coil,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -2.0,
           scale: 1.85,
@@ -8562,6 +8606,7 @@ Sequence fein_lockjaw {
           shape: Horizon,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 2.0,
           scale: 1.85,
@@ -9658,6 +9703,7 @@ Sequence fein_lockjaw {
           shape: Chevron,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 4.0,
           scale: 1.85,
@@ -10954,7 +11000,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -10981,7 +11027,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -10993,6 +11039,7 @@ Sequence fein_lockjaw {
       content: Automation {
         curve: Curve {
           points: [(0.0, 0.63), (0.15, 0.34), (0.62, 0.64), (0.91, 1.0), (1.0, 0.06)],
+          tensions: [0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: tone, param: amount }, window: (0.09, 0.9) },
@@ -11129,6 +11176,7 @@ Sequence fein_lockjaw {
           shape: Circuit,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 4.0,
           scale: 1.85,
@@ -11147,7 +11195,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -11162,7 +11210,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -11177,7 +11225,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -11192,7 +11240,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -11207,7 +11255,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -11222,7 +11270,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -11648,7 +11696,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -11930,7 +11978,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -12425,7 +12473,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -12695,7 +12743,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -12714,6 +12762,7 @@ Sequence fein_lockjaw {
           shape: Fangs,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -4.0,
           scale: 1.85,
@@ -13248,7 +13297,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -13518,7 +13567,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -14070,7 +14119,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -14340,7 +14389,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -14428,6 +14477,7 @@ Sequence fein_lockjaw {
           shape: Tunnel,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 3.0,
           scale: 1.85,
@@ -14857,7 +14907,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -15124,7 +15174,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -15136,6 +15186,7 @@ Sequence fein_lockjaw {
       content: Automation {
         curve: Curve {
           points: [(0.0, 0.63), (0.15, 0.34), (0.62, 0.64), (0.91, 1.0), (1.0, 0.06)],
+          tensions: [0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: tone, param: amount }, window: (0.09, 0.34) },
@@ -15161,17 +15212,20 @@ Sequence fein_lockjaw {
               (0.44444445, 0.9), (0.5555556, 0.5), (0.6666667, 0.48), (0.7777778, 0.2),
               (0.8888889, 0.9), (1.0, 0.5),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           lid: Curve {
             points: [
               (0.0, 0.0), (0.16, 0.28), (0.45, 0.69), (0.5, 0.02), (0.54, 0.97), (0.71, 0.66),
               (0.88, 1.0), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           pressure: Curve {
             points: [
               (0.0, 0.24), (0.18, 0.83), (0.42, 0.38), (0.66, 0.92), (0.92, 0.51), (1.0, 0.18),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -15187,7 +15241,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -15256,6 +15310,18 @@ Sequence fein_lockjaw {
               (0.94871795, 0.0), (0.9551282, 0.0), (0.96153843, 0.00333709),
               (0.96794873, 0.00815914), (0.974359, 0.0), (0.9807692, 0.01691271),
               (0.9871795, 0.04052498), (0.99358976, 0.03927356), (1.0, 0.07469578),
+            ],
+            tensions: [
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0,
             ],
           },
           turns: 2.0,
@@ -15559,6 +15625,18 @@ Sequence fein_lockjaw {
               (0.9551282, 0.09105319), (0.96153843, 0.07322891), (0.96794873, 0.0226086),
               (0.974359, 0.0), (0.9807692, 0.0), (0.9871795, 0.0), (0.99358976, 0.08892222),
               (1.0, 0.2279847),
+            ],
+            tensions: [
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0, 0.0,
             ],
           },
           turns: 2.0,
@@ -15909,7 +15987,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -15921,6 +15999,7 @@ Sequence fein_lockjaw {
       content: Automation {
         curve: Curve {
           points: [(0.0, 0.63), (0.15, 0.34), (0.62, 0.64), (0.91, 1.0), (1.0, 0.06)],
+          tensions: [0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: tone, param: amount }, window: (0.09, 0.7) },
@@ -15966,14 +16045,17 @@ Sequence fein_lockjaw {
           rim: #fff2ce,
           gaze: Curve {
             points: [(0.0, 0.5), (0.2, 0.1), (0.4, 0.9), (0.6, 0.06), (0.8, 0.9), (1.0, 0.5)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           lid: Curve {
             points: [(0.0, 1.0), (0.47, 0.9), (0.5, 0.09), (0.55, 1.0), (0.9, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           pressure: Curve {
             points: [
               (0.0, 0.24), (0.18, 0.83), (0.42, 0.38), (0.66, 0.92), (0.92, 0.51), (1.0, 0.18),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -15989,7 +16071,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -16056,6 +16138,7 @@ Sequence fein_lockjaw {
           shape: Blades,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 2.0,
           scale: 1.85,
@@ -16074,7 +16157,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -16089,7 +16172,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -16104,7 +16187,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -16119,7 +16202,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -16134,7 +16217,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -16149,7 +16232,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -17191,6 +17274,7 @@ Sequence fein_lockjaw {
           shape: Horizon,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 2.0,
           scale: 1.85,
@@ -18323,6 +18407,7 @@ Sequence fein_lockjaw {
           shape: Circuit,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -3.0,
           scale: 1.85,
@@ -19323,6 +19408,7 @@ Sequence fein_lockjaw {
           shape: Blades,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 3.0,
           scale: 1.85,
@@ -20520,7 +20606,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -20547,7 +20633,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -20559,6 +20645,7 @@ Sequence fein_lockjaw {
       content: Automation {
         curve: Curve {
           points: [(0.0, 0.63), (0.15, 0.34), (0.62, 0.64), (0.91, 1.0), (1.0, 0.06)],
+          tensions: [0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: tone, param: amount }, window: (0.09, 0.85) },
@@ -20604,14 +20691,17 @@ Sequence fein_lockjaw {
           rim: #86faff,
           gaze: Curve {
             points: [(0.0, 0.7), (0.2, 0.1), (0.4, 0.9), (0.6, 0.1), (0.8, 0.9), (1.0, 0.5)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           lid: Curve {
             points: [(0.0, 1.0), (0.27, 0.48), (0.42, 0.94), (0.52, 0.25), (0.79, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           pressure: Curve {
             points: [
               (0.0, 0.24), (0.18, 0.83), (0.42, 0.38), (0.66, 0.92), (0.92, 0.51), (1.0, 0.18),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -20627,7 +20717,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -20715,6 +20805,7 @@ Sequence fein_lockjaw {
           shape: Fangs,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 4.0,
           scale: 1.85,
@@ -20733,7 +20824,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -20748,7 +20839,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -20763,7 +20854,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -20778,7 +20869,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -20793,7 +20884,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -20808,7 +20899,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -20961,7 +21052,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -21159,7 +21250,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -21336,7 +21427,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -21606,7 +21697,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -21840,7 +21931,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -22026,7 +22117,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -22212,7 +22303,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -22482,7 +22573,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -22501,6 +22592,7 @@ Sequence fein_lockjaw {
           shape: Chevron,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -3.0,
           scale: 1.85,
@@ -22705,7 +22797,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -22936,7 +23028,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -23101,7 +23193,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -23344,6 +23436,7 @@ Sequence fein_lockjaw {
       content: Automation {
         curve: Curve {
           points: [(0.0, 0.63), (0.15, 0.34), (0.62, 0.64), (0.91, 1.0), (1.0, 0.06)],
+          tensions: [0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: tone, param: amount }, window: (0.09, 0.78) },
@@ -23366,6 +23459,7 @@ Sequence fein_lockjaw {
           shape: Tunnel,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 2.0,
           scale: 1.85,
@@ -24567,6 +24661,7 @@ Sequence fein_lockjaw {
           shape: Horizon,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 2.0,
           scale: 1.85,
@@ -25711,6 +25806,7 @@ Sequence fein_lockjaw {
           shape: Circuit,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -3.0,
           scale: 1.85,
@@ -26912,6 +27008,7 @@ Sequence fein_lockjaw {
           shape: Blades,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 2.0,
           scale: 1.85,
@@ -28020,6 +28117,7 @@ Sequence fein_lockjaw {
           shape: Fangs,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -3.0,
           scale: 1.85,
@@ -28404,7 +28502,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -28443,7 +28541,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -28455,6 +28553,7 @@ Sequence fein_lockjaw {
       content: Automation {
         curve: Curve {
           points: [(0.0, 0.63), (0.15, 0.34), (0.62, 0.64), (0.91, 1.0), (1.0, 0.06)],
+          tensions: [0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: tone, param: amount }, window: (0.09, 0.77) },
@@ -28579,6 +28678,7 @@ Sequence fein_lockjaw {
           shape: Fangs,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 1.0,
           scale: 1.85,
@@ -28702,7 +28802,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -28876,7 +28976,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -29161,7 +29261,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -29252,6 +29352,7 @@ Sequence fein_lockjaw {
           shape: Tunnel,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -2.0,
           scale: 1.85,
@@ -30276,6 +30377,7 @@ Sequence fein_lockjaw {
           shape: Chevron,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 3.0,
           scale: 1.85,
@@ -31446,7 +31548,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -31473,7 +31575,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -31585,6 +31687,7 @@ Sequence fein_lockjaw {
           shape: Fangs,
           force: Curve {
             points: [(0.0, 0.8), (0.2, 0.15), (0.47, 0.74), (0.64, 0.29), (0.96, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -3.0,
           scale: 1.85,
@@ -31603,7 +31706,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -31618,7 +31721,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -31633,7 +31736,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -31648,7 +31751,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -31663,7 +31766,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -31678,7 +31781,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -31819,7 +31922,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -32017,7 +32120,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -32182,7 +32285,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -32449,7 +32552,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -32477,12 +32580,19 @@ Sequence fein_lockjaw {
         params: {
           iris: #ee0036,
           rim: #ff9600,
-          gaze: Curve { points: [(0.0, 0.5), (0.33333334, 0.1), (0.6666667, 0.95), (1.0, 0.5)] },
-          lid: Curve { points: [(0.0, 1.0), (0.7, 0.89), (0.91, 0.38), (1.0, 0.0)] },
+          gaze: Curve {
+            points: [(0.0, 0.5), (0.33333334, 0.1), (0.6666667, 0.95), (1.0, 0.5)],
+            tensions: [0.0, 0.0, 0.0],
+          },
+          lid: Curve {
+            points: [(0.0, 1.0), (0.7, 0.89), (0.91, 0.38), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           pressure: Curve {
             points: [
               (0.0, 0.24), (0.18, 0.83), (0.42, 0.38), (0.66, 0.92), (0.92, 0.51), (1.0, 0.18),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -32498,7 +32608,7 @@ Sequence fein_lockjaw {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },

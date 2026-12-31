@@ -173,7 +173,7 @@ export const commands = {
 	/**  Analyze the sequence audio for beat timing without changing the project. */
 	detectSequenceBeats: (request: GuiDocumentRequest) => typedError<SequenceBeatDetection, string>(__TAURI_INVOKE("detect_sequence_beats", { request })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,beatsSeconds:v.data.beatsSeconds.map(i=>i),downbeatsSeconds:v.data.downbeatsSeconds.map(i=>i)}) } : v) as typeof v)),
 	/**  Compute curve points from the sequence audio using the proposed settings and optional clip ID without applying the edit. */
-	previewAudioCurve: (request: GuiDocumentRequest, settings: AudioCurveSettings, clip: number | null) => typedError<SequenceCurvePoint[], string>(__TAURI_INVOKE("preview_audio_curve", { request, settings: ({...settings,response:settings.response.map(i=>i)}), clip })).then((v) => ((v.status === "ok" ? { ...v, data: v.data.map(i=>i) } : v) as typeof v)),
+	previewAudioCurve: (request: GuiDocumentRequest, settings: AudioCurveSettings, clip: number | null) => typedError<SequenceCurvePoint[], string>(__TAURI_INVOKE("preview_audio_curve", { request, settings: ({...settings,response:({...settings.response,points:settings.response.points.map(i=>i),tensions:settings.response.tensions.map(i=>i)})}), clip })).then((v) => ((v.status === "ok" ? { ...v, data: v.data.map(i=>i) } : v) as typeof v)),
 	/**  Build or fetch cached waveform and optional spectrogram pyramids for a sequence's audio. */
 	getSequenceAudioVisualization: (request: GuiDocumentRequest, includeSpectrogram: boolean) => typedError<SequenceAudioVisualization, string>(__TAURI_INVOKE("get_sequence_audio_visualization", { request, includeSpectrogram })),
 	/**  Start or resume sequence playback from the playhead within the selected range. */
@@ -323,7 +323,7 @@ export type AudioCurveSettings = {
 	floor: number,
 	invert: boolean,
 	offset: number,
-	response: SequenceCurvePoint[],
+	response: SequenceCurve,
 };
 
 export type AudioNormalization = "song" | "clip" | "none";
@@ -565,7 +565,7 @@ export type CurveGuiDocument = {
 	description: string | null,
 	path: string,
 	objectKey: string,
-	points: SequenceCurvePoint[],
+	curve: SequenceCurve,
 };
 
 /**  Where the analysis of a sequence's audio its effects read stands. */
@@ -748,7 +748,7 @@ export type GuiClip = {
 };
 
 /**  What a clip plays: an effect on a layer, or an automation. */
-export type GuiClipContent = { type: "effect"; layerId: number; scope: SequenceClipScope; effect: SequenceEffectReference; effectName: string; brokenReason: string | null } | { type: "automation"; curve: SequenceCurvePoint[]; audio: AudioCurveSettings | null; bindings: SequenceAutomationBinding[] };
+export type GuiClipContent = { type: "effect"; layerId: number; scope: SequenceClipScope; effect: SequenceEffectReference; effectName: string; brokenReason: string | null } | { type: "automation"; curve: SequenceCurve; audio: AudioCurveSettings | null; bindings: SequenceAutomationBinding[] };
 
 /**
  *  What a control reads. A keyboard reads keys; MIDI buttons read a range of
@@ -1027,7 +1027,7 @@ export type GuiValue =
  */
 { type: "effect"; initialColor: string; effect: SequenceEffectReference } | { type: "param"; value: SequenceParamValue } | 
 /**  The part of an automation a binding uses. */
-{ type: "window"; window: GuiWindow } | { type: "audioCurve"; settings: AudioCurveSettings } | { type: "curve"; points: SequenceCurvePoint[] } | { type: "gradient"; gradient: SequenceGradient } | { type: "marks"; marks: GuiMark[] } | 
+{ type: "window"; window: GuiWindow } | { type: "audioCurve"; settings: AudioCurveSettings } | { type: "curve"; curve: SequenceCurve } | { type: "gradient"; gradient: SequenceGradient } | { type: "marks"; marks: GuiMark[] } | 
 /**  An event's actions. */
 { type: "actions"; actions: ConsoleAction[] } | { type: "controller"; config: SetupControllerConfig; ports: SetupControllerPort[] } | { type: "inputDevice"; driver: GuiInputDriver; controls: GuiInputControl[] } | 
 /**  The project's routes from fixtures to controllers. */
@@ -1383,7 +1383,7 @@ export type PreviewWindowChanged = {
 export type ProjectCurve = {
 	sourceRef: GuiObjectRef,
 	description: string | null,
-	points: SequenceCurvePoint[],
+	curve: SequenceCurve,
 };
 
 export type ProjectGradient = {
@@ -1759,11 +1759,17 @@ export type SequenceCompositionGraph = {
 	edges: SequenceGraphEdge[],
 };
 
+/**  A curve's value: its points and one tension per segment between points. */
+export type SequenceCurve = {
+	points: SequenceCurvePoint[],
+	tensions: number[],
+};
+
 export type SequenceCurveLibraryItem = {
 	path: string,
 	objectKey: string,
 	displayName: string,
-	points: SequenceCurvePoint[],
+	curve: SequenceCurve,
 };
 
 export type SequenceCurvePoint = {
@@ -1772,7 +1778,7 @@ export type SequenceCurvePoint = {
 };
 
 export type SequenceCurveValue = {
-	points: SequenceCurvePoint[],
+	curve: SequenceCurve,
 	link: SequenceLibraryLink,
 };
 

@@ -444,8 +444,16 @@ pub struct SequenceParamField {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SequenceCurveValue {
-    pub points: Vec<SequenceCurvePoint>,
+    pub curve: SequenceCurve,
     pub link: SequenceLibraryLink,
+}
+
+/// A curve's value: its points and one tension per segment between points.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SequenceCurve {
+    pub points: Vec<SequenceCurvePoint>,
+    pub tensions: Vec<f32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
@@ -610,5 +618,5 @@ pub struct AudioCurveSettings {
     pub floor: f32,
     pub invert: bool,
     pub offset: f32,
-    pub response: Vec<SequenceCurvePoint>,
+    pub response: SequenceCurve,
 }

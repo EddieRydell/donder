@@ -1006,16 +1006,26 @@ pub(crate) fn bind_invocation(
         let max_slot = push_slot(Type::Float, Domain::PARAM, Value::Float(max_v));
         let in_range = |curve: &Shared<Curve>| -> Value {
             Value::Curve(match binding.mapping {
-                AutomationMapping::Curve { min, max } => Shared::new(Curve {
-                    points: curve
-                        .points
-                        .iter()
-                        .map(|point| CurvePoint {
-                            position: point.position,
-                            value: min + (max - min) * point.value,
-                        })
-                        .collect(),
-                }),
+                AutomationMapping::Curve { min, max } => {
+                    let tensions = if max < min {
+                        curve.tensions.iter().map(|&t| -t).collect()
+                    } else if max == min {
+                        vec![0.0; curve.tensions.len()]
+                    } else {
+                        curve.tensions.clone()
+                    };
+                    Shared::new(Curve {
+                        points: curve
+                            .points
+                            .iter()
+                            .map(|point| CurvePoint {
+                                position: point.position,
+                                value: min + (max - min) * point.value,
+                            })
+                            .collect(),
+                        tensions,
+                    })
+                }
                 _ => Shared::clone(curve),
             })
         };

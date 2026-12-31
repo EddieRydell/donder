@@ -215,7 +215,7 @@ pub(crate) fn param_value_from_gui(
         SequenceParamValue::Curve { value } => ParamValue::Curve(
             match library_identity(session, donder_model::ObjectKind::Curve, value.link)? {
                 Some(id) => CurveValue::Linked(library_id(id)?),
-                None => CurveValue::Literal(curve_from_points(value.points)),
+                None => CurveValue::Literal(curve_from_dto(value.curve)),
             },
         ),
         SequenceParamValue::Gradient { value } => ParamValue::Gradient(
@@ -255,15 +255,24 @@ fn library_id<I: TryFrom<ObjectId>>(id: ObjectId) -> Result<I, GuiMutationError>
     I::try_from(id).map_err(|_| GuiMutationError::Invalid("Choose a library resource.".into()))
 }
 
-pub(super) fn curve_from_points(points: Vec<SequenceCurvePoint>) -> Curve {
+pub(super) fn curve_from_dto(curve: SequenceCurve) -> Curve {
     Curve {
-        points: points
+        points: curve
+            .points
             .into_iter()
             .map(|point| CurvePoint {
                 position: point.time,
                 value: point.value,
             })
             .collect(),
+        tensions: curve.tensions,
+    }
+}
+
+pub(super) fn curve_dto(curve: &Curve) -> SequenceCurve {
+    SequenceCurve {
+        points: curve_points(curve),
+        tensions: curve.tensions.clone(),
     }
 }
 
@@ -375,9 +384,9 @@ use indexmap::IndexMap;
 
 use super::GuiMutationError;
 use crate::dto::{
-    FixtureTarget, Point3Meters, Rotation3Degrees, Scale3, SequenceClipScope, SequenceCurvePoint,
-    SequenceEffectReference, SequenceGradient, SequenceGradientSpace, SequenceGradientStop,
-    SequenceGraphOperator, SequenceLibraryLink, SequenceParamValue,
+    FixtureTarget, Point3Meters, Rotation3Degrees, Scale3, SequenceClipScope, SequenceCurve,
+    SequenceCurvePoint, SequenceEffectReference, SequenceGradient, SequenceGradientSpace,
+    SequenceGradientStop, SequenceGraphOperator, SequenceLibraryLink, SequenceParamValue,
 };
 
 /// The name a new object of `kind` is offered.
@@ -414,19 +423,36 @@ pub(crate) fn declared_identity(
 /// of the previous point and the interior of three or more points at one
 /// position. A step needs only the first and last point at its position.
 pub(super) fn collapse_coincident_points(curve: &mut Curve) {
-    let mut points: Vec<CurvePoint> = Vec::with_capacity(curve.points.len());
-    for point in curve.points.drain(..) {
+    let old_points = std::mem::take(&mut curve.points);
+    let old_tensions = std::mem::take(&mut curve.tensions);
+    let mut points: Vec<CurvePoint> = Vec::with_capacity(old_points.len());
+    let mut tensions: Vec<f32> = Vec::with_capacity(old_tensions.len());
+    for (index, point) in old_points.into_iter().enumerate() {
+        let incoming = if index == 0 {
+            None
+        } else {
+            Some(old_tensions.get(index - 1).copied().unwrap_or(0.0))
+        };
         match points.as_mut_slice() {
             [.., previous] if previous == &point => {}
             [.., first, last]
                 if first.position == point.position && last.position == point.position =>
             {
                 *last = point;
+                if let Some(last_tension) = tensions.last_mut() {
+                    *last_tension = 0.0;
+                }
             }
-            _ => points.push(point),
+            _ => {
+                if !points.is_empty() {
+                    tensions.push(incoming.unwrap_or(0.0));
+                }
+                points.push(point);
+            }
         }
     }
     curve.points = points;
+    curve.tensions = tensions;
 }
 
 /// A sequence clip's start and duration: validation keeps a sequence's clips
@@ -464,7 +490,7 @@ impl From<&AudioCurve> for AudioCurveSettings {
             floor: x.floor,
             invert: x.invert,
             offset: x.offset,
-            response: curve_points(&x.response),
+            response: curve_dto(&x.response),
         }
     }
 }
@@ -488,7 +514,7 @@ impl AudioCurveSettings {
             floor: self.floor,
             invert: self.invert,
             offset: self.offset,
-            response: curve_from_points(self.response),
+            response: curve_from_dto(self.response),
         };
         curve.validate()?;
         Ok(curve)

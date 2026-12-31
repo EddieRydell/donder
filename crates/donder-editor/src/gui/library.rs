@@ -3,7 +3,7 @@ use donder_project_io::ProjectSession;
 
 use super::{GuiMutationError, ResolvedGuiObject, model};
 use crate::dto::{
-    CurveGuiDocument, GradientGuiDocument, GuiDocument, SequenceCurvePoint, SequenceGradient,
+    CurveGuiDocument, GradientGuiDocument, GuiDocument, SequenceCurve, SequenceGradient,
 };
 
 pub(super) fn project_curve(session: &ProjectSession, resolved: &ResolvedGuiObject) -> GuiDocument {
@@ -13,7 +13,7 @@ pub(super) fn project_curve(session: &ProjectSession, resolved: &ResolvedGuiObje
             description: definition.description.clone(),
             path: resolved.identity.document().to_string(),
             object_key: resolved.identity.object().to_string(),
-            points: model::curve_points(&definition.curve),
+            curve: model::curve_dto(&definition.curve),
         },
     }
 }
@@ -36,10 +36,10 @@ pub(super) fn project_gradient(
 pub(super) fn edit_curve(
     session: &mut ProjectSession,
     resolved: &ResolvedGuiObject,
-    points: Vec<SequenceCurvePoint>,
+    curve: SequenceCurve,
 ) -> Result<(), GuiMutationError> {
     let mut definition = donder_model::CurveDefinition::clone(&resolved.view(session));
-    definition.curve = model::curve_from_points(points);
+    definition.curve = model::curve_from_dto(curve);
     session
         .apply_edits([donder_model::ProjectEdit::Put(donder_model::Object::Curve(
             resolved.id::<CurveId>(),

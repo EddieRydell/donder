@@ -204,7 +204,7 @@ fn param_value(
                         ParamValue::Float(value as f32)
                     }
                 }
-                _ => ParamValue::Curve(CurveValue::Literal(Curve { points })),
+                _ => ParamValue::Curve(CurveValue::Literal(Curve::linear(points))),
             }
         }
         (Type::Marks, Value::Marks(marks)) => ParamValue::Marks(*marks),

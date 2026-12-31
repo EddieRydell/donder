@@ -125,8 +125,8 @@ pub(super) fn fixture_index(
 
 fn inline_curve(value: &types::InlineCurve) -> donder_model::AutomationCurve {
     match value {
-        types::InlineCurve::Curve { points } => {
-            donder_model::AutomationCurve::Manual(curve(points))
+        types::InlineCurve::Curve { points, tensions } => {
+            donder_model::AutomationCurve::Manual(curve(points, tensions))
         }
         types::InlineCurve::AudioCurve {
             low,
@@ -149,16 +149,17 @@ fn inline_curve(value: &types::InlineCurve) -> donder_model::AutomationCurve {
             floor: *floor,
             invert: *invert,
             offset: *offset,
-            response: curve(&response.points),
+            response: curve(&response.points, &response.tensions),
         })),
     }
 }
-pub(super) fn curve(points: &[(f32, f32)]) -> Curve {
+pub(super) fn curve(points: &[(f32, f32)], tensions: &[f32]) -> Curve {
     Curve {
         points: points
             .iter()
             .map(|&(position, value)| CurvePoint { position, value })
             .collect(),
+        tensions: tensions.to_vec(),
     }
 }
 
@@ -2356,7 +2357,7 @@ fn describe(
             "`none` or an image like `Image { file: <images/tree.png>, size: 32 }`".into()
         }
         Type::Curve => {
-            "a curve: a reference, an AudioCurve or `Curve { points: [(position, value), ...] }`"
+            "a curve: a reference, an AudioCurve or `Curve { points: [(position, value), ...], tensions: [...] }`"
                 .into()
         }
         Type::Gradient => "a gradient: a reference or \

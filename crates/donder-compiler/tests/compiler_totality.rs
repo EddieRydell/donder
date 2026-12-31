@@ -143,18 +143,16 @@ fn invocations(
 }
 
 fn ramp() -> Curve {
-    Curve {
-        points: vec![
-            CurvePoint {
-                position: 0.0,
-                value: 0.0,
-            },
-            CurvePoint {
-                position: 1.0,
-                value: 1.0,
-            },
-        ],
-    }
+    Curve::linear(vec![
+        CurvePoint {
+            position: 0.0,
+            value: 0.0,
+        },
+        CurvePoint {
+            position: 1.0,
+            value: 1.0,
+        },
+    ])
 }
 
 fn populated_value(ty: &Type) -> Value {

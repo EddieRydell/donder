@@ -47,18 +47,16 @@ fn standard_pulse_obeys_linear_falloff_without_an_extra_envelope() {
             (
                 "pulse_shape",
                 Value::Curve(
-                    Curve {
-                        points: vec![
-                            CurvePoint {
-                                position: 0.0,
-                                value: 1.0,
-                            },
-                            CurvePoint {
-                                position: 1.0,
-                                value: 0.0,
-                            },
-                        ],
-                    }
+                    Curve::linear(vec![
+                        CurvePoint {
+                            position: 0.0,
+                            value: 1.0,
+                        },
+                        CurvePoint {
+                            position: 1.0,
+                            value: 0.0,
+                        },
+                    ])
                     .into(),
                 ),
             ),

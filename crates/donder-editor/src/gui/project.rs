@@ -79,18 +79,16 @@ pub(super) fn edit_project(
             let id = CurveId(session.new_id());
             let curve = CurveDefinition {
                 description: None,
-                curve: Curve {
-                    points: vec![
-                        CurvePoint {
-                            position: 0.0,
-                            value: 0.0,
-                        },
-                        CurvePoint {
-                            position: 1.0,
-                            value: 1.0,
-                        },
-                    ],
-                },
+                curve: Curve::linear(vec![
+                    CurvePoint {
+                        position: 0.0,
+                        value: 0.0,
+                    },
+                    CurvePoint {
+                        position: 1.0,
+                        value: 1.0,
+                    },
+                ]),
             };
             add_in_own_file(session, id, curve, &name)
         }
@@ -210,7 +208,7 @@ pub(super) fn project_root(session: &ProjectSession, resolved: &ResolvedGuiObjec
                 .map(|(id, definition)| ProjectCurve {
                     source_ref: object_ref(session, *id),
                     description: definition.description.clone(),
-                    points: super::model::curve_points(&definition.curve),
+                    curve: super::model::curve_dto(&definition.curve),
                 })
                 .collect(),
             gradients: project

@@ -102,6 +102,7 @@ pub(crate) fn map_curves(param: &ParamDecl, value: Value) -> Value {
                         value: min + point.value * (max - min),
                     })
                     .collect(),
+                tensions: curve.tensions.clone(),
             })),
             Value::Array(items) => Value::Array(
                 items

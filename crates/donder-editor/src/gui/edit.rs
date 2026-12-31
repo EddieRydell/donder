@@ -171,18 +171,16 @@ fn new_automation(
         row,
         placement,
         ClipContent::Automation(Automation {
-            curve: donder_model::AutomationCurve::Manual(Curve {
-                points: vec![
-                    CurvePoint {
-                        position: 0.0,
-                        value: 0.0,
-                    },
-                    CurvePoint {
-                        position: 1.0,
-                        value: 1.0,
-                    },
-                ],
-            }),
+            curve: donder_model::AutomationCurve::Manual(Curve::linear(vec![
+                CurvePoint {
+                    position: 0.0,
+                    value: 0.0,
+                },
+                CurvePoint {
+                    position: 1.0,
+                    value: 1.0,
+                },
+            ])),
             bindings: Vec::new(),
         }),
     )

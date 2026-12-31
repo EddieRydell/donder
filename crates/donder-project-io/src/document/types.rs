@@ -768,6 +768,7 @@ model_choice!(PlayedQuantity(donder_language::PlayedSource) {
 pub(crate) struct Curve {
     pub description: Option<String>,
     pub points: Vec<(f32, f32)>,
+    pub tensions: Vec<f32>,
 }
 
 /// A font parameter's font: a font file drawn at a line height in pixels.
@@ -793,6 +794,7 @@ pub(crate) struct ImageValue {
 pub(crate) enum InlineCurve {
     Curve {
         points: Vec<(f32, f32)>,
+        tensions: Vec<f32>,
     },
     AudioCurve {
         low: f32,
@@ -812,6 +814,7 @@ model_choice!(Normalization(donder_model::Normalization){Song,Clip,None});
 #[data(name = "Curve")]
 pub(crate) struct CurveValue {
     pub points: Vec<(f32, f32)>,
+    pub tensions: Vec<f32>,
 }
 
 #[derive(Clone, Debug, PartialEq, Data)]

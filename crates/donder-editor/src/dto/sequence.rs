@@ -17,7 +17,7 @@ pub struct SequenceCurveLibraryItem {
     pub path: String,
     pub object_key: String,
     pub display_name: String,
-    pub points: Vec<SequenceCurvePoint>,
+    pub curve: SequenceCurve,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -141,7 +141,7 @@ pub enum GuiClipContent {
         broken_reason: Option<String>,
     },
     Automation {
-        curve: Vec<SequenceCurvePoint>,
+        curve: SequenceCurve,
         audio: Option<crate::dto::AudioCurveSettings>,
         bindings: Vec<SequenceAutomationBinding>,
     },

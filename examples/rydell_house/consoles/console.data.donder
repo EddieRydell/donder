@@ -24,7 +24,7 @@ Console console {
           center_x: 0.9995,
           center_y: 1.0,
           passes: 1,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
         },
       },
     },

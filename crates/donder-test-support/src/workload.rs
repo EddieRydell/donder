@@ -107,37 +107,33 @@ pub fn chase_pulse_show(count: usize, layers: usize) -> Workload {
     let pulse = crate::playback::definition(source, "Pulse");
     let mut effects = Vec::new();
     let shape: Value = Value::Curve(
-        Curve {
-            points: vec![
-                CurvePoint {
-                    position: 0.0,
-                    value: 0.0,
-                },
-                CurvePoint {
-                    position: 0.25,
-                    value: 1.0,
-                },
-                CurvePoint {
-                    position: 1.0,
-                    value: 0.0,
-                },
-            ],
-        }
+        Curve::linear(vec![
+            CurvePoint {
+                position: 0.0,
+                value: 0.0,
+            },
+            CurvePoint {
+                position: 0.25,
+                value: 1.0,
+            },
+            CurvePoint {
+                position: 1.0,
+                value: 0.0,
+            },
+        ])
         .into(),
     );
     let position: Value = Value::Curve(
-        Curve {
-            points: vec![
-                CurvePoint {
-                    position: 0.0,
-                    value: 0.0,
-                },
-                CurvePoint {
-                    position: 1.0,
-                    value: 1.0,
-                },
-            ],
-        }
+        Curve::linear(vec![
+            CurvePoint {
+                position: 0.0,
+                value: 0.0,
+            },
+            CurvePoint {
+                position: 1.0,
+                value: 1.0,
+            },
+        ])
         .into(),
     );
     for index in 0..layers {

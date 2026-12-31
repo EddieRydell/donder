@@ -13,7 +13,19 @@ type Transfer = {
   complete(reply: CloudReply): void;
   cancel(): void;
 };
-export const useTransfer = create<{ active: Transfer | null }>(() => ({ active: null }));
+type CloudNotice = "open" | "save";
+export const useTransfer = create<{ active: Transfer | null; notice: CloudNotice | null }>(() => ({
+  active: null,
+  notice: null
+}));
+
+export function showCloudComingSoon(notice: CloudNotice) {
+  useTransfer.setState({ notice });
+}
+
+export function closeCloudComingSoon() {
+  useTransfer.setState({ notice: null });
+}
 
 async function transfer(request: CloudTransfer) {
   if (useTransfer.getState().active !== null) throw Error("Finish the current cloud transfer first.");

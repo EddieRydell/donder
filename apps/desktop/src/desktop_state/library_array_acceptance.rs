@@ -115,7 +115,7 @@ fn library_parameter_arrays_preserve_links_when_editing_and_saving() {
         display_name: display_name.into(),
     };
     let curve = SequenceCurveValue {
-        points: curve.points.clone(),
+        curve: curve.curve.clone(),
         link: source(&curve.path, &curve.object_key, &curve.display_name),
     };
     let gradient = SequenceGradientValue {
@@ -161,7 +161,7 @@ fn library_parameter_arrays_preserve_links_when_editing_and_saving() {
         match &mut values[0] {
             SequenceParamValue::Curve { value } => {
                 value.link = SequenceLibraryLink::Inline;
-                value.points[0].value = 0.25;
+                value.curve.points[0].value = 0.25;
             }
             SequenceParamValue::Gradient { value } => {
                 value.link = SequenceLibraryLink::Inline;
@@ -199,7 +199,7 @@ fn library_parameter_arrays_preserve_links_when_editing_and_saving() {
         floor: 0.,
         invert: false,
         offset: -0.02,
-        response: curve.points.clone(),
+        response: curve.curve.clone(),
     };
     let audio = SequenceParamValue::AudioCurve { settings };
     let array = SequenceParamValue::Array {

@@ -19,10 +19,11 @@ import { Button, ContextMenuEntries, type MenuEntry } from "../../kit";
 
 import { useCollapsedGroupPaths, useObjectViewState } from "../../../viewStatePersistence";
 
-import type { AppSettings, SequenceClipArrangement, SequenceClipMatch, SequenceSelection, SequenceClipParamMatch, GuiDocumentRequest, FixtureTarget, PersistedSequenceViewportState, PlaybackRange, SequenceCurvePoint, SequenceFollowMode, SequenceAutomationTarget, SequenceGuiDocument, SequenceClipScope, SequenceEffectDefinition, SequenceGuiEdit } from "../../../types";
+import type { AppSettings, SequenceClipArrangement, SequenceClipMatch, SequenceSelection, SequenceClipParamMatch, GuiDocumentRequest, FixtureTarget, PersistedSequenceViewportState, PlaybackRange, SequenceCurve, SequenceFollowMode, SequenceAutomationTarget, SequenceGuiDocument, SequenceClipScope, SequenceEffectDefinition, SequenceGuiEdit } from "../../../types";
 
 
 import { clamp, automationOf, formatSeconds, roundToNanosecond, type AudioTransportViewSnapshot } from "../shared";
+import { setCurveTension } from "../curveMath";
 
 import { activeMarkCollection, defaultMarkColor, drawSequenceMarks, committedMarkDrafts } from "./marks";
 
@@ -33,6 +34,7 @@ import { drawClipRaster, useSequenceClipRasters } from "./sequenceClipRasters";
 import { sequenceTransportCommands, useSequenceTransport } from "./SequenceTransportControls";
 import {
   automationCurvePointFromCanvas,
+  dragAutomationTensionValue,
   drawAutomation,
   fitCanvasLabel,
   removeAutomationCurvePoint,
@@ -206,8 +208,8 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
   const setGutterResizeHover = (next: boolean) => { setTransient(gutterResizeHoverRef, next); };
   const laneButtons = useRef<HTMLDivElement>(null);
   const [findingLane, setFindingLane] = useState(false);
-  const dragCursorRef = useRef<"grabbing" | null>(null);
-  const setDragCursor = (next: "grabbing" | null) => { setTransient(dragCursorRef, next); };
+  const dragCursorRef = useRef<"grabbing" | "ns-resize" | null>(null);
+  const setDragCursor = (next: "grabbing" | "ns-resize" | null) => { setTransient(dragCursorRef, next); };
   const [overlay] = useState(() => createStore<SequenceOverlayState>(() => ({ seekHover: null, rangeDraft: null })));
   const setSeekHover = (next: SeekHover | null) => {
     const previous = overlay.getState().seekHover;
@@ -321,7 +323,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
       seekHover !== null ? SEEK_HOVER_CURSORS[seekHover.target] :
       stripResizeHoverRef.current !== null || rowResizeHoverRef.current !== null ? "ns-resize" :
       gutterResizeHoverRef.current ? "ew-resize" :
-      (hover === null ? "" : hover.kind === "mark" || bindingChooser !== null ? "pointer" : hover.resize === "none" ? "grab" : "ew-resize"));
+      (hover === null ? "" : hover.kind === "mark" || bindingChooser !== null ? "pointer" : hover.tensionIndex !== undefined ? "ns-resize" : hover.resize === "none" ? "grab" : "ew-resize"));
   };
 
   const updateSequenceSelection = (selection: SequenceSelection | null) => {
@@ -788,6 +790,9 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
       const automation = automationOf(clip.clip);
       if (automation !== null) {
         const activePointIndex = drag.current?.kind === "automationPoint" && drag.current.clipId === clip.clip.id ? drag.current.index : null;
+        const activeTensionIndex = drag.current?.kind === "automationTension" && drag.current.clipId === clip.clip.id ? drag.current.segmentIndex : null;
+        const hoveredPointIndex = hover?.kind === "clip" && hover.clipId === clip.clip.id ? hover.pointIndex ?? null : null;
+        const hoveredTensionIndex = hover?.kind === "clip" && hover.clipId === clip.clip.id ? hover.tensionIndex ?? null : null;
         drawAutomation(ctx, clip, {
           audioPoints: audioEnvelopes.get(clip.clip.id),
           label: automationLabel(document, automation.bindings),
@@ -796,6 +801,9 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
           choosing: bindingChooser !== null,
           resize: bindingChooser === null ? hoverResize ?? "none" : "none",
           activePointIndex,
+          activeTensionIndex,
+          hoveredPointIndex,
+          hoveredTensionIndex,
           guide: automationCurveDraft?.id === clip.clip.id ? automationCurveDraft.guide : null,
           markXs
         });
@@ -1048,9 +1056,9 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
     await applySequenceEdit({ type: "splitClips", ids: clipIds, timeSeconds });
   };
 
-  const commitAutomationCurve = (clipId: number, curve: SequenceCurvePoint[], origin?: GuiDocumentRequest | null) => {
+  const commitAutomationCurve = (clipId: number, curve: SequenceCurve, origin?: GuiDocumentRequest | null) => {
     setAutomationCurveDraft({ id: clipId, curve, guide: { time: null, value: null } });
-    void put(site({ type: "clip", id: clipId }, { type: "points" }), { type: "curve", points: curve }, origin ?? undefined).finally(() => {
+    void put(site({ type: "clip", id: clipId }, { type: "points" }), { type: "curve", curve }, origin ?? undefined).finally(() => {
       setAutomationCurveDraft(null);
     });
   };
@@ -1075,7 +1083,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
   const dragAutomationPoint = (layout: SequenceClipLayout, index: number, x: number, y: number, modifiers: { shiftKey: boolean; altKey: boolean }) => {
     const { clip } = layout;
     const { startSeconds, durationSeconds } = clip.placement;
-    const curve = automationOf(clip)?.curve ?? [];
+    const curve = automationOf(clip)?.curve ?? { points: [], tensions: [] };
     let point = automationCurvePointFromCanvas(layout.curveRect, x, y);
     let guide: AutomationGuide = { time: null, value: null };
     if (snaps(modifiers.altKey)) {
@@ -1317,12 +1325,17 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
           case "curve":
           case "clip":
           case "lane":
-          case "curvePoint": {
-            const laneIndex = target.type === "lane" ? target.laneIndex : target.type === "curvePoint" ? target.layout.laneIndex : target.hit.laneIndex;
+          case "curvePoint":
+          case "curveTension": {
+            const laneIndex = target.type === "lane"
+              ? target.laneIndex
+              : target.type === "curvePoint" || target.type === "curveTension"
+                ? target.layout.laneIndex
+                : target.hit.laneIndex;
             setSelectedLaneIndex(laneIndex);
             setSelectedTimeSeconds(startSeconds);
-            // Right-clicking a curve point erases it (pointer events do that), so no menu opens over it.
-            if (target.type === "curvePoint") break;
+            // Right-clicking a curve point erases it and right-clicking a tension handle resets it (pointer events handle both).
+            if (target.type === "curvePoint" || target.type === "curveTension") break;
             if (target.type === "lane") {
               updateSequenceSelection(null);
               setSequenceContextMenu({ kind: "blank", laneIndex, startSeconds });
@@ -1349,8 +1362,16 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
         const x = event.nativeEvent.offsetX;
         const y = event.nativeEvent.offsetY;
         if (tool === "slice" && y >= top) return;
+        const target = hit(canvasLayout(), { x, y }, { curves: true, automationsOnly: false });
+        if (target.type === "curveTension") {
+          const curve = automationOf(target.layout.clip)?.curve;
+          if (curve !== undefined && (curve.tensions[target.segmentIndex] ?? 0) !== 0) {
+            commitAutomationCurve(target.layout.clip.id, setCurveTension(curve, target.segmentIndex, 0));
+          }
+          return;
+        }
         // Double-clicking empty mark ruler adds a mark to the active collection.
-        if (hit(canvasLayout(), { x, y }, { curves: false, automationsOnly: false }).type === "markRuler") void addMark(null, timeFromCanvasX(x));
+        if (target.type === "markRuler") void addMark(null, timeFromCanvasX(x));
       }}
       onPointerDown={(event) => {
         gestureRequest.current = useAppStore.getState().guiRequest;
@@ -1360,8 +1381,18 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
         const layout = canvasLayout();
         if (isSecondaryClick(event) && bindingChooser === null) {
           const sweep = hit(layout, { x, y }, { curves: true, automationsOnly: false });
-          const sweptCurve = sweep.type === "curvePoint" ? automationOf(sweep.layout.clip)?.curve ?? [] : [];
-          if (sweep.type === "curvePoint" && sweptCurve.length > 1) {
+          if (sweep.type === "curveTension") {
+            const curve = automationOf(sweep.layout.clip)?.curve;
+            if (curve !== undefined) {
+              suppressContextMenu.current = true;
+              if ((curve.tensions[sweep.segmentIndex] ?? 0) !== 0) {
+                commitAutomationCurve(sweep.layout.clip.id, setCurveTension(curve, sweep.segmentIndex, 0), gestureRequest.current);
+              }
+              return;
+            }
+          }
+          const sweptCurve = sweep.type === "curvePoint" ? automationOf(sweep.layout.clip)?.curve : undefined;
+          if (sweep.type === "curvePoint" && sweptCurve !== undefined && sweptCurve.points.length > 1) {
             event.currentTarget.setPointerCapture(event.pointerId);
             drag.current = { kind: "automationErase", clipId: sweep.layout.clip.id, laneIndex: sweep.layout.laneIndex };
             setAutomationCurveDraft({ id: sweep.layout.clip.id, curve: removeAutomationCurvePoint(sweptCurve, sweep.index), guide: { time: null, value: null } });
@@ -1465,6 +1496,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
           case "curve":
           case "clip":
           case "curvePoint":
+          case "curveTension":
           case "lane":
           case "none":
         }
@@ -1475,12 +1507,19 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
           setSlice({ seconds, fromY: y, toY: y });
           return;
         }
+        if (target.type === "curveTension") {
+          updateSequenceSelection({ type: "clips", ids: [target.layout.clip.id] });
+          const startTension = automationOf(target.layout.clip)?.curve.tensions[target.segmentIndex] ?? 0;
+          drag.current = { kind: "automationTension", clipId: target.layout.clip.id, laneIndex: target.layout.laneIndex, segmentIndex: target.segmentIndex, startY: y, startTension, active: false };
+          setDragCursor("ns-resize");
+          return;
+        }
         if (target.type === "curvePoint" || target.type === "curve") {
           const automation = target.type === "curvePoint" ? target.layout : target.hit;
           updateSequenceSelection({ type: "clips", ids: [automation.clip.id] });
           let index = target.type === "curvePoint" ? target.index : 0;
           if (target.type === "curve") {
-            const added = insertAutomationCurvePoint(automationOf(automation.clip)?.curve ?? [], automationCurvePointFromCanvas(automation.curveRect, x, y));
+            const added = insertAutomationCurvePoint(automationOf(automation.clip)?.curve ?? { points: [], tensions: [] }, automationCurvePointFromCanvas(automation.curveRect, x, y));
             setAutomationCurveDraft({ id: automation.clip.id, curve: added.curve, guide: { time: null, value: null } });
             index = added.index;
           }
@@ -1536,10 +1575,11 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
             }
           }
           setHover(
-            target.type === "curvePoint" ? { kind: "clip", clipId: target.layout.clip.id, resize: "none" }
-              : target.type === "clip" || target.type === "curve" ? { kind: "clip", clipId: target.hit.clip.id, resize: target.hit.resize }
-                : target.type === "mark" ? { kind: "mark", collectionId: target.mark.collectionId, index: target.mark.index }
-                  : null
+            target.type === "curvePoint" ? { kind: "clip", clipId: target.layout.clip.id, resize: "none", pointIndex: target.index }
+              : target.type === "curveTension" ? { kind: "clip", clipId: target.layout.clip.id, resize: "none", tensionIndex: target.segmentIndex }
+                : target.type === "clip" || target.type === "curve" ? { kind: "clip", clipId: target.hit.clip.id, resize: target.hit.resize }
+                  : target.type === "mark" ? { kind: "mark", collectionId: target.mark.collectionId, index: target.mark.index }
+                    : null
           );
           return;
         }
@@ -1614,14 +1654,26 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
           case "automationErase": {
             const layout = visibleAutomations.find((candidate) => candidate.clip.id === state.clipId && candidate.laneIndex === state.laneIndex);
             if (layout === undefined) return;
-            const before = automationOf(layout.clip)?.curve ?? [];
+            const before = automationOf(layout.clip)?.curve ?? { points: [], tensions: [] };
             const curve = eraseAutomationCurvePoints(before, layout, x, y);
-            if (curve.length !== before.length) setAutomationCurveDraft({ id: layout.clip.id, curve, guide: { time: null, value: null } });
+            if (curve.points.length !== before.points.length) setAutomationCurveDraft({ id: layout.clip.id, curve, guide: { time: null, value: null } });
             return;
           }
           case "automationPoint": {
             const layout = visibleAutomations.find((candidate) => candidate.clip.id === state.clipId && candidate.laneIndex === state.laneIndex);
             if (layout !== undefined) dragAutomationPoint(layout, state.index, x, y, event);
+            return;
+          }
+          case "automationTension": {
+            const layout = visibleAutomations.find((candidate) => candidate.clip.id === state.clipId && candidate.laneIndex === state.laneIndex);
+            if (layout !== undefined) {
+              const curve = automationOf(layout.clip)?.curve ?? { points: [], tensions: [] };
+              setAutomationCurveDraft({
+                id: layout.clip.id,
+                curve: dragAutomationTensionValue(curve, state.segmentIndex, state.startTension, y - state.startY, event.shiftKey),
+                guide: { time: null, value: null }
+              });
+            }
             return;
           }
           case "sequence": {
@@ -1696,7 +1748,15 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
             if (automationCurveDraft !== null) commitAutomationCurve(automationCurveDraft.id, automationCurveDraft.curve, gestureRequest.current);
             return;
           case "automationPoint":
+            setHover({ kind: "clip", clipId: current.clipId, resize: "none", pointIndex: current.index });
             if (!(current.active || current.inserted) || automationCurveDraft === null) {
+              setAutomationCurveDraft(null);
+              return;
+            }
+            commitAutomationCurve(automationCurveDraft.id, automationCurveDraft.curve, gestureRequest.current);
+            return;
+          case "automationTension":
+            if (!current.active || automationCurveDraft === null) {
               setAutomationCurveDraft(null);
               return;
             }

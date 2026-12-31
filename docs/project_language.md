@@ -229,7 +229,7 @@ import sequences from <sequences/empty.data.donder>, <sequences/layer_test.data.
 import consoles from <consoles/jam.data.donder>;
 
 Project starter {
-  format: 10,
+  format: 11,
   description: none,
   layout: layouts.outputs_layout,
   routes: [
@@ -597,8 +597,8 @@ Sequence layer_test {
   order, `FixedTime { revolution_time_ms: 250.0 }`), mark collections by name, curves and
   gradients by reference or as literals, and arrays as lists. A literal is a
   declaration's fields without its `description` and name, in the same form:
-  `Curve { points: [(position, value), ...] }` (values in 0..1, which the
-  parameter maps onto its declared range) and
+  `Curve { points: [(position, value), ...], tensions: [...] }` (values in 0..1, which the
+  parameter maps onto its declared range; one tension in -1..1 per segment between points) and
   `Gradient { space: LinearRgb, stops: [(position, #color), ...] }`. A marks value may be `none`: no collection, so the
   effect sees no marks. New effects and operators start with `none`, and deleting
   a collection sets the values that named it to `none`. A text is a string of at
@@ -647,7 +647,7 @@ binding, after asking.
 
 A parameter an automation clip can drive may instead follow a curve of its
 own: its value is a curve literal or reference,
-`speed: Curve { points: [(0.0, 0.2), (1.0, 0.8)] }`, in place of one number,
+`speed: Curve { points: [(0.0, 0.2), (1.0, 0.8)], tensions: [0.0] }`, in place of one number,
 bool or option. The curve runs over the clip's own time (an operator node's
 over its sequence or console session) and maps onto the parameter as an
 automation clip's does. A parameter that follows its own curve takes no
@@ -685,8 +685,12 @@ In the editor:
   the left half drive it too, so they continue across the cut. Alt snaps the line to
   marks, and Escape returns to selecting.
 - Automation clip points keep their authored order and edit as in FL Studio's
-  automation clips, minus tension (segments are straight). Clicking anywhere in a clip below
-  its header adds a point there and drags it; the header moves the clip. A point
+  automation clips, with per-segment tension. Clicking anywhere in a clip below
+  its header adds a point there (preserving split tensions on the segment it
+  cuts) and drags it; the header moves the clip. Dragging a segment's midpoint
+  handle bends that segment (Shift snaps to 0.25 detents, including 0 for
+  straight and ±1 for a stair step); double-clicking or
+  right-clicking a midpoint handle resets it to straight. A point
   wins over the clip edge it sits on. Right-clicking a point removes it, and a
   right-drag removes every point it sweeps over (a curve keeps one). A dragged
   point stays between its neighbors, so a step (two points at one time) never reorders. Shift aligns
@@ -859,7 +863,7 @@ AudioCurve {
   floor: 0.0,
   invert: false,
   offset: 0.0,
-  response: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+  response: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
 }
 ```
 
@@ -887,14 +891,20 @@ restores the audio settings. Baking requires a successful analysis.
 
 ### Curves and gradients
 
-A curve's points are positions and values from 0 to 1. A curve parameter
+A curve's points are positions and values from 0 to 1, paired with `tensions`:
+one bend factor in -1 to 1 for each segment between adjacent points
+(`points.len().saturating_sub(1)`). Zero is a straight line, positive bows
+upward toward higher values, negative bows downward, and exact ±1.0 is a true
+stair step (holding one endpoint's value across the segment and jumping
+vertically at the other). A curve parameter
 declares its range (`curve in 0.0..100.0`) and maps a curve's values onto it
 when the curve is bound, so any curve fits any curve parameter.
 
 ```text
 Curve ease_down {
   description: none,
-  points: [(0.0, 1.0), (0.5, 0.2), (1.0, 0.0)],
+  points: [(0.0, 1.0), (1.0, 0.0)],
+  tensions: [-0.275],
 }
 
 Gradient warm_gradient {

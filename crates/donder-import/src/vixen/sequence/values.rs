@@ -209,15 +209,15 @@ impl VixenCurve {
         if points.last().is_none_or(|(x, _)| *x < 100.0) {
             points.push((100.0, self.at(100.0)));
         }
-        Curve {
-            points: points
+        Curve::linear(
+            points
                 .into_iter()
                 .map(|(x, y)| CurvePoint {
                     position: (x / 100.0) as f32,
                     value: (y / 100.0) as f32,
                 })
                 .collect(),
-        }
+        )
     }
 
     /// The curve's values mapped by `map`, sampled at its own points.

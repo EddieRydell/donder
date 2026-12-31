@@ -1,7 +1,7 @@
 import type { PlaybackRange, SequenceGuiDocument, SequenceGuiEdit, SequenceLane, SequenceMarkCollection, SequenceSelection } from "../../../types";
 import { THEME_METRICS } from "../../../theme";
 import { roundToNanosecond } from "../shared";
-import { hitAutomationCurvePoint, hitAutomationPoint } from "./sequenceAutomationLayout";
+import { hitAutomationCurvePoint, hitAutomationPoint, hitAutomationTension, hitAutomationTensionHandle } from "./sequenceAutomationLayout";
 import { laneIndexFromCanvasY, rowFromCanvasY, type SequenceRowKind, type SequenceRowLayout } from "./sequenceRows";
 import { clipSelectionGesture, constrainMarkDelta, hitSequence, hitSequenceMark, type SequenceClipLayout, type SequenceDraft, type SequenceHit, type SequenceMarkHit, type SequenceMarquee, type SequenceViewport } from "./sequenceSelection";
 
@@ -19,6 +19,7 @@ export type GestureState =
   | { kind: "rowResize"; laneIndex: number; rowKind: SequenceRowKind; startY: number; initialHeight: number; active: boolean }
   | { kind: "sequence"; id: number; startX: number; startY: number; active: boolean; originalStartSeconds: number; laneIndex: number; resize: "none" | "left" | "right" }
   | { kind: "automationPoint"; clipId: number; laneIndex: number; index: number; active: boolean; inserted: boolean }
+  | { kind: "automationTension"; clipId: number; laneIndex: number; segmentIndex: number; startY: number; startTension: number; active: boolean }
   | { kind: "automationErase"; clipId: number; laneIndex: number }
   | { kind: "mark"; collectionId: number; index: number; startX: number; startY: number; active: boolean; originalTimeSeconds: number }
   | { kind: "marquee"; state: SequenceMarquee }
@@ -56,6 +57,7 @@ export type CanvasHit =
   | { type: "disclosure"; laneIndex: number }
   | { type: "rowLabel"; laneIndex: number; row: SequenceRowLayout | null }
   | { type: "curvePoint"; layout: SequenceClipLayout; index: number }
+  | { type: "curveTension"; layout: SequenceClipLayout; segmentIndex: number }
   /** An automation's body below its header, where a click adds a point. */
   | { type: "curve"; hit: SequenceHit }
   | { type: "clip"; hit: SequenceHit }
@@ -128,11 +130,15 @@ export function hit(layout: CanvasLayout, point: { x: number; y: number }, mode:
   // A point wins over the automation edge it sits on.
   const curvePoint = mode.curves && !mode.automationsOnly ? hitAutomationPoint(layout.automations, x, y) : null;
   if (curvePoint !== null) return { type: "curvePoint", layout: curvePoint.layout, index: curvePoint.index };
+  const curveTension = mode.curves && !mode.automationsOnly ? hitAutomationTension(layout.automations, x, y) : null;
+  if (curveTension !== null) return { type: "curveTension", layout: curveTension.layout, segmentIndex: curveTension.segmentIndex };
   const clip = hitSequence(mode.automationsOnly ? layout.automations : layout.clips, x, y);
   if (clip !== null) {
     if (mode.curves && clip.clip.content.type === "automation" && !clip.clip.content.audio) {
       const index = hitAutomationCurvePoint(clip, x, y);
       if (index !== null) return { type: "curvePoint", layout: clip, index };
+      const segmentIndex = hitAutomationTensionHandle(clip, x, y);
+      if (segmentIndex !== null) return { type: "curveTension", layout: clip, segmentIndex };
       if (clip.resize === "none" && y > clip.rect.y + Math.min(THEME_METRICS.automationHeaderHeight, clip.rect.height)) return { type: "curve", hit: clip };
     }
     return { type: "clip", hit: clip };
@@ -180,8 +186,9 @@ function passes(state: GestureState, event: GestureEvent): boolean {
     case "timeRange": return Math.abs(event.x - state.startX) >= THRESHOLD;
     case "sequence":
     case "mark": return Math.hypot(event.x - state.startX, event.y - state.startY) >= THRESHOLD;
-    // A curve point moves with the first move.
-    case "automationPoint": return event.type === "move";
+    // A curve point or tension handle moves with the first move.
+    case "automationPoint":
+    case "automationTension": return event.type === "move";
     case "automationErase":
     case "marquee":
     case "playheadScrub":
@@ -226,6 +233,7 @@ export function reduce(state: GestureState, event: GestureEvent, context: Gestur
     case "gutterResize":
     case "rowResize":
     case "automationPoint":
+    case "automationTension":
     case "automationErase":
     case "marquee":
     case "playheadScrub":

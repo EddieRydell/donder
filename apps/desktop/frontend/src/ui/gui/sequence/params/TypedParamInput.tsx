@@ -6,17 +6,32 @@ import { navigateToGuiObject } from "../../../../workspace/navigation";
 import { isSecondaryClick } from "../../../../platform";
 import { matchesCommand } from "../../../../commandRegistry";
 import { normalizeHexColor } from "../../../../color";
-import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { AudioWaveform, ArrowDown, ArrowUp, FlipHorizontal2, FlipVertical2, Image as ImageIcon, Link2, Link2Off, Minus, Plus, Spline, SquareArrowOutUpRight, Trash2, Type, X, type LucideIcon } from "lucide-react";
+import { createContext, Fragment, useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { AudioWaveform, ArrowDown, ArrowUp, FlipHorizontal2, FlipVertical2, Image as ImageIcon, Link2, Link2Off, Minus, Plus, RotateCcw, Spline, SquareArrowOutUpRight, Trash2, Type, X, type LucideIcon } from "lucide-react";
 
 import { THEME_COLORS, THEME_METRICS } from "../../../../theme";
 
-import type { GuiMember, SequenceGradientStop, SequenceCurvePoint, GuiClip, SequenceAutomationTarget, SequenceParamRange, SequenceCurveLibraryItem, SequenceGradientLibraryItem, SequenceClipParam, SequenceParamValue, SequenceMarkCollection, SequenceCurveValue, SequenceGradientValue, SequenceGradientSpace, SequenceLibraryLink } from "../../../../types";
+import type { GuiMember, SequenceGradientStop, SequenceCurve, GuiClip, SequenceAutomationTarget, SequenceParamRange, SequenceCurveLibraryItem, SequenceGradientLibraryItem, SequenceClipParam, SequenceParamValue, SequenceMarkCollection, SequenceCurveValue, SequenceGradientValue, SequenceGradientSpace, SequenceLibraryLink } from "../../../../types";
 
 import { ColorPicker } from "../../../ColorPicker";
 import { AddRow, Button, Field, IconButton, NumberField, Problem, Section, Select, TextField, Toggle } from "../../../kit";
 import { useFieldProblem } from "../../problems";
 import { automationTargetsEqual, clamp } from "../../shared";
+import {
+  flattenCurveForDisplay,
+  flipCurveHorizontal,
+  flipCurveVertical,
+  hasTensionHandle,
+  insertCurvePoint,
+  linearCurve,
+  moveCurvePointOrdered,
+  normalizeCurve,
+  removeCurvePoint,
+  segmentMidpoint,
+  setCurveTension,
+  snapTensionDetent,
+  tensionFromVerticalDrag
+} from "../../curveMath";
 import { setDocumentUi, useDocumentUi } from "../../documentUi";
 import { WindowFields } from "../../WindowFields";
 
@@ -28,6 +43,8 @@ const CUSTOM_SOURCE = "custom";
 const CURVE_EDITOR = {
   width: THEME_METRICS.curveEditorWidth,
   height: THEME_METRICS.curveEditorHeight,
+  padX: THEME_METRICS.curveEditorPadX,
+  padY: THEME_METRICS.curveEditorPadY,
   roundScale: 1000,
   flatRangeEpsilon: 0.0001,
   valueSteps: 20,
@@ -138,9 +155,9 @@ function TypedParamValue({
   if (param.value.type === "audioCurve") {
     return <AudioCurveEditor name={param.name} settings={param.value.settings} range={param.range}
       commit={(settings) => commit({ type: "audioCurve", settings })}
-      bake={(points) => commit({ type: "curve", value: { points, link: { type: "inline" } } })}
+      bake={(curve) => commit({ type: "curve", value: { curve, link: { type: "inline" } } })}
       hold={followable ? (level) => commit(heldValue(param, level)) : null}
-      declarations={curveLibrary} link={(curve) => commit({ type: "curve", value: { points: curve.points, link: { type: "library", path: curve.path, objectKey: curve.objectKey, displayName: curve.displayName } } })}
+      declarations={curveLibrary} link={(item) => commit({ type: "curve", value: { curve: item.curve, link: { type: "library", path: item.path, objectKey: item.objectKey, displayName: item.displayName } } })}
       responseEditor={CurveParam} />;
   }
   // A parameter that follows its own curve edits the curve, and holds one value again from its start.
@@ -149,7 +166,7 @@ function TypedParamValue({
     return (
       <CurveValueEditor followAudio={audio === undefined ? undefined : followAudio} name={param.name} tip={tip} value={curve} declarations={curveLibrary} range={param.range}
         commit={(value) => commit({ type: "curve", value })}
-        actions={<IconButton icon={Minus} label="Hold one value" onClick={() => void commit(heldValue(param, curve.points[0]?.value ?? 0))} />} />
+        actions={<IconButton icon={Minus} label="Hold one value" onClick={() => void commit(heldValue(param, curve.curve.points[0]?.value ?? 0))} />} />
     );
   }
   const follow = followable && !automated
@@ -317,7 +334,7 @@ function followedCurve(param: SequenceClipParam): SequenceParamValue {
     : value.type === "enum" ? (param.options.findIndex((option) => option.name === value.value) + 0.5) / param.options.length
     : 0;
   const held = clamp(level, 0, 1);
-  return { type: "curve", value: { points: [{ time: 0, value: held }, { time: 1, value: held }], link: { type: "inline" } } };
+  return { type: "curve", value: { curve: linearCurve([{ time: 0, value: held }, { time: 1, value: held }]), link: { type: "inline" } } };
 }
 
 /** The value a parameter holds at `level` of its curve, as playback maps it. */
@@ -491,12 +508,13 @@ function ArrayShell<T>({
   );
 }
 
-type CurveEditorProps<T extends { time: number }> = {
-  points: T[];
-  commit: (points: T[]) => Promise<void>;
+type LibraryEditorProps<T> = {
+  value: T;
+  commit: (value: T) => Promise<void>;
   readOnly?: boolean;
   requestInlineEdit?: () => void;
   showName?: boolean;
+  headerActions?: ReactNode;
 };
 
 function CurveValueEditor({ followAudio, name, tip, value, declarations, range, commit, disabled = false, actions = null }: {
@@ -511,17 +529,18 @@ function CurveValueEditor({ followAudio, name, tip, value, declarations, range, 
   actions?: ReactNode;
 }) {
   // Curves are stored normalized; the editor shows them in the param's range.
-  const points = toCurveAxis(normalizeSequenceCurvePoints(value.points), range);
+  const curve = toCurveAxis(normalizeSequenceCurve(value.curve), range);
   return <LibraryValueShell name={name} tip={tip} label="curve" followAudio={followAudio} libraryLink={value.link} declarations={declarations}
-    points={points} commit={(points) => commit({ points: fromCurveAxis(points, range), link: { type: "inline" } })}
-    disabled={disabled} actions={actions}
-    link={(curve) => commit({ points: curve.points, link: { type: "library", path: curve.path, objectKey: curve.objectKey, displayName: curve.displayName } })}
-    unlink={() => commit({ points: fromCurveAxis(points, range), link: { type: "inline" } })}
-    flipVerticalPoints={(current) => {
-      const axis = curveAxis(current, range);
-      return current.map((point) => ({ ...point, value: roundCurveValue(axis.min + axis.max - point.value) }));
+    value={curve} commit={(next) => commit({ curve: fromCurveAxis(next, range), link: { type: "inline" } })}
+    disabled={disabled} actions={actions} dockActions
+    link={(item) => commit({ curve: item.curve, link: { type: "library", path: item.path, objectKey: item.objectKey, displayName: item.displayName } })}
+    unlink={() => commit({ curve: fromCurveAxis(curve, range), link: { type: "inline" } })}
+    flipHorizontal={(current) => flipCurveHorizontal(current, roundCurveValue)}
+    flipVertical={(current) => {
+      const axis = curveAxis(current.points, range);
+      return flipCurveVertical(current, axis.min, axis.max, roundCurveValue);
     }}
-    render={(props) => <CurveParam name={name} range={range} {...props} />} />;
+    render={({ value: edited, ...props }) => <CurveParam name={name} range={range} curve={edited} {...props} />} />;
 }
 
 function GradientValueEditor({ name, tip, value, declarations, commit }: {
@@ -532,12 +551,13 @@ function GradientValueEditor({ name, tip, value, declarations, commit }: {
   commit: (value: SequenceGradientValue) => Promise<void>;
 }) {
   const { space } = value.gradient;
-  const points = normalizeSequenceGradientStops(value.gradient.stops);
+  const stops = normalizeSequenceGradientStops(value.gradient.stops);
   return <LibraryValueShell name={name} tip={tip} label="gradient" libraryLink={value.link} declarations={declarations}
-    points={points} commit={(stops) => commit({ gradient: { space, stops }, link: { type: "inline" } })}
+    value={stops} commit={(next) => commit({ gradient: { space, stops: next }, link: { type: "inline" } })}
     link={(item) => commit({ gradient: item.gradient, link: { type: "library", path: item.path, objectKey: item.objectKey, displayName: item.displayName } })}
-    unlink={() => commit({ gradient: { space, stops: points }, link: { type: "inline" } })}
-    render={(props) => <GradientParam name={name} space={space} commitSpace={(next) => commit({ gradient: { space: next, stops: points }, link: { type: "inline" } })} {...props} />} />;
+    unlink={() => commit({ gradient: { space, stops }, link: { type: "inline" } })}
+    flipHorizontal={(current) => sortCurvePoints(current.map((point) => ({ ...point, time: roundCurveValue(1 - point.time) })))}
+    render={({ value: edited, ...props }) => <GradientParam name={name} space={space} points={edited} commitSpace={(next) => commit({ gradient: { space: next, stops }, link: { type: "inline" } })} {...props} />} />;
 }
 
 type LibraryItem = { path: string; objectKey: string; displayName: string };
@@ -546,20 +566,22 @@ type LibraryItem = { path: string; objectKey: string; displayName: string };
  * A curve or gradient that is either stored in the parameter or linked to a library declaration.
  * A linked value is read-only; editing or flipping it makes it independent, which undo reverts.
  */
-function LibraryValueShell<T extends { time: number }, S extends LibraryItem>({
+function LibraryValueShell<T, S extends LibraryItem>({
   name,
   tip,
   label,
   libraryLink,
   followAudio,
   declarations,
-  points,
+  value,
   commit,
   disabled = false,
   actions = null,
+  dockActions = false,
   link,
   unlink,
-  flipVerticalPoints,
+  flipHorizontal,
+  flipVertical,
   render
 }: {
   name: string;
@@ -568,14 +590,16 @@ function LibraryValueShell<T extends { time: number }, S extends LibraryItem>({
   libraryLink: SequenceLibraryLink;
   followAudio?: (() => void) | undefined;
   declarations: S[];
-  points: T[];
-  commit: (points: T[]) => Promise<void>;
+  value: T;
+  commit: (value: T) => Promise<void>;
   disabled?: boolean;
   actions?: ReactNode;
+  dockActions?: boolean;
   link: (declaration: S) => Promise<void>;
   unlink: () => Promise<void>;
-  flipVerticalPoints?: (points: T[]) => T[];
-  render: (props: CurveEditorProps<T>) => ReactNode;
+  flipHorizontal: (value: T) => T;
+  flipVertical?: (value: T) => T;
+  render: (props: LibraryEditorProps<T>) => ReactNode;
 }) {
 
   const linkedDeclaration = libraryLink.type === "library" ? libraryLink : null;
@@ -588,6 +612,17 @@ function LibraryValueShell<T extends { time: number }, S extends LibraryItem>({
     ...(linkedDeclaration !== null && selectedDeclarationIndex === -1 ? [{ value: "library:-1", label: linkedDeclaration.displayName }] : []),
     ...declarations.map((item, index) => ({ value: `library:${index}`, label: item.displayName }))
   ];
+  const actionControls = (!disabled || actions !== null) ? <>
+    {!disabled && <>
+      <IconButton
+        icon={FlipHorizontal2}
+        label="Flip horizontal"
+        onClick={() => void commit(flipHorizontal(value))}
+      />
+      {flipVertical !== undefined && <IconButton icon={FlipVertical2} label="Flip vertical" onClick={() => void commit(flipVertical(value))} />}
+    </>}
+    {actions}
+  </> : null;
   return (
     <div className={`effect-param-group param-source-shell ${linkedDeclaration !== null ? "linked" : ""}`}>
       <ParamField label={name} tip={tip}>
@@ -596,13 +631,13 @@ function LibraryValueShell<T extends { time: number }, S extends LibraryItem>({
           disabled={disabled}
           value={linkedDeclaration === null ? CUSTOM_SOURCE : `library:${selectedDeclarationIndex}`}
           options={sourceOptions}
-          onChange={(value) => {
-            if (value === "audio") { followAudio?.(); return; }
-            if (value === CUSTOM_SOURCE) {
+          onChange={(nextValue) => {
+            if (nextValue === "audio") { followAudio?.(); return; }
+            if (nextValue === CUSTOM_SOURCE) {
               if (linkedDeclaration !== null) void unlink();
               return;
             }
-            const declaration = declarations[Number(value.replace("library:", ""))];
+            const declaration = declarations[Number(nextValue.replace("library:", ""))];
             if (declaration !== undefined) void link(declaration);
           }}
         />
@@ -621,153 +656,448 @@ function LibraryValueShell<T extends { time: number }, S extends LibraryItem>({
           />
         </>}
       </ParamField>
-      {(!disabled || actions !== null) && (
-        <div className="param-source-actions">
-          {!disabled && <>
-            <IconButton
-              icon={FlipHorizontal2}
-              label="Flip horizontal"
-              onClick={() => void commit(sortCurvePoints(points.map((point) => ({ ...point, time: roundCurveValue(1 - point.time) }))))}
-            />
-            {flipVerticalPoints !== undefined && <IconButton icon={FlipVertical2} label="Flip vertical" onClick={() => void commit(flipVerticalPoints(points))} />}
-          </>}
-          {actions}
-        </div>
+      {!dockActions && actionControls !== null && (
+        <div className="param-source-actions">{actionControls}</div>
       )}
       {render({
-        points,
+        value,
         commit,
         readOnly: disabled || linkedDeclaration !== null,
         ...(disabled ? {} : { requestInlineEdit: () => void unlink() }),
-        showName: false
+        showName: false,
+        ...(dockActions ? { headerActions: actionControls } : {})
       })}
     </div>
   );
 }
 
+type CurveHandleRef =
+  | { kind: "point"; index: number }
+  | { kind: "tension"; segmentIndex: number };
+
+function curveHandlesEqual(left: CurveHandleRef | null, right: CurveHandleRef | null): boolean {
+  if (left === right) return true;
+  if (left === null || right === null || left.kind !== right.kind) return false;
+  return left.kind === "point"
+    ? right.kind === "point" && left.index === right.index
+    : right.kind === "tension" && left.segmentIndex === right.segmentIndex;
+}
+
+type CurveDragState =
+  | { kind: "point"; index: number }
+  | { kind: "tension"; segmentIndex: number; startClientY: number; startTension: number };
+
 export function CurveParam({
   name,
-  points,
+  curve,
   range = null,
   commit,
   readOnly = false,
   requestInlineEdit,
-  showName = true
+  showName = true,
+  headerActions = null
 }: {
   name: string;
-  points: EditedSequenceCurvePoint[];
+  curve: SequenceCurve;
   /** The param's declared value range fixes the axis; without one it fits the points. */
   range?: SequenceParamRange | null;
-  commit: (points: EditedSequenceCurvePoint[]) => Promise<void>;
+  commit: (curve: SequenceCurve) => Promise<void>;
   readOnly?: boolean;
   requestInlineEdit?: () => void;
   showName?: boolean;
+  headerActions?: ReactNode;
 }) {
-  const { drafts, draftsRef, selectedIndex, setSelectedIndex, update, setPoint, deletePoint } = usePointDrafts({
-    points, commit, readOnly, requestInlineEdit, normalize: normalizeCurvePoint, nearest: nearestFloatPointIndex
-  });
+  const {
+    draft,
+    draftRef,
+    update,
+    movePoint,
+    setPointNumeric,
+    insertPoint,
+    deletePoint,
+    setTension
+  } = useCurveDrafts({ curve, commit, readOnly, requestInlineEdit });
+  const gradientId = useId();
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const draggingPoint = useRef<number | null>(null);
-  const valueRange = curveAxis(drafts, range);
-  const path = curveSvgPath(drafts, valueRange);
-  const pointFromPointer = (event: PointerEvent<SVGSVGElement>): EditedSequenceCurvePoint => {
+  const dragging = useRef<CurveDragState | null>(null);
+  const [activeDrag, setActiveDrag] = useState<CurveHandleRef | null>(null);
+  const [hoveredHandle, setHoveredHandle] = useState<CurveHandleRef | null>(null);
+  const [focusedHandle, setFocusedHandle] = useState<CurveHandleRef | null>(null);
+  const [editingRowIndex, setEditingRowIndex] = useState<number | null>(null);
+  const [graphHovered, setGraphHovered] = useState(false);
+
+  const viewWidth = CURVE_EDITOR.width + CURVE_EDITOR.padX * 2;
+  const viewHeight = CURVE_EDITOR.height + CURVE_EDITOR.padY * 2;
+  const valueRange = curveAxis(draft.points, range);
+  const { linePath, areaPath } = curveSvgPaths(draft, valueRange);
+
+  const toSvgX = (time: number) => CURVE_EDITOR.padX + time * CURVE_EDITOR.width;
+  const toSvgY = (value: number) =>
+    CURVE_EDITOR.padY + (1 - (value - valueRange.min) / (valueRange.max - valueRange.min)) * CURVE_EDITOR.height;
+
+  const svgCoordsFromClient = (clientX: number, clientY: number): { x: number; y: number; inside: boolean } | null => {
     const rect = svgRef.current?.getBoundingClientRect();
-    if (rect === undefined) return { time: 0, value: 0 };
-    const x = clamp((event.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
-    const y = clamp((event.clientY - rect.top) / Math.max(1, rect.height), 0, 1);
+    if (rect === undefined) return null;
+    const inside = clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
+    return {
+      x: ((clientX - rect.left) / Math.max(1, rect.width)) * viewWidth,
+      y: ((clientY - rect.top) / Math.max(1, rect.height)) * viewHeight,
+      inside
+    };
+  };
+
+  const pointFromPointer = (event: PointerEvent<SVGSVGElement>): EditedSequenceCurvePoint => {
+    const coords = svgCoordsFromClient(event.clientX, event.clientY);
+    if (coords === null) return { time: 0, value: 0 };
+    const x = clamp((coords.x - CURVE_EDITOR.padX) / CURVE_EDITOR.width, 0, 1);
+    const y = clamp((coords.y - CURVE_EDITOR.padY) / CURVE_EDITOR.height, 0, 1);
     return {
       time: roundCurveValue(x),
       value: roundCurveValue(valueRange.max - y * (valueRange.max - valueRange.min))
     };
   };
+
+  const tensionHandlesFor = (source: SequenceCurve, axis: { min: number; max: number }) =>
+    source.points.slice(0, -1).flatMap((start, segmentIndex) => {
+      const finish = source.points[segmentIndex + 1];
+      if (finish === undefined || !hasTensionHandle(start, finish)) return [];
+      const dxPx = (finish.time - start.time) * CURVE_EDITOR.width;
+      const dyPx = ((finish.value - start.value) / (axis.max - axis.min)) * CURVE_EDITOR.height;
+      if (Math.hypot(dxPx, dyPx) < THEME_METRICS.curveTensionMinSpanPx) return [];
+      const tension = source.tensions[segmentIndex] ?? 0;
+      const mid = segmentMidpoint(start, finish, tension);
+      return [{
+        segmentIndex,
+        x: CURVE_EDITOR.padX + mid.time * CURVE_EDITOR.width,
+        y: CURVE_EDITOR.padY + (1 - (mid.value - axis.min) / (axis.max - axis.min)) * CURVE_EDITOR.height,
+        tension
+      }];
+    });
+
+  const tensionHandles = !readOnly ? tensionHandlesFor(draft, valueRange) : [];
+
+  const hitHandleAt = (clientX: number, clientY: number, source: SequenceCurve = draftRef.current): CurveHandleRef | null => {
+    if (readOnly) return null;
+    const coords = svgCoordsFromClient(clientX, clientY);
+    if (coords === null) return null;
+    const axis = curveAxis(source.points, range);
+    for (let index = source.points.length - 1; index >= 0; index -= 1) {
+      const pt = source.points[index];
+      if (pt === undefined) continue;
+      const px = CURVE_EDITOR.padX + pt.time * CURVE_EDITOR.width;
+      const py = CURVE_EDITOR.padY + (1 - (pt.value - axis.min) / (axis.max - axis.min)) * CURVE_EDITOR.height;
+      if (Math.hypot(px - coords.x, py - coords.y) <= THEME_METRICS.curvePointHitRadius) {
+        return { kind: "point", index };
+      }
+    }
+    const handles = tensionHandlesFor(source, axis);
+    for (let index = handles.length - 1; index >= 0; index -= 1) {
+      const handle = handles[index];
+      if (handle !== undefined && Math.hypot(handle.x - coords.x, handle.y - coords.y) <= THEME_METRICS.curveTensionHitRadius) {
+        return { kind: "tension", segmentIndex: handle.segmentIndex };
+      }
+    }
+    return null;
+  };
+
+  const activeHandle = activeDrag ?? hoveredHandle ?? focusedHandle;
+  const highlightedPointIndex = activeHandle?.kind === "point"
+    ? activeHandle.index
+    : editingRowIndex;
+  const highlightedTensionIndex = activeHandle?.kind === "tension"
+    ? activeHandle.segmentIndex
+    : null;
+  const showNodes = !readOnly && (graphHovered || activeDrag !== null || focusedHandle !== null || editingRowIndex !== null);
+
+  const updateHoveredHandle = (next: CurveHandleRef | null) => {
+    setHoveredHandle((prev) => curveHandlesEqual(prev, next) ? prev : next);
+  };
+
+  const endDrag = (event: PointerEvent<SVGSVGElement>, cancelled: boolean) => {
+    if (dragging.current === null) return;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    dragging.current = null;
+    setActiveDrag(null);
+    update(draftRef.current);
+    if (cancelled) {
+      updateHoveredHandle(null);
+      setGraphHovered(false);
+    } else {
+      const coords = svgCoordsFromClient(event.clientX, event.clientY);
+      const inside = coords?.inside ?? false;
+      setGraphHovered(inside);
+      updateHoveredHandle(inside ? hitHandleAt(event.clientX, event.clientY, draftRef.current) : null);
+    }
+  };
+
+  const graphCursorClass = readOnly
+    ? "readonly"
+    : activeDrag?.kind === "point"
+      ? "cursor-grabbing"
+      : activeDrag?.kind === "tension" || hoveredHandle?.kind === "tension"
+        ? "cursor-ns-resize"
+        : hoveredHandle?.kind === "point"
+          ? "cursor-grab"
+          : "";
+
+  const activePoint = activeHandle?.kind === "point" ? draft.points[activeHandle.index] : undefined;
+  const activeTension = activeHandle?.kind === "tension" ? draft.tensions[activeHandle.segmentIndex] : undefined;
+  const showReadout = activePoint !== undefined || activeTension !== undefined;
+
   return (
     <div className="effect-param-group float-curve-editor">
       {showName && <ParamName name={name} />}
-      <svg
-        ref={svgRef}
-        className="float-curve-graph"
-        viewBox={`0 0 ${CURVE_EDITOR.width} ${CURVE_EDITOR.height}`}
-        role="img"
-        aria-label={`${name} curve`}
-        onPointerDown={(event) => {
-          if (isSecondaryClick(event)) return;
-          if (readOnly) {
-            requestInlineEdit?.();
-            return;
-          }
-          if (event.target instanceof SVGCircleElement) return;
-          const point = pointFromPointer(event);
-          update([...draftsRef.current, point]);
-          setSelectedIndex(nearestFloatPointIndex(draftsRef.current, point));
-        }}
-        onPointerMove={(event) => {
-          const index = draggingPoint.current;
-          if (index === null) return;
-          draggingPoint.current = setPoint(index, pointFromPointer(event), false);
-        }}
-        onPointerUp={(event) => {
-          if (draggingPoint.current === null) return;
-          event.currentTarget.releasePointerCapture(event.pointerId);
-          draggingPoint.current = null;
-          update(draftsRef.current);
-        }}
-        onPointerCancel={(event) => {
-          if (draggingPoint.current === null) return;
-          event.currentTarget.releasePointerCapture(event.pointerId);
-          draggingPoint.current = null;
-          update(draftsRef.current);
-        }}
-      >
-        <rect className="float-curve-graph-bg" x="0" y="0" width={CURVE_EDITOR.width} height={CURVE_EDITOR.height} />
-        <path className="float-curve-grid-line" d={`M0 ${CURVE_EDITOR.height / 2}H${CURVE_EDITOR.width}`} />
-        <path className="float-curve-grid-line" d={`M${CURVE_EDITOR.width / 2} 0V${CURVE_EDITOR.height}`} />
-        <path className="float-curve-line" d={path} />
-        {!readOnly && drafts.map((point, index) => {
-          const x = point.time * CURVE_EDITOR.width;
-          const y = CURVE_EDITOR.height - ((point.value - valueRange.min) / (valueRange.max - valueRange.min)) * CURVE_EDITOR.height;
-          return (
-            <circle
-              key={index}
-              className={`float-curve-point ${index === selectedIndex ? "selected" : ""}`}
-              cx={x}
-              cy={y}
-              r={index === selectedIndex ? THEME_METRICS.curvePointRadiusSelected : THEME_METRICS.curvePointRadius}
-              tabIndex={0}
-              onPointerDown={(event) => {
-                event.stopPropagation();
-                if (isSecondaryClick(event)) return;
-                event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId);
-                draggingPoint.current = index;
-                setSelectedIndex(index);
-              }}
-              onContextMenu={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                deletePoint(index);
-              }}
-              onKeyDown={(event) => { deletePointOnKey(event, () => { deletePoint(index); }); }}
-              onFocus={() => { setSelectedIndex(index); }}
-            />
-          );
-        })}
-      </svg>
-      {!readOnly && (
-        <Section title={`Points · ${drafts.length}`} defaultOpen={false}>
-          <div className="float-curve-point-list">
-            {drafts.map((point, index) => (
-              <div
-                key={index}
-                className={`float-curve-point-row ${index === selectedIndex ? "selected" : ""}`}
-                onPointerDown={() => { setSelectedIndex(index); }}
-              >
-                <NumberField name={`Point ${index + 1} time`} label="t" value={point.time} min={0} max={1} step={0.01}
-                  onCommit={(time) => { setPoint(index, { ...point, time }, true); }} />
-                <NumberField name={`Point ${index + 1} value`} label="v" value={point.value} step={curveValueStep(valueRange)}
-                  {...(range === null ? {} : { min: range.min, max: range.max })}
-                  onCommit={(value) => { setPoint(index, { ...point, value }, true); }} />
-                <IconButton icon={Minus} label="Delete point" disabled={drafts.length <= 1} onClick={() => { deletePoint(index); }} />
+      <div className="float-curve-frame">
+        <div className={`float-curve-header ${showReadout ? "active" : ""}`}>
+          {activePoint !== undefined && activeHandle?.kind === "point" ? (
+            <>
+              <div className="float-curve-readout">
+                <span className="float-curve-readout-tag">P{activeHandle.index + 1}</span>
+                <span className="float-curve-readout-pair">
+                  <span className="float-curve-readout-key">t</span>
+                  <span className="float-curve-readout-val">{formatCurveReadout(activePoint.time)}</span>
+                </span>
+                <span className="float-curve-readout-pair">
+                  <span className="float-curve-readout-key">v</span>
+                  <span className="float-curve-readout-val">{formatCurveReadout(activePoint.value)}</span>
+                </span>
               </div>
-            ))}
+              {!readOnly && draft.points.length > 1 && <span className="float-curve-hint">right-click del</span>}
+            </>
+          ) : activeTension !== undefined ? (
+            <>
+              <div className="float-curve-readout">
+                <span className="float-curve-readout-tag">{Math.abs(activeTension) >= 1 ? "step" : "bend"}</span>
+                <span className="float-curve-readout-val">{formatSignedTension(activeTension)}</span>
+              </div>
+              {!readOnly && <span className="float-curve-hint">{activeDrag !== null ? "Shift detents" : "dbl-click reset"}</span>}
+            </>
+          ) : (
+            <>
+              <div className="float-curve-readout">
+                <span>{formatCurveReadout(valueRange.min)} – {formatCurveReadout(valueRange.max)}</span>
+              </div>
+              {headerActions !== null && <div className="float-curve-header-actions">{headerActions}</div>}
+            </>
+          )}
+        </div>
+        <svg
+          ref={svgRef}
+          className={`float-curve-graph ${graphCursorClass}`}
+          viewBox={`0 0 ${viewWidth} ${viewHeight}`}
+          role="img"
+          aria-label={`${name} curve`}
+          onPointerEnter={(event) => {
+            setGraphHovered(true);
+            if (dragging.current === null) {
+              updateHoveredHandle(hitHandleAt(event.clientX, event.clientY));
+            }
+          }}
+          onPointerLeave={() => {
+            if (dragging.current === null) {
+              setGraphHovered(false);
+              updateHoveredHandle(null);
+            }
+          }}
+          onPointerDown={(event) => {
+            if (isSecondaryClick(event)) return;
+            if (readOnly) {
+              requestInlineEdit?.();
+              return;
+            }
+            const hit = hitHandleAt(event.clientX, event.clientY);
+            event.currentTarget.setPointerCapture(event.pointerId);
+            if (hit?.kind === "point") {
+              dragging.current = hit;
+              setActiveDrag(hit);
+              setHoveredHandle(hit);
+              return;
+            }
+            if (hit?.kind === "tension") {
+              const startTension = draftRef.current.tensions[hit.segmentIndex] ?? 0;
+              dragging.current = {
+                kind: "tension",
+                segmentIndex: hit.segmentIndex,
+                startClientY: event.clientY,
+                startTension
+              };
+              setActiveDrag(hit);
+              setHoveredHandle(hit);
+              return;
+            }
+            const point = pointFromPointer(event);
+            const index = insertPoint(point);
+            const nextDrag: CurveHandleRef = { kind: "point", index };
+            dragging.current = nextDrag;
+            setActiveDrag(nextDrag);
+            setHoveredHandle(nextDrag);
+          }}
+          onPointerMove={(event) => {
+            const current = dragging.current;
+            if (current === null) {
+              setGraphHovered(true);
+              updateHoveredHandle(hitHandleAt(event.clientX, event.clientY));
+              return;
+            }
+            if (current.kind === "point") {
+              movePoint(current.index, pointFromPointer(event), false);
+            } else {
+              let tension = tensionFromVerticalDrag(
+                current.startTension,
+                event.clientY - current.startClientY,
+                THEME_METRICS.curveTensionDragSpanPx
+              );
+              if (event.shiftKey) tension = snapTensionDetent(tension);
+              setTension(current.segmentIndex, tension, false);
+            }
+          }}
+          onPointerUp={(event) => { endDrag(event, false); }}
+          onPointerCancel={(event) => { endDrag(event, true); }}
+          onDoubleClick={(event) => {
+            if (readOnly) return;
+            const hit = hitHandleAt(event.clientX, event.clientY);
+            if (hit?.kind === "tension") {
+              event.stopPropagation();
+              setTension(hit.segmentIndex, 0, true);
+              setHoveredHandle(hitHandleAt(event.clientX, event.clientY, draftRef.current));
+            }
+          }}
+          onContextMenu={(event) => {
+            if (readOnly) return;
+            const hit = hitHandleAt(event.clientX, event.clientY);
+            if (hit === null) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (hit.kind === "tension") {
+              setTension(hit.segmentIndex, 0, true);
+            } else {
+              deletePoint(hit.index);
+            }
+            setHoveredHandle(hitHandleAt(event.clientX, event.clientY, draftRef.current));
+          }}
+        >
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--donder-curve-area-top)" />
+              <stop offset="100%" stopColor="var(--donder-curve-area-bottom)" />
+            </linearGradient>
+          </defs>
+          {[0.25, 0.5, 0.75].map((fraction) => {
+            const y = CURVE_EDITOR.padY + fraction * CURVE_EDITOR.height;
+            const x = CURVE_EDITOR.padX + fraction * CURVE_EDITOR.width;
+            const major = fraction === 0.5;
+            return (
+              <Fragment key={fraction}>
+                <line className={`float-curve-grid-line ${major ? "major" : ""}`} x1="0" y1={y} x2={viewWidth} y2={y} />
+                <line className={`float-curve-grid-line ${major ? "major" : ""}`} x1={x} y1="0" x2={x} y2={viewHeight} />
+              </Fragment>
+            );
+          })}
+          {areaPath !== "" && <path d={areaPath} fill={`url(#${gradientId})`} />}
+          {linePath !== "" && <path className="float-curve-line" d={linePath} />}
+          {tensionHandles.map((handle) => {
+            const active = highlightedTensionIndex === handle.segmentIndex;
+            const isDragging = activeDrag?.kind === "tension" && activeDrag.segmentIndex === handle.segmentIndex;
+            return (
+              <g
+                key={`tension-${handle.segmentIndex}`}
+                className={`float-curve-tension-group ${active ? "active" : ""} ${isDragging ? "dragging" : ""}`}
+                tabIndex={0}
+                aria-label={`Segment ${handle.segmentIndex + 1} bend`}
+                onKeyDown={(event) => {
+                  if (matchesCommand(event.nativeEvent, "edit.delete") || event.key === "0") {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setTension(handle.segmentIndex, 0, true);
+                  }
+                }}
+                onFocus={() => { setFocusedHandle({ kind: "tension", segmentIndex: handle.segmentIndex }); }}
+                onBlur={() => {
+                  setFocusedHandle((prev) =>
+                    prev?.kind === "tension" && prev.segmentIndex === handle.segmentIndex ? null : prev
+                  );
+                }}
+              >
+                {active && (
+                  <circle className="float-curve-tension-outline" cx={handle.x} cy={handle.y} r={THEME_METRICS.curveTensionRadius} />
+                )}
+              </g>
+            );
+          })}
+          {!readOnly && draft.points.map((point, index) => {
+            const x = toSvgX(point.time);
+            const y = toSvgY(point.value);
+            const active = highlightedPointIndex === index;
+            const radius = active ? THEME_METRICS.curvePointRadiusActive : THEME_METRICS.curvePointRadius;
+            return (
+              <g
+                key={index}
+                className={`float-curve-point-group ${active ? "active" : ""}`}
+                tabIndex={0}
+                aria-label={`Point ${index + 1}`}
+                onKeyDown={(event) => { deletePointOnKey(event, () => { deletePoint(index); }); }}
+                onFocus={() => { setFocusedHandle({ kind: "point", index }); }}
+                onBlur={() => {
+                  setFocusedHandle((prev) =>
+                    prev?.kind === "point" && prev.index === index ? null : prev
+                  );
+                }}
+              >
+                {showNodes && (
+                  <circle className="float-curve-point-outline" cx={x} cy={y} r={radius} />
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+      {!readOnly && (
+        <Section title={`Points · ${draft.points.length}`} defaultOpen={false}>
+          <div className="float-curve-point-list">
+            {draft.points.map((point, index) => {
+              const tension = index < draft.points.length - 1 ? draft.tensions[index] ?? 0 : null;
+              return (
+                <Fragment key={index}>
+                  <div
+                    className={`float-curve-point-row ${editingRowIndex === index ? "selected" : ""}`}
+                    onFocus={() => { setEditingRowIndex(index); }}
+                    onBlur={(event) => {
+                      if (!event.currentTarget.contains(event.relatedTarget)) {
+                        setEditingRowIndex((prev) => prev === index ? null : prev);
+                      }
+                    }}
+                  >
+                    <NumberField name={`Point ${index + 1} time`} label="t" value={point.time} min={0} max={1} step={0.01}
+                      onCommit={(time) => { setPointNumeric(index, { ...point, time }); }} />
+                    <NumberField name={`Point ${index + 1} value`} label="v" value={point.value} step={curveValueStep(valueRange)}
+                      {...(range === null ? {} : { min: range.min, max: range.max })}
+                      onCommit={(value) => { setPointNumeric(index, { ...point, value }); }} />
+                    <IconButton icon={Minus} label="Delete point" disabled={draft.points.length <= 1} onClick={() => { deletePoint(index); }} />
+                  </div>
+                  {tension !== null && (
+                    <div className="float-curve-tension-row">
+                      <NumberField
+                        name={`Segment ${index + 1} tension`}
+                        label="bend"
+                        value={tension}
+                        min={-1}
+                        max={1}
+                        step={0.05}
+                        onCommit={(next) => { setTension(index, next, true); }}
+                      />
+                      <IconButton
+                        icon={RotateCcw}
+                        label="Reset segment straight"
+                        disabled={tension === 0}
+                        onClick={() => { setTension(index, 0, true); }}
+                      />
+                    </div>
+                  )}
+                </Fragment>
+              );
+            })}
           </div>
         </Section>
       )}
@@ -941,8 +1271,94 @@ export function GradientParam({
   );
 }
 
+/** The editable copy of a curve (points and segment tensions). */
+function useCurveDrafts({ curve, commit, readOnly, requestInlineEdit }: {
+  curve: SequenceCurve;
+  commit: (curve: SequenceCurve) => Promise<void>;
+  readOnly: boolean;
+  requestInlineEdit: (() => void) | undefined;
+}) {
+  const initial = normalizeCurve(curve);
+  const [draft, setDraft] = useState(initial);
+  const draftRef = useRef(initial);
+  const signature = JSON.stringify(initial);
+  const lastCommittedSignature = useRef(signature);
+  const pendingSignature = useRef<string | null>(null);
+  useEffect(() => {
+    draftRef.current = draft;
+  }, [draft]);
+  useEffect(() => {
+    const draftSignature = JSON.stringify(draftRef.current);
+    if (signature === draftSignature) {
+      pendingSignature.current = null;
+      return;
+    }
+    if (pendingSignature.current === draftSignature) return;
+    const next = normalizeCurve(curve);
+    setDraft(next);
+    draftRef.current = next;
+    lastCommittedSignature.current = signature;
+  }, [curve, signature]);
+  const show = (next: SequenceCurve) => {
+    setDraft(next);
+    draftRef.current = next;
+  };
+  const update = (next: SequenceCurve) => {
+    if (readOnly) {
+      requestInlineEdit?.();
+      return;
+    }
+    const normalized = normalizeCurve(next);
+    if (normalized.points.length === 0 || normalized.points.some((point) => !Number.isFinite(point.time) || !Number.isFinite(point.value))) {
+      return;
+    }
+    const nextSignature = JSON.stringify(normalized);
+    show(normalized);
+    if (nextSignature === lastCommittedSignature.current) return;
+    lastCommittedSignature.current = nextSignature;
+    pendingSignature.current = nextSignature;
+    void commit(normalized).catch(() => {
+      pendingSignature.current = null;
+    });
+  };
+  const movePoint = (index: number, point: EditedSequenceCurvePoint, commitChange: boolean) => {
+    const next = moveCurvePointOrdered(draftRef.current, index, point);
+    show(next);
+    if (commitChange) update(next);
+  };
+  const setPointNumeric = (index: number, point: EditedSequenceCurvePoint) => {
+    const current = draftRef.current;
+    const clampedTime = clamp(point.time, 0, 1);
+    const prevTime = current.points[index - 1]?.time ?? 0;
+    const nextTime = current.points[index + 1]?.time ?? 1;
+    if (clampedTime >= prevTime && clampedTime <= nextTime) {
+      movePoint(index, { time: clampedTime, value: point.value }, true);
+      return;
+    }
+    const without = removeCurvePoint(current, index);
+    const inserted = insertCurvePoint(without, { time: clampedTime, value: point.value });
+    update(inserted.curve);
+  };
+  const insertPoint = (point: EditedSequenceCurvePoint): number => {
+    const added = insertCurvePoint(draftRef.current, point);
+    show(added.curve);
+    return added.index;
+  };
+  const deletePoint = (index: number) => {
+    if (draftRef.current.points.length <= 1) return;
+    const next = removeCurvePoint(draftRef.current, index);
+    update(next);
+  };
+  const setTension = (segmentIndex: number, tension: number, commitChange: boolean) => {
+    const next = setCurveTension(draftRef.current, segmentIndex, tension);
+    show(next);
+    if (commitChange) update(next);
+  };
+  return { draft, draftRef, update, movePoint, setPointNumeric, insertPoint, deletePoint, setTension };
+}
+
 /**
- * The editable copy of a curve's points or a gradient's stops. Edits show at once and commit when
+ * The editable copy of a gradient's stops. Edits show at once and commit when
  * they change the value; a new value from the project replaces the copy unless it is the commit
  * still in flight.
  */
@@ -1023,10 +1439,6 @@ function deletePointOnKey(event: KeyboardEvent, onDelete: () => void) {
   onDelete();
 }
 
-function normalizeCurvePoint(point: EditedSequenceCurvePoint): EditedSequenceCurvePoint | null {
-  return Number.isFinite(point.time) && Number.isFinite(point.value) ? point : null;
-}
-
 function normalizeGradientStop(point: EditedSequenceGradientStop): EditedSequenceGradientStop | null {
   const value = normalizeHexColor(point.value);
   return Number.isFinite(point.time) && value !== null ? { ...point, value } : null;
@@ -1049,15 +1461,21 @@ function sortCurvePoints<T extends { time: number }>(points: T[]) {
   return [...points].sort((left, right) => left.time - right.time);
 }
 
-/** Stored points (values in 0..1) as shown on a param's range, and back. */
-function toCurveAxis<T extends { value: number }>(points: T[], range: SequenceParamRange | null): T[] {
-  if (range === null) return points;
-  return points.map((point) => ({ ...point, value: roundCurveValue(range.min + point.value * (range.max - range.min)) }));
+/** Stored curve (values in 0..1) as shown on a param's range, and back. */
+function toCurveAxis(curve: SequenceCurve, range: SequenceParamRange | null): SequenceCurve {
+  if (range === null) return curve;
+  return {
+    points: curve.points.map((point) => ({ ...point, value: roundCurveValue(range.min + point.value * (range.max - range.min)) })),
+    tensions: curve.tensions
+  };
 }
 
-function fromCurveAxis<T extends { value: number }>(points: T[], range: SequenceParamRange | null): T[] {
-  if (range === null || range.max <= range.min) return points;
-  return points.map((point) => ({ ...point, value: (point.value - range.min) / (range.max - range.min) }));
+function fromCurveAxis(curve: SequenceCurve, range: SequenceParamRange | null): SequenceCurve {
+  if (range === null || range.max <= range.min) return curve;
+  return {
+    points: curve.points.map((point) => ({ ...point, value: (point.value - range.min) / (range.max - range.min) })),
+    tensions: curve.tensions
+  };
 }
 
 function curveAxis(points: EditedSequenceCurvePoint[], range: SequenceParamRange | null) {
@@ -1074,29 +1492,42 @@ function curveValueStep(axis: { min: number; max: number }) {
   return roundCurveValue((axis.max - axis.min) / CURVE_EDITOR.valueSteps);
 }
 
-function curveSvgPath(points: EditedSequenceCurvePoint[], range: { min: number; max: number }) {
-  const sorted = sortCurvePoints(points);
-  if (sorted.length === 0) return "";
-  return sorted
-    .map((point, index) => {
-      const x = point.time * CURVE_EDITOR.width;
-      const y = CURVE_EDITOR.height - ((point.value - range.min) / (range.max - range.min)) * CURVE_EDITOR.height;
-      return `${index === 0 ? "M" : "L"}${x.toFixed(2)} ${y.toFixed(2)}`;
-    })
+function curveSvgPaths(curve: SequenceCurve, range: { min: number; max: number }): { linePath: string; areaPath: string } {
+  const flattened = flattenCurveForDisplay(curve);
+  const first = flattened[0];
+  const last = flattened[flattened.length - 1];
+  if (first === undefined || last === undefined) return { linePath: "", areaPath: "" };
+  const display = [
+    ...(first.time > 0 ? [{ time: 0, value: first.value }] : []),
+    ...flattened,
+    ...(last.time < 1 ? [{ time: 1, value: last.value }] : [])
+  ];
+  const coords = display.map((point) => ({
+    x: CURVE_EDITOR.padX + point.time * CURVE_EDITOR.width,
+    y: CURVE_EDITOR.padY + (1 - (point.value - range.min) / (range.max - range.min)) * CURVE_EDITOR.height
+  }));
+  const linePath = coords
+    .map((point, index) => `${index === 0 ? "M" : "L"}${point.x.toFixed(2)} ${point.y.toFixed(2)}`)
     .join(" ");
+  const baseline = (CURVE_EDITOR.padY + CURVE_EDITOR.height).toFixed(2);
+  const startCoord = coords[0];
+  const endCoord = coords[coords.length - 1];
+  const areaPath = startCoord !== undefined && endCoord !== undefined
+    ? `M${startCoord.x.toFixed(2)} ${baseline} ${coords.map((point) => `L${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(" ")} L${endCoord.x.toFixed(2)} ${baseline} Z`
+    : "";
+  return { linePath, areaPath };
 }
 
-function nearestFloatPointIndex(points: EditedSequenceCurvePoint[], point: EditedSequenceCurvePoint) {
-  let bestIndex = 0;
-  let bestDistance = Infinity;
-  points.forEach((candidate, index) => {
-    const distance = Math.abs(candidate.time - point.time) + Math.abs(candidate.value - point.value);
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      bestIndex = index;
-    }
-  });
-  return bestIndex;
+function formatCurveReadout(value: number): string {
+  const rounded = Math.round(value * 100) / 100;
+  const normalized = Object.is(rounded, -0) ? 0 : rounded;
+  return normalized.toFixed(2);
+}
+
+function formatSignedTension(tension: number): string {
+  const rounded = Math.round(tension * 100) / 100;
+  const normalized = Object.is(rounded, -0) ? 0 : rounded;
+  return normalized > 0 ? `+${normalized.toFixed(2)}` : normalized.toFixed(2);
 }
 
 function nearestColorPointIndex(points: EditedSequenceGradientStop[], point: EditedSequenceGradientStop) {
@@ -1138,11 +1569,12 @@ function curvePointsSignature(points: Array<{ time: number; value: number | stri
   return JSON.stringify(points);
 }
 
-function normalizeSequenceCurvePoints(points: SequenceCurvePoint[]): EditedSequenceCurvePoint[] {
-  const normalized = points
+function normalizeSequenceCurve(curve: SequenceCurve): SequenceCurve {
+  const points = curve.points
     .filter((point) => Number.isFinite(point.time) && Number.isFinite(point.value))
     .map((point) => ({ time: clamp(point.time, 0, 1), value: point.value }));
-  return normalized.length > 0 ? normalized : [{ time: 0, value: 0 }];
+  if (points.length === 0) return { points: [{ time: 0, value: 0 }], tensions: [] };
+  return normalizeCurve({ points, tensions: curve.tensions });
 }
 
 function normalizeSequenceGradientStops(points: SequenceGradientStop[]): EditedSequenceGradientStop[] {

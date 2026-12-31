@@ -37,15 +37,15 @@ enum Movement {
 }
 
 fn curve(points: &[(f64, f64)]) -> Curve {
-    Curve {
-        points: points
+    Curve::linear(
+        points
             .iter()
             .map(|(position, value)| CurvePoint {
                 position: *position as f32,
                 value: *value as f32,
             })
             .collect(),
-    }
+    )
 }
 
 pub(super) fn map(cx: &mut Context<'_>) -> Outcome {

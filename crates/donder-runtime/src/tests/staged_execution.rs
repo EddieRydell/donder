@@ -455,25 +455,24 @@ fn uniform_samples_stay_in_the_query_block_beside_varying_clamps_and_scales() {
                 value: -1.0 + point.value * 3.0,
             })
             .collect(),
+        tensions: curve.tensions.clone(),
     };
     // Stored normalized: -0.5, 0.5 and 2.0 on the declared -1..2 range. A
     // line or two stops would become arithmetic instead of a sample.
-    let curve = Curve {
-        points: vec![
-            CurvePoint {
-                position: 0.0,
-                value: 1.0 / 6.0,
-            },
-            CurvePoint {
-                position: 0.5,
-                value: 0.5,
-            },
-            CurvePoint {
-                position: 1.0,
-                value: 1.0,
-            },
-        ],
-    };
+    let curve = Curve::linear(vec![
+        CurvePoint {
+            position: 0.0,
+            value: 1.0 / 6.0,
+        },
+        CurvePoint {
+            position: 0.5,
+            value: 0.5,
+        },
+        CurvePoint {
+            position: 1.0,
+            value: 1.0,
+        },
+    ]);
     let gradient = Gradient {
         space: donder_language::values::GradientSpace::LinearRgb,
         stops: vec![
@@ -491,7 +490,7 @@ fn uniform_samples_stay_in_the_query_block_beside_varying_clamps_and_scales() {
             },
         ],
     };
-    for shape in [&curve, &Curve { points: vec![] }] {
+    for shape in [&curve, &Curve::linear(vec![])] {
         for colors in [
             &gradient,
             &Gradient {

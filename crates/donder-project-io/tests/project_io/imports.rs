@@ -232,7 +232,7 @@ fn mutual_data_imports_work_in_either_traversal_order() {
             sources.insert(
                 format!("curves/{own}.data.donder").into(),
                 format!(
-                    "import other from <curves/{other}.data.donder>;\n\nCurve {own} {{ description: none, points: [(0.0, 1.0)] }}\n"
+                    "import other from <curves/{other}.data.donder>;\n\nCurve {own} {{ description: none, points: [(0.0, 1.0)], tensions: [] }}\n"
                 ),
             );
         }

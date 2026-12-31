@@ -306,7 +306,7 @@ impl Interner {
             });
         }
         for (curve, _) in self.curves {
-            let tables = donder_language::sampling::CurveTables::new(&curve.points);
+            let tables = donder_language::sampling::CurveTables::new(&curve);
             w.curves.push(format::Curve {
                 points: push(&mut w.curve_points, tables.points),
                 areas: push(&mut w.curve_areas, tables.areas),

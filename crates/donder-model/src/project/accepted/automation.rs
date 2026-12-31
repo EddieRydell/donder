@@ -118,15 +118,11 @@ pub(super) fn admit_targets(
             let automation = composition
                 .merged_automation(target, source)
                 .unwrap_or_else(|| unreachable!("the target came from a binding"));
-            let mut curve = automation.curve;
-            curve
-                .points
-                .sort_by(|left, right| left.position.total_cmp(&right.position));
             Ok(AutomationBinding {
                 source: AutomationSource::Curve {
                     start: crate::clock::sample_time(&automation.start),
                     duration: crate::clock::sample_duration(&automation.duration),
-                    curve: Arc::new(curve),
+                    curve: Arc::new(automation.curve),
                 },
                 mapping,
                 param_index,

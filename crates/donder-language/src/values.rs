@@ -68,6 +68,10 @@ impl Color {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Curve {
     pub points: Vec<CurvePoint>,
+    /// Per-segment exponential tension in `-1.0..=1.0`, one per pair of
+    /// adjacent points (`points.len().saturating_sub(1)`). Zero is straight,
+    /// positive bows upward toward higher values, negative bows downward.
+    pub tensions: Vec<f32>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
@@ -82,16 +86,36 @@ pub enum CurveValidationError {
     NonFinitePoint,
     PositionOutOfRange,
     PositionsNotStrictlyIncreasing,
+    TensionCountMismatch { expected: usize, actual: usize },
+    NonFiniteTension,
+    TensionOutOfRange,
 }
 
 impl Curve {
-    /// Bitwise equality of the points.
+    /// A piecewise-linear curve with zero tension on every segment.
+    pub fn linear(points: Vec<CurvePoint>) -> Self {
+        let tensions = alloc::vec![0.0; points.len().saturating_sub(1)];
+        Self { points, tensions }
+    }
+
+    /// Tension for the segment between `points[segment]` and `points[segment + 1]`.
+    pub fn segment_tension(&self, segment: usize) -> f32 {
+        self.tensions.get(segment).copied().unwrap_or(0.0)
+    }
+
+    /// Bitwise equality of the points and tensions.
     pub fn same(&self, other: &Self) -> bool {
         self.points.len() == other.points.len()
+            && self.tensions.len() == other.tensions.len()
             && self.points.iter().zip(&other.points).all(|(a, b)| {
                 a.position.to_bits() == b.position.to_bits()
                     && a.value.to_bits() == b.value.to_bits()
             })
+            && self
+                .tensions
+                .iter()
+                .zip(&other.tensions)
+                .all(|(a, b)| a.to_bits() == b.to_bits())
     }
 
     /// A hash consistent with [`Self::same`].
@@ -102,30 +126,48 @@ impl Curve {
             point.position.to_bits().hash(state);
             point.value.to_bits().hash(state);
         }
+        self.tensions.len().hash(state);
+        for tension in &self.tensions {
+            tension.to_bits().hash(state);
+        }
     }
 
     pub fn validate(&self) -> Result<(), CurveValidationError> {
-        let Some(first) = self.points.first() else {
-            return Ok(());
-        };
-        if !first.position.is_finite() || !first.value.is_finite() {
-            return Err(CurveValidationError::NonFinitePoint);
-        }
-        if !(0.0..=1.0).contains(&first.position) {
-            return Err(CurveValidationError::PositionOutOfRange);
-        }
-        let mut previous = first.position;
-        for point in self.points.iter().skip(1) {
-            if !point.position.is_finite() || !point.value.is_finite() {
+        let expected_tensions = self.points.len().saturating_sub(1);
+        if let Some(first) = self.points.first() {
+            if !first.position.is_finite() || !first.value.is_finite() {
                 return Err(CurveValidationError::NonFinitePoint);
             }
-            if !(0.0..=1.0).contains(&point.position) {
+            if !(0.0..=1.0).contains(&first.position) {
                 return Err(CurveValidationError::PositionOutOfRange);
             }
-            if point.position < previous {
-                return Err(CurveValidationError::PositionsNotStrictlyIncreasing);
+            let mut previous = first.position;
+            for point in self.points.iter().skip(1) {
+                if !point.position.is_finite() || !point.value.is_finite() {
+                    return Err(CurveValidationError::NonFinitePoint);
+                }
+                if !(0.0..=1.0).contains(&point.position) {
+                    return Err(CurveValidationError::PositionOutOfRange);
+                }
+                if point.position < previous {
+                    return Err(CurveValidationError::PositionsNotStrictlyIncreasing);
+                }
+                previous = point.position;
             }
-            previous = point.position;
+        }
+        if self.tensions.len() != expected_tensions {
+            return Err(CurveValidationError::TensionCountMismatch {
+                expected: expected_tensions,
+                actual: self.tensions.len(),
+            });
+        }
+        for &tension in &self.tensions {
+            if !tension.is_finite() {
+                return Err(CurveValidationError::NonFiniteTension);
+            }
+            if !(-1.0..=1.0).contains(&tension) {
+                return Err(CurveValidationError::TensionOutOfRange);
+            }
         }
         Ok(())
     }

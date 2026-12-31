@@ -13,33 +13,29 @@ pub fn mark_show(count: usize, pulse: bool) -> Workload {
         if pulse { "MarkPulse" } else { "MarkChase" },
     );
     let ramp = Value::Curve(
-        Curve {
-            points: vec![
-                CurvePoint {
-                    position: 0.0,
-                    value: 0.0,
-                },
-                CurvePoint {
-                    position: 1.0,
-                    value: 1.0,
-                },
-            ],
-        }
+        Curve::linear(vec![
+            CurvePoint {
+                position: 0.0,
+                value: 0.0,
+            },
+            CurvePoint {
+                position: 1.0,
+                value: 1.0,
+            },
+        ])
         .into(),
     );
     let pulse_shape = Value::Curve(
-        Curve {
-            points: vec![
-                CurvePoint {
-                    position: 0.0,
-                    value: 1.0,
-                },
-                CurvePoint {
-                    position: 1.0,
-                    value: 0.0,
-                },
-            ],
-        }
+        Curve::linear(vec![
+            CurvePoint {
+                position: 0.0,
+                value: 1.0,
+            },
+            CurvePoint {
+                position: 1.0,
+                value: 0.0,
+            },
+        ])
         .into(),
     );
     let gradient = Value::Gradient(

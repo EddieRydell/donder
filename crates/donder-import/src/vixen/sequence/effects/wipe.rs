@@ -140,18 +140,16 @@ pub(super) fn map(cx: &mut Context<'_>) -> Outcome {
         direction,
         Direction::Burst | Direction::Circle | Direction::Diamond
     );
-    let ramp = Value::Curve(Curve {
-        points: vec![
-            CurvePoint {
-                position: 0.0,
-                value: 0.0,
-            },
-            CurvePoint {
-                position: 1.0,
-                value: 1.0,
-            },
-        ],
-    });
+    let ramp = Value::Curve(Curve::linear(vec![
+        CurvePoint {
+            position: 0.0,
+            value: 0.0,
+        },
+        CurvePoint {
+            position: 1.0,
+            value: 1.0,
+        },
+    ]));
     let mut gradient_mode = "PerPulse";
     let mut mode = "Pass";
     let mut extend_to_end = false;

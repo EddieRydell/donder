@@ -179,12 +179,12 @@ fn whole_sequence_automation(
 }
 
 fn curve(points: &[(f32, f32)]) -> Arc<Curve> {
-    Arc::new(Curve {
-        points: points
+    Arc::new(Curve::linear(
+        points
             .iter()
             .map(|&(position, value)| CurvePoint { position, value })
             .collect(),
-    })
+    ))
 }
 
 const RAMP_SOURCE: &str = "effect Ramp { sample { rgb(pixel.fraction, progress, 0.25) } }";

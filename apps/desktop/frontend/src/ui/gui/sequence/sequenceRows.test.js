@@ -171,7 +171,7 @@ test("find includes hidden occurrences and disambiguates them by parent and name
 test("audio envelopes keep gesture selection without editable handles", async () => {
   const automation = await server.ssrLoadModule("/src/ui/gui/sequence/sequenceAutomationLayout.ts");
   const item = clip(1, 10);
-  item.content.curve = [{ time: 0, value: 0 }, { time: 1, value: 1 }];
+  item.content.curve = { points: [{ time: 0, value: 0 }, { time: 1, value: 1 }], tensions: [0] };
   item.content.audio = { low: 30, high: 120 };
   const rect = { x: 0, y: 0, width: 100, height: 60 };
   const view = { clip: item, rect, curveRect: rect };

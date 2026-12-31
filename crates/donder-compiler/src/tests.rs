@@ -418,14 +418,14 @@ fn flat_tables_observe_missing_positions_only_when_interpolating() {
     .into_definitions()
     .remove(0);
     for n in [1, 2, 3] {
-        let curve = Value::Curve(Shared::new(Curve {
-            points: (0..n)
+        let curve = Value::Curve(Shared::new(Curve::linear(
+            (0..n)
                 .map(|i| CurvePoint {
                     position: i as f32 * 0.5,
                     value: 0.25,
                 })
                 .collect(),
-        }));
+        )));
         let gradient = Value::Gradient(Shared::new(Gradient {
             space: GradientSpace::LinearRgb,
             stops: (0..n)

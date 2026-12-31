@@ -150,7 +150,7 @@ pub enum GuiValue {
         settings: crate::dto::AudioCurveSettings,
     },
     Curve {
-        points: Vec<SequenceCurvePoint>,
+        curve: SequenceCurve,
     },
     Gradient {
         gradient: SequenceGradient,
@@ -238,7 +238,7 @@ pub struct CurveGuiDocument {
     pub(crate) description: Option<String>,
     pub(crate) path: String,
     pub(crate) object_key: String,
-    pub(crate) points: Vec<SequenceCurvePoint>,
+    pub(crate) curve: SequenceCurve,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -292,7 +292,7 @@ pub struct PartialObjectError {
 pub struct ProjectCurve {
     pub source_ref: GuiObjectRef,
     pub description: Option<String>,
-    pub points: Vec<SequenceCurvePoint>,
+    pub curve: SequenceCurve,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]

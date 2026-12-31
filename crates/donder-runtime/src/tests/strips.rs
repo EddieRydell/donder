@@ -245,11 +245,11 @@ fn assert_same(
 fn curve(variant: usize) -> Value {
     let peak = [0.8, 0.6, 0.45][variant % 3];
     Value::Curve(
-        Curve {
-            points: [(0.0, 0.0), (0.35, peak), (0.7, 0.3), (1.0, 1.0)]
+        Curve::linear(
+            [(0.0, 0.0), (0.35, peak), (0.7, 0.3), (1.0, 1.0)]
                 .map(|(position, value)| CurvePoint { position, value })
                 .into(),
-        }
+        )
         .into(),
     )
 }

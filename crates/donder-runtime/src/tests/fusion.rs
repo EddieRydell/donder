@@ -330,18 +330,16 @@ fn fusion_preserves_resource_parameters() {
             (
                 "shape",
                 Value::Curve(
-                    Curve {
-                        points: vec![
-                            CurvePoint {
-                                position: 0.0,
-                                value: 0.1,
-                            },
-                            CurvePoint {
-                                position: 1.0,
-                                value: 0.9,
-                            },
-                        ],
-                    }
+                    Curve::linear(vec![
+                        CurvePoint {
+                            position: 0.0,
+                            value: 0.1,
+                        },
+                        CurvePoint {
+                            position: 1.0,
+                            value: 0.9,
+                        },
+                    ])
                     .into(),
                 ),
             ),
@@ -376,10 +374,7 @@ fn fusion_preserves_resource_parameters() {
         &definitions[1],
         &[
             ("unused", Value::Array(vec![Value::Float(0.4)].into())),
-            (
-                "unused_shape",
-                Value::Curve(Curve { points: vec![] }.into()),
-            ),
+            ("unused_shape", Value::Curve(Curve::linear(vec![]).into())),
             (
                 "unused_colors",
                 Value::Gradient(
@@ -423,18 +418,16 @@ fn automated_sources_and_consumers_fuse_with_their_automation() {
             source: donder_language::AutomationSource::Curve {
                 start: SampleTime::from_ticks(0),
                 duration: SampleDuration::from_ticks(8_000_000),
-                curve: Curve {
-                    points: vec![
-                        CurvePoint {
-                            position: 0.0,
-                            value: 0.0,
-                        },
-                        CurvePoint {
-                            position: 1.0,
-                            value: 1.0,
-                        },
-                    ],
-                }
+                curve: Curve::linear(vec![
+                    CurvePoint {
+                        position: 0.0,
+                        value: 0.0,
+                    },
+                    CurvePoint {
+                        position: 1.0,
+                        value: 1.0,
+                    },
+                ])
                 .into(),
             },
             mapping: AutomationMapping::Float { min: 0.2, max: 0.9 },

@@ -131,7 +131,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 0.333), (1.0, 0.333)] },
+          pulse_shape: Curve { points: [(0.0, 0.333), (1.0, 0.333)], tensions: [0.0] },
         },
       },
     },
@@ -151,6 +151,10 @@ Sequence we_are_charlie_kirk {
               (0.26812, 0.65), (0.29855, 0.21), (0.39058, 0.21), (0.41304, 0.58), (0.52174, 0.58),
               (0.55072, 0.3), (0.57971, 0.23), (0.62681, 0.65), (0.67029, 0.65), (0.68333, 0.47),
               (0.79348, 0.47), (0.81522, 0.34), (0.87681, 0.34), (0.9058, 0.57), (1.0, 0.57),
+            ],
+            tensions: [
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+              0.0, 0.0,
             ],
           },
           ink: #ffad21,
@@ -323,7 +327,10 @@ Sequence we_are_charlie_kirk {
         layer: story,
         scope: WholeTarget,
         effect: song.Vigil,
-        params: { level: Curve { points: [(0.0, 0.0), (0.06, 0.72), (0.7, 0.8), (1.0, 0.0)] } },
+        params: { level: Curve {
+          points: [(0.0, 0.0), (0.06, 0.72), (0.7, 0.8), (1.0, 0.0)],
+          tensions: [0.0, 0.0, 0.0],
+        } },
       },
     },
     Clip {
@@ -385,7 +392,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ffcf8a,
-          level: Curve { points: [(0.0, 0.0), (0.02, 0.8), (0.6, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.02, 0.8), (0.6, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.1,
           rate: 1.5,
         },
@@ -572,7 +582,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Rays,
         params: {
           ink: #ffe7a8,
-          level: Curve { points: [(0.0, 0.0), (0.6, 0.45), (1.0, 0.3)] },
+          level: Curve { points: [(0.0, 0.0), (0.6, 0.45), (1.0, 0.3)], tensions: [0.0, 0.0] },
           beams: 7.0,
           turn: 0.04,
           sharpness: 4.0,
@@ -679,7 +689,10 @@ Sequence we_are_charlie_kirk {
           high: 200.0,
           gain: 1.1,
           meter: false,
-          level: Curve { points: [(0.0, 0.0), (0.3, 0.6), (0.95, 0.6), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.3, 0.6), (0.95, 0.6), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -714,7 +727,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ff7a10,
-          level: Curve { points: [(0.0, 0.5), (0.4, 0.5), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 0.5), (0.4, 0.5), (1.0, 0.0)], tensions: [0.0, 0.0] },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -791,7 +804,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #5f9dff,
-          level: Curve { points: [(0.0, 0.0), (0.2, 0.3), (0.7, 0.3), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.2, 0.3), (0.7, 0.3), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.6,
           rate: 2.5,
         },
@@ -813,7 +829,7 @@ Sequence we_are_charlie_kirk {
           high: 3500.0,
           gain: 1.5,
           meter: false,
-          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -5644,7 +5660,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ff7a10,
-          level: Curve { points: [(0.0, 0.0), (0.1, 0.35), (0.7, 0.35), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.1, 0.35), (0.7, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.3,
           rate: 0.6,
         },
@@ -5814,7 +5833,7 @@ Sequence we_are_charlie_kirk {
         params: {
           ink: #ff3c6e,
           bpm: 66.7,
-          level: Curve { points: [(0.0, 0.3), (0.6, 1.0), (1.0, 0.2)] },
+          level: Curve { points: [(0.0, 0.3), (0.6, 1.0), (1.0, 0.2)], tensions: [0.0, 0.0] },
           rest: 0.05,
         },
       },
@@ -5831,7 +5850,7 @@ Sequence we_are_charlie_kirk {
         params: {
           ink: #ff3c6e,
           bpm: 66.7,
-          level: Curve { points: [(0.0, 0.3), (0.6, 1.0), (1.0, 0.2)] },
+          level: Curve { points: [(0.0, 0.3), (0.6, 1.0), (1.0, 0.2)], tensions: [0.0, 0.0] },
           rest: 0.05,
         },
       },
@@ -5845,7 +5864,10 @@ Sequence we_are_charlie_kirk {
         layer: story,
         scope: WholeTarget,
         effect: song.PulseHeart,
-        params: { level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.74, 0.95), (1.0, 0.0)] } },
+        params: { level: Curve {
+          points: [(0.0, 0.0), (0.06, 1.0), (0.74, 0.95), (1.0, 0.0)],
+          tensions: [0.0, 0.0, 0.0],
+        } },
       },
     },
     Clip {
@@ -5871,8 +5893,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffaa10), (1.0, #ffaa10)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.6,
           center_y: 0.5,
           acceleration: StrongOut,
@@ -5895,7 +5917,7 @@ Sequence we_are_charlie_kirk {
           high: 3500.0,
           gain: 1.6,
           meter: false,
-          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -5915,7 +5937,7 @@ Sequence we_are_charlie_kirk {
           high: 3500.0,
           gain: 1.4,
           meter: false,
-          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -5998,7 +6020,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #b00010,
-          level: Curve { points: [(0.0, 0.6), (0.5, 0.6), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 0.6), (0.5, 0.6), (1.0, 0.0)], tensions: [0.0, 0.0] },
           shimmer: 0.4,
           rate: 1.5,
         },
@@ -6039,7 +6061,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Rays,
         params: {
           ink: #ffe7a8,
-          level: Curve { points: [(0.0, 0.0), (0.35, 0.7), (0.7, 0.7), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.35, 0.7), (0.7, 0.7), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           beams: 9.0,
           turn: 0.04,
           sharpness: 4.0,
@@ -6082,7 +6107,10 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffaa10), (1.0, #ffaa10)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.2, 1.0), (0.6, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.2, 1.0), (0.6, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6109,7 +6137,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ffaa10,
-          level: Curve { points: [(0.0, 0.0), (0.3, 0.85), (0.55, 0.85), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.3, 0.85), (0.55, 0.85), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -6126,7 +6157,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ffcf8a,
-          level: Curve { points: [(0.0, 0.0), (0.05, 1.0), (0.6, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.05, 1.0), (0.6, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.3,
           rate: 3.0,
         },
@@ -6204,7 +6238,10 @@ Sequence we_are_charlie_kirk {
         params: {
           ink: #ffc65a,
           core: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.12, 1.0), (0.7, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 1.0), (0.7, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           width: 0.16,
           glow: 0.1,
         },
@@ -6222,7 +6259,10 @@ Sequence we_are_charlie_kirk {
         params: {
           ink: #ffc65a,
           core: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.18, 1.0), (0.7, 0.9), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.18, 1.0), (0.7, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           width: 0.14,
           glow: 0.07,
         },
@@ -6239,7 +6279,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #fff1d0,
-          level: Curve { points: [(0.0, 0.5), (0.15, 0.5), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 0.5), (0.15, 0.5), (1.0, 0.0)], tensions: [0.0, 0.0] },
           shimmer: 0.05,
           rate: 1.5,
         },
@@ -6329,7 +6369,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -6412,7 +6452,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -6427,7 +6467,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #0a28ff,
-          level: Curve { points: [(0.0, 0.6), (1.0, 0.6)] },
+          level: Curve { points: [(0.0, 0.6), (1.0, 0.6)], tensions: [0.0] },
           shimmer: 0.4,
           rate: 0.5,
         },
@@ -6464,7 +6504,7 @@ Sequence we_are_charlie_kirk {
         layer: story,
         scope: WholeTarget,
         effect: song.Flag,
-        params: { level: Curve { points: [(0.0, 1.0), (1.0, 1.0)] }, wave: 0.6, speed: 0.8 },
+        params: { level: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] }, wave: 0.6, speed: 0.8 },
       },
     },
     Clip {
@@ -6476,7 +6516,7 @@ Sequence we_are_charlie_kirk {
         layer: story,
         scope: WholeTarget,
         effect: song.Flag,
-        params: { level: Curve { points: [(0.0, 1.0), (1.0, 1.0)] }, wave: 0.6, speed: 1.0 },
+        params: { level: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] }, wave: 0.6, speed: 1.0 },
       },
     },
     Clip {
@@ -6570,8 +6610,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.1,
           acceleration: StrongOut,
@@ -6589,7 +6629,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -6744,7 +6784,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -6813,7 +6853,10 @@ Sequence we_are_charlie_kirk {
         scope: WholeTarget,
         effect: song.Vigil,
         params: {
-          level: Curve { points: [(0.0, 0.0), (0.2, 0.6), (0.6, 1.0), (0.91, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.2, 0.6), (0.6, 1.0), (0.91, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6920,7 +6963,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -7039,7 +7082,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -7146,8 +7189,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.1,
           acceleration: StrongOut,
@@ -7165,7 +7208,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -7272,7 +7315,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -7387,7 +7430,10 @@ Sequence we_are_charlie_kirk {
         layer: atmosphere,
         scope: WholeTarget,
         effect: song.Glow,
-        params: { ink: #72dfff, level: Curve { points: [(0.0, 0.8), (0.68, 0.58), (1.0, 0.0)] } },
+        params: { ink: #72dfff, level: Curve {
+          points: [(0.0, 0.8), (0.68, 0.58), (1.0, 0.0)],
+          tensions: [0.0, 0.0],
+        } },
       },
     },
     Clip {
@@ -7399,7 +7445,10 @@ Sequence we_are_charlie_kirk {
         layer: atmosphere,
         scope: WholeTarget,
         effect: song.Glow,
-        params: { ink: #ffffff, level: Curve { points: [(0.0, 0.9), (0.68, 0.78), (1.0, 0.0)] } },
+        params: { ink: #ffffff, level: Curve {
+          points: [(0.0, 0.9), (0.68, 0.78), (1.0, 0.0)],
+          tensions: [0.0, 0.0],
+        } },
       },
     },
     Clip {
@@ -7493,7 +7542,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -7660,7 +7709,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -7712,7 +7761,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ffaa10,
-          level: Curve { points: [(0.0, 0.0), (0.1, 1.0), (0.7, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.1, 1.0), (0.7, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -7731,9 +7783,9 @@ Sequence we_are_charlie_kirk {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffaa10), (1.0, #ffffff)] },
           gradient_mode: AcrossItems,
           pulse_overlap: 3.0,
-          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           reverse: false,
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.2, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (0.2, 1.0), (1.0, 0.0)], tensions: [0.0, 0.0] },
         },
       },
     },
@@ -7852,8 +7904,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.1,
           acceleration: StrongOut,
@@ -7871,7 +7923,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -7911,7 +7963,10 @@ Sequence we_are_charlie_kirk {
         params: {
           ink: #ffaa10,
           core: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.15, 1.0), (0.85, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.15, 1.0), (0.85, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           width: 0.16,
           glow: 0.1,
         },
@@ -7996,7 +8051,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -8103,7 +8158,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -8210,7 +8265,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -8349,8 +8404,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.1,
           acceleration: StrongOut,
@@ -8368,7 +8423,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -8383,7 +8438,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #fff1d0,
-          level: Curve { points: [(0.0, 1.0), (0.2, 1.0), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 1.0), (0.2, 1.0), (1.0, 0.0)], tensions: [0.0, 0.0] },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -8492,7 +8547,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -8651,7 +8706,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -8665,7 +8720,7 @@ Sequence we_are_charlie_kirk {
         scope: WholeTarget,
         effect: song.Flag,
         params: {
-          level: Curve { points: [(0.0, 0.0), (0.1, 1.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.1, 1.0), (1.0, 1.0)], tensions: [0.0, 0.0] },
           wave: 0.6,
           speed: 1.2,
         },
@@ -8774,7 +8829,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -8881,8 +8936,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.1,
           acceleration: StrongOut,
@@ -8900,7 +8955,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -9007,7 +9062,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -9179,7 +9234,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -9366,7 +9421,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -9473,8 +9528,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.1,
           acceleration: StrongOut,
@@ -9492,7 +9547,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -9611,7 +9666,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -9626,7 +9681,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ffaa10,
-          level: Curve { points: [(0.0, 0.0), (0.2, 0.8), (0.9, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.2, 0.8), (0.9, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -9796,7 +9854,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -9927,7 +9985,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -10058,8 +10116,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.1,
           acceleration: StrongOut,
@@ -10077,7 +10135,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -10208,7 +10266,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -10367,7 +10425,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -10474,7 +10532,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -10501,7 +10559,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Rays,
         params: {
           ink: #ffe7a8,
-          level: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           beams: 9.0,
           turn: 0.04,
           sharpness: 4.0,
@@ -10519,7 +10577,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #fff1d0,
-          level: Curve { points: [(0.0, 1.0), (0.1, 1.0), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 1.0), (0.1, 1.0), (1.0, 0.0)], tensions: [0.0, 0.0] },
           shimmer: 0.3,
           rate: 4.0,
         },
@@ -10536,7 +10594,10 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.2, 1.0), (0.6, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.2, 1.0), (0.6, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -10580,7 +10641,10 @@ Sequence we_are_charlie_kirk {
           high: 220.0,
           gain: 1.2,
           meter: false,
-          level: Curve { points: [(0.0, 0.0), (0.1, 0.8), (0.9, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.1, 0.8), (0.9, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -10600,6 +10664,9 @@ Sequence we_are_charlie_kirk {
               (0.22649, 0.18), (0.28448, 0.18), (0.30016, 0.49), (0.52978, 0.49), (0.54937, 0.55),
               (0.57837, 0.55), (0.58856, 0.88), (0.75549, 0.88), (0.76724, 0.79), (0.78135, 0.68),
               (0.80329, 0.44), (1.0, 0.24),
+            ],
+            tensions: [
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
             ],
           },
           ink: #ffad21,
@@ -10624,6 +10691,9 @@ Sequence we_are_charlie_kirk {
               (0.57837, 0.55), (0.58856, 0.88), (0.75549, 0.88), (0.76724, 0.79), (0.78135, 0.68),
               (0.80329, 0.44), (1.0, 0.24),
             ],
+            tensions: [
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+            ],
           },
           ink: #72dfff,
           power: 0.72,
@@ -10647,6 +10717,9 @@ Sequence we_are_charlie_kirk {
               (0.57837, 0.55), (0.58856, 0.88), (0.75549, 0.88), (0.76724, 0.79), (0.78135, 0.68),
               (0.80329, 0.44), (1.0, 0.24),
             ],
+            tensions: [
+              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+            ],
           },
           ink: #ffad21,
           power: 0.83,
@@ -10664,7 +10737,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ffaa10,
-          level: Curve { points: [(0.0, 0.0), (0.15, 0.5), (0.8, 0.5), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.15, 0.5), (0.8, 0.5), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.5,
           rate: 0.6,
         },
@@ -10746,9 +10822,13 @@ Sequence we_are_charlie_kirk {
               (0.0, 0.0), (0.25, 1.0), (0.25, 0.0), (0.5, 1.0), (0.5, 0.0), (0.75, 1.0),
               (0.75, 0.0), (1.0, 1.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           reverse: false,
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.15, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.15, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -10845,7 +10925,10 @@ Sequence we_are_charlie_kirk {
         layer: atmosphere,
         scope: WholeTarget,
         effect: song.Glow,
-        params: { ink: #fff3d0, level: Curve { points: [(0.0, 1.0), (0.82, 0.88), (1.0, 0.0)] } },
+        params: { ink: #fff3d0, level: Curve {
+          points: [(0.0, 1.0), (0.82, 0.88), (1.0, 0.0)],
+          tensions: [0.0, 0.0],
+        } },
       },
     },
     Clip {
@@ -10955,7 +11038,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ff3c6e,
-          level: Curve { points: [(0.0, 0.0), (0.03, 0.8), (0.9, 0.6), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.03, 0.8), (0.9, 0.6), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.3,
           rate: 0.5,
         },
@@ -10971,7 +11057,10 @@ Sequence we_are_charlie_kirk {
         scope: WholeTarget,
         effect: song.PulseHeart,
         params: {
-          level: Curve { points: [(0.0, 0.0), (0.08, 0.6), (0.26, 1.0), (0.72, 0.61), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.08, 0.6), (0.26, 1.0), (0.72, 0.61), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -10986,7 +11075,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ff8a4a,
-          level: Curve { points: [(0.0, 0.0), (0.03, 0.8), (0.9, 0.6), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.03, 0.8), (0.9, 0.6), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.3,
           rate: 0.5,
         },
@@ -11087,7 +11179,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ffb050,
-          level: Curve { points: [(0.0, 0.0), (0.05, 1.0), (0.7, 0.9), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.05, 1.0), (0.7, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.15,
           rate: 0.7,
         },
@@ -11103,7 +11198,10 @@ Sequence we_are_charlie_kirk {
         scope: WholeTarget,
         effect: song.Vigil,
         params: {
-          level: Curve { points: [(0.0, 0.0), (0.28, 0.9), (0.79, 0.77), (0.93, 0.2), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.28, 0.9), (0.79, 0.77), (0.93, 0.2), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -11130,7 +11228,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ffb050,
-          level: Curve { points: [(0.0, 0.0), (0.05, 1.0), (0.7, 0.9), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.05, 1.0), (0.7, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.15,
           rate: 0.7,
         },
@@ -11171,7 +11272,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ffb050,
-          level: Curve { points: [(0.0, 0.0), (0.05, 1.0), (0.7, 0.9), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.05, 1.0), (0.7, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.15,
           rate: 0.7,
         },
@@ -11188,7 +11292,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ffcc66,
-          level: Curve { points: [(0.0, 0.0), (0.1, 1.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.1, 1.0), (1.0, 1.0)], tensions: [0.0, 0.0] },
           shimmer: 0.3,
           rate: 1.5,
         },
@@ -11217,7 +11321,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ffb050,
-          level: Curve { points: [(0.0, 0.0), (0.05, 1.0), (0.7, 0.9), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.05, 1.0), (0.7, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.15,
           rate: 0.7,
         },
@@ -11234,7 +11341,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ffb050,
-          level: Curve { points: [(0.0, 0.0), (0.05, 1.0), (0.7, 0.9), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.05, 1.0), (0.7, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.15,
           rate: 0.7,
         },
@@ -11251,7 +11361,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #30ff60,
-          level: Curve { points: [(0.0, 0.0), (0.2, 0.7), (1.0, 0.7)] },
+          level: Curve { points: [(0.0, 0.0), (0.2, 0.7), (1.0, 0.7)], tensions: [0.0, 0.0] },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -11280,7 +11390,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ffb050,
-          level: Curve { points: [(0.0, 0.0), (0.05, 1.0), (0.7, 0.9), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.05, 1.0), (0.7, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.15,
           rate: 0.7,
         },
@@ -11309,7 +11422,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ffb050,
-          level: Curve { points: [(0.0, 0.0), (0.05, 1.0), (0.7, 0.9), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.05, 1.0), (0.7, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.15,
           rate: 0.7,
         },
@@ -11550,7 +11666,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ff7a10,
-          level: Curve { points: [(0.0, 0.85), (0.7, 0.85), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 0.85), (0.7, 0.85), (1.0, 0.0)], tensions: [0.0, 0.0] },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -11740,7 +11856,10 @@ Sequence we_are_charlie_kirk {
           high: 200.0,
           gain: 1.1,
           meter: false,
-          level: Curve { points: [(0.0, 0.0), (0.2, 0.6), (0.95, 0.6), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.2, 0.6), (0.95, 0.6), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -11760,7 +11879,7 @@ Sequence we_are_charlie_kirk {
           high: 3500.0,
           gain: 1.7,
           meter: false,
-          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -11780,7 +11899,7 @@ Sequence we_are_charlie_kirk {
           high: 3500.0,
           gain: 1.4,
           meter: false,
-          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -11793,7 +11912,10 @@ Sequence we_are_charlie_kirk {
         layer: story,
         scope: WholeTarget,
         effect: song.Vigil,
-        params: { level: Curve { points: [(0.0, 0.0), (0.09, 0.94), (0.73, 0.76), (1.0, 0.0)] } },
+        params: { level: Curve {
+          points: [(0.0, 0.0), (0.09, 0.94), (0.73, 0.76), (1.0, 0.0)],
+          tensions: [0.0, 0.0, 0.0],
+        } },
       },
     },
     Clip {
@@ -11827,8 +11949,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffaa10), (1.0, #ffaa10)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.12), (1.0, 0.048)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.12), (1.0, 0.048)], tensions: [0.0] },
           center_x: 0.5,
           center_y: 0.35,
           acceleration: GentleOut,
@@ -11846,8 +11968,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.12), (1.0, 0.048)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.12), (1.0, 0.048)], tensions: [0.0] },
           center_x: 0.5,
           center_y: 0.35,
           acceleration: GentleOut,
@@ -11865,8 +11987,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffaa10), (1.0, #ffaa10)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.12), (1.0, 0.048)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.12), (1.0, 0.048)], tensions: [0.0] },
           center_x: 0.5,
           center_y: 0.35,
           acceleration: GentleOut,
@@ -11885,7 +12007,10 @@ Sequence we_are_charlie_kirk {
         params: {
           ink: #ffc65a,
           core: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.12, 1.0), (0.85, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 1.0), (0.85, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           width: 0.16,
           glow: 0.1,
         },
@@ -11903,7 +12028,10 @@ Sequence we_are_charlie_kirk {
         params: {
           ink: #ffc65a,
           core: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.18, 1.0), (0.85, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.18, 1.0), (0.85, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           width: 0.14,
           glow: 0.07,
         },
@@ -11920,7 +12048,10 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffaa10), (1.0, #ffaa10)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.2, 1.0), (0.6, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.2, 1.0), (0.6, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -11935,8 +12066,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.12), (1.0, 0.048)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.12), (1.0, 0.048)], tensions: [0.0] },
           center_x: 0.5,
           center_y: 0.35,
           acceleration: GentleOut,
@@ -11954,7 +12085,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Rays,
         params: {
           ink: #ffe7a8,
-          level: Curve { points: [(0.0, 0.0), (0.3, 0.8), (0.8, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.3, 0.8), (0.8, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           beams: 9.0,
           turn: 0.04,
           sharpness: 4.0,
@@ -12105,7 +12239,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -12188,7 +12322,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -12203,7 +12337,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #0a28ff,
-          level: Curve { points: [(0.0, 0.6), (1.0, 0.6)] },
+          level: Curve { points: [(0.0, 0.6), (1.0, 0.6)], tensions: [0.0] },
           shimmer: 0.4,
           rate: 0.5,
         },
@@ -12240,7 +12374,7 @@ Sequence we_are_charlie_kirk {
         layer: story,
         scope: WholeTarget,
         effect: song.Flag,
-        params: { level: Curve { points: [(0.0, 1.0), (1.0, 1.0)] }, wave: 0.6, speed: 1.0 },
+        params: { level: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] }, wave: 0.6, speed: 1.0 },
       },
     },
     Clip {
@@ -12252,7 +12386,7 @@ Sequence we_are_charlie_kirk {
         layer: story,
         scope: WholeTarget,
         effect: song.Flag,
-        params: { level: Curve { points: [(0.0, 1.0), (1.0, 1.0)] }, wave: 0.6, speed: 0.8 },
+        params: { level: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] }, wave: 0.6, speed: 0.8 },
       },
     },
     Clip {
@@ -12394,8 +12528,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.1,
           acceleration: StrongOut,
@@ -12413,8 +12547,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.3,
           acceleration: StrongOut,
@@ -12432,7 +12566,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -12563,7 +12697,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -12649,7 +12783,10 @@ Sequence we_are_charlie_kirk {
         scope: WholeTarget,
         effect: song.Vigil,
         params: {
-          level: Curve { points: [(0.0, 0.0), (0.2, 0.6), (0.6, 1.0), (0.91, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.2, 0.6), (0.6, 1.0), (0.91, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -12768,7 +12905,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -12899,7 +13036,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -13018,8 +13155,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.1,
           acceleration: StrongOut,
@@ -13037,8 +13174,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.3,
           acceleration: StrongOut,
@@ -13056,7 +13193,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -13175,7 +13312,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -13290,7 +13427,10 @@ Sequence we_are_charlie_kirk {
         layer: atmosphere,
         scope: WholeTarget,
         effect: song.Glow,
-        params: { ink: #72dfff, level: Curve { points: [(0.0, 0.8), (0.68, 0.58), (1.0, 0.0)] } },
+        params: { ink: #72dfff, level: Curve {
+          points: [(0.0, 0.8), (0.68, 0.58), (1.0, 0.0)],
+          tensions: [0.0, 0.0],
+        } },
       },
     },
     Clip {
@@ -13302,7 +13442,10 @@ Sequence we_are_charlie_kirk {
         layer: atmosphere,
         scope: WholeTarget,
         effect: song.Glow,
-        params: { ink: #ffffff, level: Curve { points: [(0.0, 0.9), (0.68, 0.78), (1.0, 0.0)] } },
+        params: { ink: #ffffff, level: Curve {
+          points: [(0.0, 0.9), (0.68, 0.78), (1.0, 0.0)],
+          tensions: [0.0, 0.0],
+        } },
       },
     },
     Clip {
@@ -13408,7 +13551,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -13587,7 +13730,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -13639,7 +13782,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ffaa10,
-          level: Curve { points: [(0.0, 0.0), (0.1, 1.0), (0.7, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.1, 1.0), (0.7, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -13658,9 +13804,9 @@ Sequence we_are_charlie_kirk {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffaa10), (1.0, #ffffff)] },
           gradient_mode: AcrossItems,
           pulse_overlap: 3.0,
-          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           reverse: false,
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.2, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (0.2, 1.0), (1.0, 0.0)], tensions: [0.0, 0.0] },
         },
       },
     },
@@ -13791,8 +13937,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.1,
           acceleration: StrongOut,
@@ -13810,8 +13956,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.3,
           acceleration: StrongOut,
@@ -13829,7 +13975,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -13869,7 +14015,10 @@ Sequence we_are_charlie_kirk {
         params: {
           ink: #ffaa10,
           core: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.15, 1.0), (0.85, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.15, 1.0), (0.85, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           width: 0.16,
           glow: 0.1,
         },
@@ -13966,7 +14115,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -14085,7 +14234,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -14204,7 +14353,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -14355,8 +14504,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.1,
           acceleration: StrongOut,
@@ -14374,8 +14523,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.3,
           acceleration: StrongOut,
@@ -14393,7 +14542,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -14408,7 +14557,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #fff1d0,
-          level: Curve { points: [(0.0, 1.0), (0.2, 1.0), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 1.0), (0.2, 1.0), (1.0, 0.0)], tensions: [0.0, 0.0] },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -14529,7 +14678,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -14700,7 +14849,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -14714,7 +14863,7 @@ Sequence we_are_charlie_kirk {
         scope: WholeTarget,
         effect: song.Flag,
         params: {
-          level: Curve { points: [(0.0, 0.0), (0.1, 1.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.1, 1.0), (1.0, 1.0)], tensions: [0.0, 0.0] },
           wave: 0.6,
           speed: 1.2,
         },
@@ -14835,7 +14984,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -14954,8 +15103,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.1,
           acceleration: StrongOut,
@@ -14973,8 +15122,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.3,
           acceleration: StrongOut,
@@ -14992,7 +15141,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -15111,7 +15260,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -15295,7 +15444,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -15506,7 +15655,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -15625,8 +15774,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.1,
           acceleration: StrongOut,
@@ -15644,8 +15793,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.3,
           acceleration: StrongOut,
@@ -15663,7 +15812,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -15794,7 +15943,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -15833,7 +15982,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ffaa10,
-          level: Curve { points: [(0.0, 0.0), (0.2, 0.8), (0.9, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.2, 0.8), (0.9, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -15991,7 +16143,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -16134,7 +16286,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -16277,8 +16429,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.1,
           acceleration: StrongOut,
@@ -16296,8 +16448,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.3,
           acceleration: StrongOut,
@@ -16315,7 +16467,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -16458,7 +16610,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -16629,7 +16781,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -16748,7 +16900,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -16775,7 +16927,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Rays,
         params: {
           ink: #ffe7a8,
-          level: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           beams: 9.0,
           turn: 0.04,
           sharpness: 4.0,
@@ -16793,7 +16945,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #fff1d0,
-          level: Curve { points: [(0.0, 1.0), (0.1, 1.0), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 1.0), (0.1, 1.0), (1.0, 0.0)], tensions: [0.0, 0.0] },
           shimmer: 0.3,
           rate: 4.0,
         },
@@ -16858,7 +17010,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -17153,7 +17305,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #fff1d0,
-          level: Curve { points: [(0.0, 1.0), (0.6, 1.0), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 1.0), (0.6, 1.0), (1.0, 0.0)], tensions: [0.0, 0.0] },
           shimmer: 0.1,
           rate: 1.5,
         },
@@ -17182,7 +17334,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #fff1d0,
-          level: Curve { points: [(0.0, 1.0), (0.6, 1.0), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 1.0), (0.6, 1.0), (1.0, 0.0)], tensions: [0.0, 0.0] },
           shimmer: 0.1,
           rate: 1.5,
         },
@@ -17199,7 +17351,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #fff1d0,
-          level: Curve { points: [(0.0, 1.0), (0.6, 1.0), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 1.0), (0.6, 1.0), (1.0, 0.0)], tensions: [0.0, 0.0] },
           shimmer: 0.1,
           rate: 1.5,
         },
@@ -17216,7 +17368,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #fff1d0,
-          level: Curve { points: [(0.0, 1.0), (0.6, 1.0), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 1.0), (0.6, 1.0), (1.0, 0.0)], tensions: [0.0, 0.0] },
           shimmer: 0.1,
           rate: 1.5,
         },
@@ -17233,7 +17385,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #fff1d0,
-          level: Curve { points: [(0.0, 1.0), (0.6, 1.0), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 1.0), (0.6, 1.0), (1.0, 0.0)], tensions: [0.0, 0.0] },
           shimmer: 0.1,
           rate: 1.5,
         },
@@ -17262,7 +17414,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #fff1d0,
-          level: Curve { points: [(0.0, 1.0), (0.6, 1.0), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 1.0), (0.6, 1.0), (1.0, 0.0)], tensions: [0.0, 0.0] },
           shimmer: 0.1,
           rate: 1.5,
         },
@@ -17296,7 +17448,7 @@ Sequence we_are_charlie_kirk {
           high: 3500.0,
           gain: 1.8,
           meter: false,
-          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -17313,9 +17465,12 @@ Sequence we_are_charlie_kirk {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffaa10)] },
           gradient_mode: AcrossItems,
           pulse_overlap: 2.5,
-          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           reverse: false,
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.15, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.15, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -17344,9 +17499,12 @@ Sequence we_are_charlie_kirk {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffaa10)] },
           gradient_mode: AcrossItems,
           pulse_overlap: 2.5,
-          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           reverse: false,
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.15, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.15, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0],
+          },
         },
       },
     },
@@ -17505,7 +17663,10 @@ Sequence we_are_charlie_kirk {
         params: {
           ink: #ffc65a,
           core: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.1, 1.0), (0.8, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.1, 1.0), (0.8, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           width: 0.16,
           glow: 0.1,
         },
@@ -17523,7 +17684,10 @@ Sequence we_are_charlie_kirk {
         params: {
           ink: #ffc65a,
           core: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.1, 1.0), (0.8, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.1, 1.0), (0.8, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           width: 0.14,
           glow: 0.07,
         },
@@ -17540,7 +17704,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Rays,
         params: {
           ink: #ffe7a8,
-          level: Curve { points: [(0.0, 0.0), (0.15, 0.9), (0.8, 0.9), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.15, 0.9), (0.8, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           beams: 11.0,
           turn: 0.1,
           sharpness: 4.0,
@@ -17558,7 +17725,10 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffaa10), (1.0, #ffaa10)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.2, 1.0), (0.6, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.2, 1.0), (0.6, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -17653,7 +17823,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #2a50ff,
-          level: Curve { points: [(0.0, 0.0), (0.1, 0.8), (0.9, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.1, 0.8), (0.9, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.3,
           rate: 1.5,
         },
@@ -17670,7 +17843,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ffffff,
-          level: Curve { points: [(0.0, 0.5), (1.0, 0.5)] },
+          level: Curve { points: [(0.0, 0.5), (1.0, 0.5)], tensions: [0.0] },
           shimmer: 0.0,
           rate: 1.5,
         },
@@ -17687,7 +17860,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ffffff,
-          level: Curve { points: [(0.0, 0.4), (1.0, 0.4)] },
+          level: Curve { points: [(0.0, 0.4), (1.0, 0.4)], tensions: [0.0] },
           shimmer: 0.0,
           rate: 1.5,
         },
@@ -18801,7 +18974,7 @@ Sequence we_are_charlie_kirk {
         params: {
           ink: #ff3c6e,
           bpm: 66.7,
-          level: Curve { points: [(0.0, 0.6), (0.6, 1.0), (1.0, 0.3)] },
+          level: Curve { points: [(0.0, 0.6), (0.6, 1.0), (1.0, 0.3)], tensions: [0.0, 0.0] },
           rest: 0.05,
         },
       },
@@ -18890,7 +19063,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -18949,7 +19122,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -18964,7 +19137,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -18977,7 +19150,7 @@ Sequence we_are_charlie_kirk {
         layer: story,
         scope: WholeTarget,
         effect: song.Flag,
-        params: { level: Curve { points: [(0.0, 1.0), (1.0, 1.0)] }, wave: 0.6, speed: 1.0 },
+        params: { level: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] }, wave: 0.6, speed: 1.0 },
       },
     },
     Clip {
@@ -18989,7 +19162,7 @@ Sequence we_are_charlie_kirk {
         layer: story,
         scope: WholeTarget,
         effect: song.Flag,
-        params: { level: Curve { points: [(0.0, 1.0), (1.0, 1.0)] }, wave: 0.6, speed: 0.8 },
+        params: { level: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] }, wave: 0.6, speed: 0.8 },
       },
     },
     Clip {
@@ -19015,7 +19188,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #0a28ff,
-          level: Curve { points: [(0.0, 0.6), (1.0, 0.6)] },
+          level: Curve { points: [(0.0, 0.6), (1.0, 0.6)], tensions: [0.0] },
           shimmer: 0.4,
           rate: 0.5,
         },
@@ -19207,7 +19380,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -19293,7 +19466,10 @@ Sequence we_are_charlie_kirk {
         scope: WholeTarget,
         effect: song.Vigil,
         params: {
-          level: Curve { points: [(0.0, 0.0), (0.2, 0.6), (0.6, 1.0), (0.91, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.2, 0.6), (0.6, 1.0), (0.91, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -19400,7 +19576,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -19543,7 +19719,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -19662,8 +19838,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.1,
           acceleration: StrongOut,
@@ -19681,8 +19857,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.3,
           acceleration: StrongOut,
@@ -19700,7 +19876,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -19819,7 +19995,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -19903,7 +20079,7 @@ Sequence we_are_charlie_kirk {
             Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
             Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
           ],
-          tail_taper: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          tail_taper: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           meteor_effect: Rising,
           speed: 30.0,
           count: 16.0,
@@ -19958,7 +20134,10 @@ Sequence we_are_charlie_kirk {
         layer: atmosphere,
         scope: WholeTarget,
         effect: song.Glow,
-        params: { ink: #72dfff, level: Curve { points: [(0.0, 0.8), (0.68, 0.58), (1.0, 0.0)] } },
+        params: { ink: #72dfff, level: Curve {
+          points: [(0.0, 0.8), (0.68, 0.58), (1.0, 0.0)],
+          tensions: [0.0, 0.0],
+        } },
       },
     },
     Clip {
@@ -19970,7 +20149,10 @@ Sequence we_are_charlie_kirk {
         layer: atmosphere,
         scope: WholeTarget,
         effect: song.Glow,
-        params: { ink: #ffffff, level: Curve { points: [(0.0, 0.9), (0.68, 0.78), (1.0, 0.0)] } },
+        params: { ink: #ffffff, level: Curve {
+          points: [(0.0, 0.9), (0.68, 0.78), (1.0, 0.0)],
+          tensions: [0.0, 0.0],
+        } },
       },
     },
     Clip {
@@ -20064,7 +20246,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -20243,7 +20425,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -20307,7 +20489,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ffaa10,
-          level: Curve { points: [(0.0, 0.0), (0.1, 1.0), (0.7, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.1, 1.0), (0.7, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -20326,9 +20511,9 @@ Sequence we_are_charlie_kirk {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffaa10), (1.0, #ffffff)] },
           gradient_mode: AcrossItems,
           pulse_overlap: 3.0,
-          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           reverse: false,
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.2, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (0.2, 1.0), (1.0, 0.0)], tensions: [0.0, 0.0] },
         },
       },
     },
@@ -20459,8 +20644,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.1,
           acceleration: StrongOut,
@@ -20478,8 +20663,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.3,
           acceleration: StrongOut,
@@ -20497,7 +20682,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -20537,7 +20722,10 @@ Sequence we_are_charlie_kirk {
         params: {
           ink: #ffaa10,
           core: #ffffff,
-          level: Curve { points: [(0.0, 0.0), (0.15, 1.0), (0.85, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.15, 1.0), (0.85, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           width: 0.16,
           glow: 0.1,
         },
@@ -20634,7 +20822,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -20753,7 +20941,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -20872,7 +21060,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -21023,8 +21211,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.1,
           acceleration: StrongOut,
@@ -21042,8 +21230,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.3,
           acceleration: StrongOut,
@@ -21061,7 +21249,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -21076,7 +21264,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #fff1d0,
-          level: Curve { points: [(0.0, 1.0), (0.2, 1.0), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 1.0), (0.2, 1.0), (1.0, 0.0)], tensions: [0.0, 0.0] },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -21197,7 +21385,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -21316,7 +21504,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -21382,7 +21570,7 @@ Sequence we_are_charlie_kirk {
         scope: WholeTarget,
         effect: song.Flag,
         params: {
-          level: Curve { points: [(0.0, 0.0), (0.1, 1.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.1, 1.0), (1.0, 1.0)], tensions: [0.0, 0.0] },
           wave: 0.6,
           speed: 1.2,
         },
@@ -21503,7 +21691,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -21622,8 +21810,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.1,
           acceleration: StrongOut,
@@ -21641,8 +21829,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.3,
           acceleration: StrongOut,
@@ -21660,7 +21848,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -21779,7 +21967,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -21938,7 +22126,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -22174,7 +22362,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -22293,8 +22481,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.1,
           acceleration: StrongOut,
@@ -22312,8 +22500,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.3,
           acceleration: StrongOut,
@@ -22331,7 +22519,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -22486,7 +22674,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -22525,7 +22713,10 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ffaa10,
-          level: Curve { points: [(0.0, 0.0), (0.2, 0.8), (0.9, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.2, 0.8), (0.9, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           shimmer: 0.2,
           rate: 1.5,
         },
@@ -22683,7 +22874,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -22826,7 +23017,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -22969,8 +23160,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.25), (1.0, 0.1)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.1,
           acceleration: StrongOut,
@@ -22988,8 +23179,8 @@ Sequence we_are_charlie_kirk {
         effect: effects.Shockwave,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)] },
+          radius_curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          width_curve: Curve { points: [(0.0, 0.15), (1.0, 0.06)], tensions: [0.0] },
           center_x: 0.55,
           center_y: 0.3,
           acceleration: StrongOut,
@@ -23007,7 +23198,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -23150,7 +23341,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -23301,7 +23492,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -23440,7 +23631,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #0a28ff), (1.0, #0a28ff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -23491,7 +23682,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Rays,
         params: {
           ink: #ffe7a8,
-          level: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           beams: 9.0,
           turn: 0.04,
           sharpness: 4.0,
@@ -23509,7 +23700,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #fff1d0,
-          level: Curve { points: [(0.0, 1.0), (0.1, 1.0), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 1.0), (0.1, 1.0), (1.0, 0.0)], tensions: [0.0, 0.0] },
           shimmer: 0.3,
           rate: 4.0,
         },
@@ -23550,7 +23741,7 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0a14), (1.0, #ff0a14)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.1)], tensions: [0.0] },
         },
       },
     },
@@ -23564,7 +23755,10 @@ Sequence we_are_charlie_kirk {
         scope: WholeTarget,
         effect: song.Vigil,
         params: {
-          level: Curve { points: [(0.0, 0.0), (0.09, 0.7), (0.46, 0.86), (0.86, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.09, 0.7), (0.46, 0.86), (0.86, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -23605,7 +23799,7 @@ Sequence we_are_charlie_kirk {
         params: {
           ink: #ff3c6e,
           bpm: 66.7,
-          level: Curve { points: [(0.0, 0.8), (0.8, 0.5), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 0.8), (0.8, 0.5), (1.0, 0.0)], tensions: [0.0, 0.0] },
           rest: 0.15,
         },
       },
@@ -23622,7 +23816,7 @@ Sequence we_are_charlie_kirk {
         params: {
           ink: #ff3c6e,
           bpm: 66.7,
-          level: Curve { points: [(0.0, 1.0), (0.8, 0.6), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 1.0), (0.8, 0.6), (1.0, 0.0)], tensions: [0.0, 0.0] },
           rest: 0.1,
         },
       },
@@ -23638,7 +23832,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #fff1d0,
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.85), (1.0, 0.6)] },
+          level: Curve { points: [(0.0, 0.0), (0.12, 0.85), (1.0, 0.6)], tensions: [0.0, 0.0] },
           shimmer: 0.1,
           rate: 1.5,
         },
@@ -23655,7 +23849,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ffb050,
-          level: Curve { points: [(0.0, 0.9), (0.8, 0.6), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 0.9), (0.8, 0.6), (1.0, 0.0)], tensions: [0.0, 0.0] },
           shimmer: 0.15,
           rate: 0.6,
         },
@@ -23672,7 +23866,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #fff1d0,
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.85), (1.0, 0.6)] },
+          level: Curve { points: [(0.0, 0.0), (0.12, 0.85), (1.0, 0.6)], tensions: [0.0, 0.0] },
           shimmer: 0.1,
           rate: 1.5,
         },
@@ -23689,7 +23883,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #fff1d0,
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.85), (1.0, 0.6)] },
+          level: Curve { points: [(0.0, 0.0), (0.12, 0.85), (1.0, 0.6)], tensions: [0.0, 0.0] },
           shimmer: 0.1,
           rate: 1.5,
         },
@@ -23706,7 +23900,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #fff1d0,
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.85), (1.0, 0.6)] },
+          level: Curve { points: [(0.0, 0.0), (0.12, 0.85), (1.0, 0.6)], tensions: [0.0, 0.0] },
           shimmer: 0.1,
           rate: 1.5,
         },
@@ -23723,7 +23917,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #fff1d0,
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.85), (1.0, 0.6)] },
+          level: Curve { points: [(0.0, 0.0), (0.12, 0.85), (1.0, 0.6)], tensions: [0.0, 0.0] },
           shimmer: 0.1,
           rate: 1.5,
         },
@@ -23740,7 +23934,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #fff1d0,
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.85), (1.0, 0.6)] },
+          level: Curve { points: [(0.0, 0.0), (0.12, 0.85), (1.0, 0.6)], tensions: [0.0, 0.0] },
           shimmer: 0.1,
           rate: 1.5,
         },
@@ -23761,6 +23955,7 @@ Sequence we_are_charlie_kirk {
               (0.0, 0.2), (0.23291, 0.44), (0.33418, 0.36), (0.48354, 0.58), (0.71899, 0.54),
               (1.0, 0.18),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           ink: #ffad21,
           power: 0.7,
@@ -23778,7 +23973,10 @@ Sequence we_are_charlie_kirk {
         effect: effects.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.2, 1.0), (0.6, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.2, 1.0), (0.6, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -23865,7 +24063,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Rays,
         params: {
           ink: #ffe7a8,
-          level: Curve { points: [(0.0, 0.0), (0.3, 1.0), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.3, 1.0), (1.0, 0.0)], tensions: [0.0, 0.0] },
           beams: 11.0,
           turn: 0.04,
           sharpness: 4.0,
@@ -23943,7 +24141,7 @@ Sequence we_are_charlie_kirk {
         effect: song.Glow,
         params: {
           ink: #ffffff,
-          level: Curve { points: [(0.0, 1.0), (0.6, 0.8), (1.0, 0.0)] },
+          level: Curve { points: [(0.0, 1.0), (0.6, 0.8), (1.0, 0.0)], tensions: [0.0, 0.0] },
           shimmer: 0.05,
           rate: 1.5,
         },

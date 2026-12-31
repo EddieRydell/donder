@@ -261,7 +261,7 @@ fn param_automation(
     if let SequenceParamValue::Curve { value } = value {
         let automation =
             composition.merged_automation(target, Some((session.project(), &sequence.audio)))?;
-        value.points = curve_points(&automation.curve_in_range(start, duration));
+        value.curve = curve_dto(&automation.curve_in_range(start, duration));
     }
     Some(SequenceParamAutomation {
         clip_id: clip.id.0,
@@ -282,7 +282,7 @@ pub(in crate::gui) fn curve_library(session: &ProjectSession) -> Vec<SequenceCur
             path: identity.document().to_string(),
             object_key: identity.object().to_string(),
             display_name: identity.object().to_string(),
-            points: curve_points(&definition.curve),
+            curve: curve_dto(&definition.curve),
         })
         .collect()
 }
@@ -463,13 +463,13 @@ fn param_value_to_gui(
             },
             CurveValue::Literal(curve) => SequenceParamValue::Curve {
                 value: SequenceCurveValue {
-                    points: curve_points(curve),
+                    curve: curve_dto(curve),
                     link: SequenceLibraryLink::Inline,
                 },
             },
             CurveValue::Linked(id) => SequenceParamValue::Curve {
                 value: SequenceCurveValue {
-                    points: curve_points(
+                    curve: curve_dto(
                         &session
                             .project()
                             .reusable::<donder_model::CurveDefinition>()[id]
@@ -552,7 +552,7 @@ fn default_param_value(value: &EffectValue, ty: &Type) -> Option<SequenceParamVa
         EffectValue::Track(_) => return None,
         EffectValue::Curve(curve) => SequenceParamValue::Curve {
             value: SequenceCurveValue {
-                points: curve_points(curve),
+                curve: curve_dto(curve),
                 link: SequenceLibraryLink::Inline,
             },
         },
@@ -584,7 +584,7 @@ fn library_link(id: &donder_project_io::SourceIdentity) -> SequenceLibraryLink {
     }
 }
 
-use crate::gui::model::{curve_points, gradient_dto};
+use crate::gui::model::{curve_dto, gradient_dto};
 
 fn array_param_value(
     session: &ProjectSession,

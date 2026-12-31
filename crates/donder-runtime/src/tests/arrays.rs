@@ -64,18 +64,16 @@ fn curve_items_sample_at_integer_and_float_positions() {
             }
         }",
     );
-    let curve = Curve {
-        points: vec![
-            CurvePoint {
-                position: 0.0,
-                value: 0.0,
-            },
-            CurvePoint {
-                position: 1.0,
-                value: 1.0,
-            },
-        ],
-    };
+    let curve = Curve::linear(vec![
+        CurvePoint {
+            position: 0.0,
+            value: 0.0,
+        },
+        CurvePoint {
+            position: 1.0,
+            value: 1.0,
+        },
+    ]);
     let shapes = Value::Array(vec![Value::Curve(curve.clone().into())].into());
     let mut workspace = StripWorkspace::default();
     for integer in [i32::MIN, -1, 0, 1, i32::MAX] {

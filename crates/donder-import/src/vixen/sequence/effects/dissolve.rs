@@ -242,7 +242,7 @@ pub(super) fn map(cx: &mut Context<'_>) -> Outcome {
                     value: last.value,
                 });
             }
-            Ok(vec![clip(cx, &pairs, Curve { points }, seed)])
+            Ok(vec![clip(cx, &pairs, Curve::linear(points), seed)])
         }
     }
 }

@@ -175,7 +175,7 @@ impl Type {
             Self::Bool => Value::Bool(false),
             Self::Color => Value::Color(Color::BLACK),
             Self::Marks => Value::Marks(Arc::new(Marks::empty())),
-            Self::Curve => Value::Curve(Arc::new(Curve { points: Vec::new() })),
+            Self::Curve => Value::Curve(Arc::new(Curve::linear(Vec::new()))),
             Self::Gradient => Value::Gradient(Arc::new(Gradient {
                 space: GradientSpace::LinearRgb,
                 stops: Vec::new(),

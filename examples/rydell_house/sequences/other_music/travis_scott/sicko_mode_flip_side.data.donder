@@ -491,7 +491,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 0.33333334), (1.0, 0.33333334)] },
+          pulse_shape: Curve { points: [(0.0, 0.33333334), (1.0, 0.33333334)], tensions: [0.0] },
         },
       },
     },
@@ -514,17 +514,20 @@ Sequence sicko_mode_flip_side {
           corona: #9effed,
           altitude: Curve {
             points: [(0.0, 0.01), (0.2, 0.18), (0.4, 0.59), (0.6, 0.81), (0.8, 0.97), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           transit: Curve {
             points: [
               (0.0, 0.02), (0.125, 0.03), (0.25, 0.18), (0.375, 0.29), (0.5, 0.427), (0.625, 0.5),
               (0.75, 0.55), (0.875, 0.89), (1.0, 1.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           sound: Curve {
             points: [
               (0.0, 0.19), (0.18, 0.86), (0.43, 0.56), (0.71, 0.95), (0.9, 0.74), (1.0, 0.12),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -540,7 +543,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -572,6 +575,7 @@ Sequence sicko_mode_flip_side {
           },
           pulse_shape: Curve {
             points: [(0.0, 1.0), (0.084, 0.83), (0.32, 0.44), (0.74, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -592,6 +596,7 @@ Sequence sicko_mode_flip_side {
           },
           pulse_shape: Curve {
             points: [(0.0, 1.0), (0.084, 0.83), (0.32, 0.44), (0.74, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -612,6 +617,7 @@ Sequence sicko_mode_flip_side {
           },
           pulse_shape: Curve {
             points: [(0.0, 1.0), (0.084, 0.83), (0.32, 0.44), (0.74, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -632,6 +638,7 @@ Sequence sicko_mode_flip_side {
           },
           pulse_shape: Curve {
             points: [(0.0, 1.0), (0.084, 0.83), (0.32, 0.44), (0.74, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -685,6 +692,7 @@ Sequence sicko_mode_flip_side {
           },
           pulse_shape: Curve {
             points: [(0.0, 1.0), (0.084, 0.83), (0.32, 0.44), (0.74, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -726,6 +734,7 @@ Sequence sicko_mode_flip_side {
           },
           pulse_shape: Curve {
             points: [(0.0, 1.0), (0.084, 0.83), (0.32, 0.44), (0.74, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -767,6 +776,7 @@ Sequence sicko_mode_flip_side {
           },
           pulse_shape: Curve {
             points: [(0.0, 1.0), (0.084, 0.83), (0.32, 0.44), (0.74, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -808,6 +818,7 @@ Sequence sicko_mode_flip_side {
           },
           pulse_shape: Curve {
             points: [(0.0, 1.0), (0.084, 0.83), (0.32, 0.44), (0.74, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -882,6 +893,7 @@ Sequence sicko_mode_flip_side {
           },
           pulse_shape: Curve {
             points: [(0.0, 1.0), (0.084, 0.83), (0.32, 0.44), (0.74, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -923,6 +935,7 @@ Sequence sicko_mode_flip_side {
           },
           pulse_shape: Curve {
             points: [(0.0, 1.0), (0.084, 0.83), (0.32, 0.44), (0.74, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -964,6 +977,7 @@ Sequence sicko_mode_flip_side {
           },
           pulse_shape: Curve {
             points: [(0.0, 1.0), (0.084, 0.83), (0.32, 0.44), (0.74, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1005,6 +1019,7 @@ Sequence sicko_mode_flip_side {
           },
           pulse_shape: Curve {
             points: [(0.0, 1.0), (0.084, 0.83), (0.32, 0.44), (0.74, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1091,6 +1106,7 @@ Sequence sicko_mode_flip_side {
           },
           pulse_shape: Curve {
             points: [(0.0, 1.0), (0.084, 0.83), (0.32, 0.44), (0.74, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1132,6 +1148,7 @@ Sequence sicko_mode_flip_side {
           },
           pulse_shape: Curve {
             points: [(0.0, 1.0), (0.084, 0.83), (0.32, 0.44), (0.74, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1185,6 +1202,7 @@ Sequence sicko_mode_flip_side {
           },
           pulse_shape: Curve {
             points: [(0.0, 1.0), (0.084, 0.83), (0.32, 0.44), (0.74, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1226,6 +1244,7 @@ Sequence sicko_mode_flip_side {
           },
           pulse_shape: Curve {
             points: [(0.0, 1.0), (0.084, 0.83), (0.32, 0.44), (0.74, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1302,8 +1321,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: 1.0,
           frequency: 1.42,
           strength: 0.81,
@@ -1487,6 +1510,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.19), (0.18, 0.86), (0.43, 0.56), (0.71, 0.95), (0.9, 0.74), (1.0, 0.12),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -2.0,
           hollow: false,
@@ -1504,7 +1528,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -1526,8 +1550,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: -1.0,
           frequency: 1.42,
           strength: 0.81,
@@ -1542,6 +1570,7 @@ Sequence sicko_mode_flip_side {
       content: Automation {
         curve: Curve {
           points: [(0.0, 0.0), (0.09, 0.93), (0.42, 1.0), (0.64, 0.41), (0.84, 0.67), (1.0, 0.0)],
+          tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: plates, param: amount }, window: (0.92, 0.22) },
@@ -1699,8 +1728,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: 1.0,
           frequency: 1.42,
           strength: 0.81,
@@ -1819,6 +1852,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           travel: 4.0,
           bank: 0.245,
@@ -2759,6 +2793,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.19), (0.18, 0.86), (0.43, 0.56), (0.71, 0.95), (0.9, 0.74), (1.0, 0.12),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 2.0,
           hollow: true,
@@ -2776,7 +2811,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -2798,8 +2833,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: 3.0,
           frequency: 1.42,
           strength: 0.81,
@@ -3033,7 +3072,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -3382,6 +3421,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.19), (0.18, 0.86), (0.43, 0.56), (0.71, 0.95), (0.9, 0.74), (1.0, 0.12),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -2.0,
           hollow: false,
@@ -3399,7 +3439,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -3445,8 +3485,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: 2.0,
           frequency: 1.42,
           strength: 0.81,
@@ -3461,6 +3505,7 @@ Sequence sicko_mode_flip_side {
       content: Automation {
         curve: Curve {
           points: [(0.0, 0.0), (0.09, 0.93), (0.42, 1.0), (0.64, 0.41), (0.84, 0.67), (1.0, 0.0)],
+          tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: plates, param: amount }, window: (0.92, 0.22) },
@@ -4149,8 +4194,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: -3.0,
           frequency: 1.42,
           strength: 0.81,
@@ -4831,7 +4880,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -4899,6 +4948,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           travel: 3.0,
           bank: 0.245,
@@ -5680,8 +5730,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: 2.0,
           frequency: 1.42,
           strength: 0.81,
@@ -5696,6 +5750,7 @@ Sequence sicko_mode_flip_side {
       content: Automation {
         curve: Curve {
           points: [(0.0, 0.0), (0.09, 0.93), (0.42, 1.0), (0.64, 0.41), (0.84, 0.67), (1.0, 0.0)],
+          tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: plates, param: amount }, window: (0.92, 0.22) },
@@ -5736,6 +5791,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.19), (0.18, 0.86), (0.43, 0.56), (0.71, 0.95), (0.9, 0.74), (1.0, 0.12),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 2.0,
           hollow: true,
@@ -5753,7 +5809,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -6455,7 +6511,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -6523,6 +6579,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           travel: -4.0,
           bank: 0.245,
@@ -7238,6 +7295,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.19), (0.18, 0.86), (0.43, 0.56), (0.71, 0.95), (0.9, 0.74), (1.0, 0.12),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 1.5,
           hollow: false,
@@ -7255,7 +7313,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -7301,8 +7359,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: 2.0,
           frequency: 1.42,
           strength: 0.81,
@@ -8016,7 +8078,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -8051,14 +8113,17 @@ Sequence sicko_mode_flip_side {
           corona: #e6fffa,
           altitude: Curve {
             points: [(0.0, 0.71), (0.33333334, 0.96), (0.6666667, 0.4), (1.0, 0.18)],
+            tensions: [0.0, 0.0, 0.0],
           },
           transit: Curve {
             points: [(0.0, 0.9), (0.25, 0.6), (0.5, 0.58), (0.75, 0.35), (1.0, 0.01)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           sound: Curve {
             points: [
               (0.0, 0.19), (0.18, 0.86), (0.43, 0.56), (0.71, 0.95), (0.9, 0.74), (1.0, 0.12),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8074,7 +8139,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -8554,7 +8619,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -8576,8 +8641,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: -2.0,
           frequency: 1.42,
           strength: 0.81,
@@ -8592,6 +8661,7 @@ Sequence sicko_mode_flip_side {
       content: Automation {
         curve: Curve {
           points: [(0.0, 0.0), (0.09, 0.93), (0.42, 1.0), (0.64, 0.41), (0.84, 0.67), (1.0, 0.0)],
+          tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: plates, param: amount }, window: (0.92, 0.22) },
@@ -8656,6 +8726,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.19), (0.18, 0.86), (0.43, 0.56), (0.71, 0.95), (0.9, 0.74), (1.0, 0.12),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -1.5,
           hollow: true,
@@ -8673,7 +8744,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -8988,7 +9059,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -9010,8 +9081,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: 3.0,
           frequency: 1.42,
           strength: 0.81,
@@ -9781,6 +9856,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           travel: 4.0,
           bank: 0.245,
@@ -10478,8 +10554,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: -3.0,
           frequency: 1.42,
           strength: 0.81,
@@ -10531,6 +10611,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.19), (0.18, 0.86), (0.43, 0.56), (0.71, 0.95), (0.9, 0.74), (1.0, 0.12),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 1.5,
           hollow: false,
@@ -10548,7 +10629,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -11305,8 +11386,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: 2.0,
           frequency: 1.42,
           strength: 0.81,
@@ -11801,7 +11886,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -11912,7 +11997,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -11934,8 +12019,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: -2.0,
           frequency: 1.42,
           strength: 0.81,
@@ -11950,6 +12039,7 @@ Sequence sicko_mode_flip_side {
       content: Automation {
         curve: Curve {
           points: [(0.0, 0.0), (0.09, 0.93), (0.42, 1.0), (0.64, 0.41), (0.84, 0.67), (1.0, 0.0)],
+          tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: plates, param: amount }, window: (0.92, 0.22) },
@@ -12014,6 +12104,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.19), (0.18, 0.86), (0.43, 0.56), (0.71, 0.95), (0.9, 0.74), (1.0, 0.12),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -1.5,
           hollow: true,
@@ -12031,7 +12122,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -12755,6 +12846,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.19), (0.18, 0.86), (0.43, 0.56), (0.71, 0.95), (0.9, 0.74), (1.0, 0.12),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 2.0,
           hollow: false,
@@ -12772,7 +12864,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -12818,8 +12910,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: 2.0,
           frequency: 1.42,
           strength: 0.81,
@@ -13529,6 +13625,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           travel: -3.0,
           bank: -0.245,
@@ -13952,7 +14049,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -14197,14 +14294,17 @@ Sequence sicko_mode_flip_side {
           corona: #eafffa,
           altitude: Curve {
             points: [(0.0, 0.19), (0.33333334, 0.6), (0.6666667, 0.64), (1.0, 0.9)],
+            tensions: [0.0, 0.0, 0.0],
           },
           transit: Curve {
             points: [(0.0, 0.0), (0.33333334, 0.07), (0.6666667, 0.3), (1.0, 0.52)],
+            tensions: [0.0, 0.0, 0.0],
           },
           sound: Curve {
             points: [
               (0.0, 0.19), (0.18, 0.86), (0.43, 0.56), (0.71, 0.95), (0.9, 0.74), (1.0, 0.12),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -14220,7 +14320,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -14448,7 +14548,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -14470,8 +14570,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: 2.0,
           frequency: 1.42,
           strength: 0.81,
@@ -14785,14 +14889,17 @@ Sequence sicko_mode_flip_side {
           corona: #ff61c8,
           altitude: Curve {
             points: [(0.0, 0.81), (0.33333334, 0.6), (0.6666667, 0.31), (1.0, 0.14)],
+            tensions: [0.0, 0.0, 0.0],
           },
           transit: Curve {
             points: [(0.0, 0.52), (0.33333334, 0.5), (0.6666667, 0.34), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
           },
           sound: Curve {
             points: [
               (0.0, 0.19), (0.18, 0.86), (0.43, 0.56), (0.71, 0.95), (0.9, 0.74), (1.0, 0.12),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -14808,7 +14915,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -15042,7 +15149,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -15057,7 +15164,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -15106,6 +15213,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.19), (0.18, 0.86), (0.43, 0.56), (0.71, 0.95), (0.9, 0.74), (1.0, 0.12),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -1.0,
           hollow: true,
@@ -15123,7 +15231,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -15135,6 +15243,7 @@ Sequence sicko_mode_flip_side {
       content: Automation {
         curve: Curve {
           points: [(0.0, 0.0), (0.09, 0.93), (0.42, 1.0), (0.64, 0.41), (0.84, 0.67), (1.0, 0.0)],
+          tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: plates, param: amount }, window: (0.92, 0.22) },
@@ -15746,6 +15855,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           travel: -3.0,
           bank: -0.245,
@@ -16360,17 +16470,20 @@ Sequence sicko_mode_flip_side {
           corona: #ff89cd,
           altitude: Curve {
             points: [(0.0, 0.5), (0.25, 0.83), (0.5, 0.88), (0.75, 0.64), (1.0, 0.3)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           transit: Curve {
             points: [
               (0.0, 1.0), (0.16666667, 0.78), (0.33333334, 0.6), (0.5, 0.51), (0.6666667, 0.34),
               (0.8333333, 0.12), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           sound: Curve {
             points: [
               (0.0, 0.19), (0.18, 0.86), (0.43, 0.56), (0.71, 0.95), (0.9, 0.74), (1.0, 0.12),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -16386,7 +16499,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -16689,7 +16802,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -16711,8 +16824,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: 2.0,
           frequency: 1.42,
           strength: 0.81,
@@ -16727,6 +16844,7 @@ Sequence sicko_mode_flip_side {
       content: Automation {
         curve: Curve {
           points: [(0.0, 0.0), (0.09, 0.93), (0.42, 1.0), (0.64, 0.41), (0.84, 0.67), (1.0, 0.0)],
+          tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: plates, param: amount }, window: (0.92, 0.22) },
@@ -16791,6 +16909,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.19), (0.18, 0.86), (0.43, 0.56), (0.71, 0.95), (0.9, 0.74), (1.0, 0.12),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -1.5,
           hollow: false,
@@ -16808,7 +16927,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -16928,7 +17047,10 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffeda), (1.0, #ff9d29)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.36, 1.0), (0.37, 0.36), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.36, 1.0), (0.37, 0.36), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -16943,7 +17065,10 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff59f), (1.0, #ff5e05)] },
-          pulse_shape: Curve { points: [(0.0, 0.89), (0.22, 0.53), (0.68, 0.25), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.89), (0.22, 0.53), (0.68, 0.25), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -17201,7 +17326,10 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffeda), (1.0, #ff9d29)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.36, 1.0), (0.37, 0.36), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.36, 1.0), (0.37, 0.36), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -17216,7 +17344,10 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff59f), (1.0, #ff5e05)] },
-          pulse_shape: Curve { points: [(0.0, 0.89), (0.22, 0.53), (0.68, 0.25), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.89), (0.22, 0.53), (0.68, 0.25), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -17474,7 +17605,10 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffeda), (1.0, #ff9d29)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.36, 1.0), (0.37, 0.36), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.36, 1.0), (0.37, 0.36), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -17489,7 +17623,10 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff59f), (1.0, #ff5e05)] },
-          pulse_shape: Curve { points: [(0.0, 0.89), (0.22, 0.53), (0.68, 0.25), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.89), (0.22, 0.53), (0.68, 0.25), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -17905,6 +18042,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           travel: 4.0,
           bank: -0.245,
@@ -18710,8 +18848,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: -2.0,
           frequency: 1.42,
           strength: 0.81,
@@ -19245,7 +19387,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -19630,6 +19772,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.19), (0.18, 0.86), (0.43, 0.56), (0.71, 0.95), (0.9, 0.74), (1.0, 0.12),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 1.5,
           hollow: true,
@@ -19647,7 +19790,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -19693,8 +19836,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: 2.0,
           frequency: 1.42,
           strength: 0.81,
@@ -19709,6 +19856,7 @@ Sequence sicko_mode_flip_side {
       content: Automation {
         curve: Curve {
           points: [(0.0, 0.0), (0.09, 0.93), (0.42, 1.0), (0.64, 0.41), (0.84, 0.67), (1.0, 0.0)],
+          tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: plates, param: amount }, window: (0.92, 0.22) },
@@ -20593,6 +20741,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           travel: 4.0,
           bank: 0.245,
@@ -21572,8 +21721,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: -2.0,
           frequency: 1.42,
           strength: 0.81,
@@ -21975,7 +22128,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -22158,7 +22311,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -22180,8 +22333,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: 2.0,
           frequency: 1.42,
           strength: 0.81,
@@ -22196,6 +22353,7 @@ Sequence sicko_mode_flip_side {
       content: Automation {
         curve: Curve {
           points: [(0.0, 0.0), (0.09, 0.93), (0.42, 1.0), (0.64, 0.41), (0.84, 0.67), (1.0, 0.0)],
+          tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: plates, param: amount }, window: (0.92, 0.22) },
@@ -22260,6 +22418,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.19), (0.18, 0.86), (0.43, 0.56), (0.71, 0.95), (0.9, 0.74), (1.0, 0.12),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 2.0,
           hollow: false,
@@ -22277,7 +22436,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -23113,6 +23272,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           travel: -4.0,
           bank: -0.245,
@@ -24015,14 +24175,17 @@ Sequence sicko_mode_flip_side {
           corona: #fffaf0,
           altitude: Curve {
             points: [(0.0, 0.01), (0.33333334, 0.59), (0.6666667, 0.84), (1.0, 0.32)],
+            tensions: [0.0, 0.0, 0.0],
           },
           transit: Curve {
             points: [(0.0, 0.9), (0.25, 0.53), (0.5, 0.8), (0.75, 0.29), (1.0, 0.02)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           sound: Curve {
             points: [
               (0.0, 0.19), (0.18, 0.86), (0.43, 0.56), (0.71, 0.95), (0.9, 0.74), (1.0, 0.12),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -24038,7 +24201,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -25811,7 +25974,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -25967,7 +26130,10 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffeda), (1.0, #ff9d29)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.36, 1.0), (0.37, 0.36), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.36, 1.0), (0.37, 0.36), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -25982,7 +26148,10 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff59f), (1.0, #ff5e05)] },
-          pulse_shape: Curve { points: [(0.0, 0.89), (0.22, 0.53), (0.68, 0.25), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.89), (0.22, 0.53), (0.68, 0.25), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -26168,7 +26337,10 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #cdffff), (1.0, #00bfff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.36, 1.0), (0.37, 0.36), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.36, 1.0), (0.37, 0.36), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -26183,7 +26355,10 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #45fff4), (1.0, #1500dd)] },
-          pulse_shape: Curve { points: [(0.0, 0.89), (0.22, 0.53), (0.68, 0.25), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.89), (0.22, 0.53), (0.68, 0.25), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -26303,7 +26478,10 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffeda), (1.0, #ff9d29)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.36, 1.0), (0.37, 0.36), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.36, 1.0), (0.37, 0.36), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -26318,7 +26496,10 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff59f), (1.0, #ff5e05)] },
-          pulse_shape: Curve { points: [(0.0, 0.89), (0.22, 0.53), (0.68, 0.25), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.89), (0.22, 0.53), (0.68, 0.25), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -26468,7 +26649,10 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #cdffff), (1.0, #00bfff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.36, 1.0), (0.37, 0.36), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.36, 1.0), (0.37, 0.36), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -26483,7 +26667,10 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #45fff4), (1.0, #1500dd)] },
-          pulse_shape: Curve { points: [(0.0, 0.89), (0.22, 0.53), (0.68, 0.25), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.89), (0.22, 0.53), (0.68, 0.25), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -26627,7 +26814,10 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffeda), (1.0, #ff9d29)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.36, 1.0), (0.37, 0.36), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.36, 1.0), (0.37, 0.36), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -26642,7 +26832,10 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff59f), (1.0, #ff5e05)] },
-          pulse_shape: Curve { points: [(0.0, 0.89), (0.22, 0.53), (0.68, 0.25), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.89), (0.22, 0.53), (0.68, 0.25), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -26840,7 +27033,10 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #cdffff), (1.0, #00bfff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.36, 1.0), (0.37, 0.36), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.36, 1.0), (0.37, 0.36), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -26855,7 +27051,10 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #45fff4), (1.0, #1500dd)] },
-          pulse_shape: Curve { points: [(0.0, 0.89), (0.22, 0.53), (0.68, 0.25), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.89), (0.22, 0.53), (0.68, 0.25), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -26975,7 +27174,10 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffeda), (1.0, #ff9d29)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (0.36, 1.0), (0.37, 0.36), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 1.0), (0.36, 1.0), (0.37, 0.36), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -26990,7 +27192,10 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff59f), (1.0, #ff5e05)] },
-          pulse_shape: Curve { points: [(0.0, 0.89), (0.22, 0.53), (0.68, 0.25), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.89), (0.22, 0.53), (0.68, 0.25), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -27143,7 +27348,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -27165,8 +27370,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: 4.0,
           frequency: 1.42,
           strength: 0.81,
@@ -27181,6 +27390,7 @@ Sequence sicko_mode_flip_side {
       content: Automation {
         curve: Curve {
           points: [(0.0, 0.0), (0.09, 0.93), (0.42, 1.0), (0.64, 0.41), (0.84, 0.67), (1.0, 0.0)],
+          tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: plates, param: amount }, window: (0.92, 0.22) },
@@ -27233,6 +27443,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.19), (0.18, 0.86), (0.43, 0.56), (0.71, 0.95), (0.9, 0.74), (1.0, 0.12),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -1.5,
           hollow: true,
@@ -27250,7 +27461,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -28151,6 +28362,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.19), (0.18, 0.86), (0.43, 0.56), (0.71, 0.95), (0.9, 0.74), (1.0, 0.12),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 2.0,
           hollow: false,
@@ -28168,7 +28380,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -28214,8 +28426,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: 3.0,
           frequency: 1.42,
           strength: 0.81,
@@ -29066,6 +29282,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           travel: -4.0,
           bank: 0.245,
@@ -29942,7 +30159,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -30010,6 +30227,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           travel: 3.0,
           bank: -0.245,
@@ -30884,8 +31102,12 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.74), (0.17, 0.22), (0.44, 0.79), (0.74, 0.33), (0.91, 0.82), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          separation: Curve { points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)] },
+          separation: Curve {
+            points: [(0.0, 0.0), (0.45, 0.75), (0.7, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           travel: 4.0,
           frequency: 1.42,
           strength: 0.81,
@@ -30900,6 +31122,7 @@ Sequence sicko_mode_flip_side {
       content: Automation {
         curve: Curve {
           points: [(0.0, 0.0), (0.09, 0.93), (0.42, 1.0), (0.64, 0.41), (0.84, 0.67), (1.0, 0.0)],
+          tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
         },
         bindings: [
           Bound { binding: NodeParam { node: plates, param: amount }, window: (0.92, 0.22) },
@@ -30952,6 +31175,7 @@ Sequence sicko_mode_flip_side {
             points: [
               (0.0, 0.19), (0.18, 0.86), (0.43, 0.56), (0.71, 0.95), (0.9, 0.74), (1.0, 0.12),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -2.0,
           hollow: false,
@@ -30969,7 +31193,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -31626,7 +31850,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },
@@ -31677,7 +31901,7 @@ Sequence sicko_mode_flip_side {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },
       },
     },

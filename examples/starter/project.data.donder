@@ -7,7 +7,7 @@ import sequences from <sequences/empty.data.donder>, <sequences/layer_test.data.
 import consoles from <consoles/jam.data.donder>;
 
 Project starter {
-  format: 10,
+  format: 11,
   description: none,
   layout: layouts.outputs_layout,
   routes: [

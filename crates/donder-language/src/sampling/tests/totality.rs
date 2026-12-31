@@ -16,20 +16,18 @@ fn empty_gradient_is_valid_and_samples_black() {
 
 #[test]
 fn missing_curve_samples_propagate_but_endpoints_are_held() {
-    let empty = Curve { points: vec![] };
+    let empty = Curve::linear(vec![]);
     assert!(sample_curve(&empty, 0.0).is_nan());
-    let curve = Curve {
-        points: vec![
-            CurvePoint {
-                position: 0.25,
-                value: -2.0,
-            },
-            CurvePoint {
-                position: 0.75,
-                value: 3.0,
-            },
-        ],
-    };
+    let curve = Curve::linear(vec![
+        CurvePoint {
+            position: 0.25,
+            value: -2.0,
+        },
+        CurvePoint {
+            position: 0.75,
+            value: 3.0,
+        },
+    ]);
     assert_eq!(sample_curve(&curve, f32::NEG_INFINITY), -2.0);
     assert_eq!(sample_curve(&curve, f32::INFINITY), 3.0);
     assert_eq!(sample_curve(&curve, 0.5), 0.5);
@@ -38,30 +36,28 @@ fn missing_curve_samples_propagate_but_endpoints_are_held() {
 
 #[test]
 fn latest_crossing_counts_plateau_arrival_once_and_not_its_departure() {
-    let curve = Curve {
-        points: vec![
-            CurvePoint {
-                position: 0.0,
-                value: 0.0,
-            },
-            CurvePoint {
-                position: 0.25,
-                value: 1.0,
-            },
-            CurvePoint {
-                position: 0.5,
-                value: 1.0,
-            },
-            CurvePoint {
-                position: 0.75,
-                value: 1.0,
-            },
-            CurvePoint {
-                position: 1.0,
-                value: 0.0,
-            },
-        ],
-    };
+    let curve = Curve::linear(vec![
+        CurvePoint {
+            position: 0.0,
+            value: 0.0,
+        },
+        CurvePoint {
+            position: 0.25,
+            value: 1.0,
+        },
+        CurvePoint {
+            position: 0.5,
+            value: 1.0,
+        },
+        CurvePoint {
+            position: 0.75,
+            value: 1.0,
+        },
+        CurvePoint {
+            position: 1.0,
+            value: 0.0,
+        },
+    ]);
     assert!(curve_last_crossing(&curve.points, 1.0, 0.24).is_nan());
     for position in [0.25, 0.5, 0.75, 1.0, f32::INFINITY] {
         assert_eq!(curve_last_crossing(&curve.points, 1.0, position), 0.25);
@@ -76,26 +72,24 @@ fn latest_crossing_counts_plateau_arrival_once_and_not_its_departure() {
 
 #[test]
 fn latest_crossing_does_not_invent_values_inside_a_discontinuous_step() {
-    let curve = Curve {
-        points: vec![
-            CurvePoint {
-                position: 0.0,
-                value: 0.0,
-            },
-            CurvePoint {
-                position: 0.5,
-                value: 0.0,
-            },
-            CurvePoint {
-                position: 0.5,
-                value: 1.0,
-            },
-            CurvePoint {
-                position: 1.0,
-                value: 1.0,
-            },
-        ],
-    };
+    let curve = Curve::linear(vec![
+        CurvePoint {
+            position: 0.0,
+            value: 0.0,
+        },
+        CurvePoint {
+            position: 0.5,
+            value: 0.0,
+        },
+        CurvePoint {
+            position: 0.5,
+            value: 1.0,
+        },
+        CurvePoint {
+            position: 1.0,
+            value: 1.0,
+        },
+    ]);
     assert!(curve_last_crossing(&curve.points, 0.5, 1.0).is_nan());
     assert_eq!(curve_last_crossing(&curve.points, 1.0, 1.0), 0.5);
 }

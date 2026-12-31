@@ -339,31 +339,27 @@ fn bench_mark_playback(c: &mut Criterion) {
             start: DonderTime(Duration::ZERO),
             duration: DonderDuration(Duration::from_secs(8)),
         };
-        let ramp = ParamValue::Curve(CurveValue::Literal(Curve {
-            points: vec![
-                CurvePoint {
-                    position: 0.0,
-                    value: 0.0,
-                },
-                CurvePoint {
-                    position: 1.0,
-                    value: 1.0,
-                },
-            ],
-        }));
+        let ramp = ParamValue::Curve(CurveValue::Literal(Curve::linear(vec![
+            CurvePoint {
+                position: 0.0,
+                value: 0.0,
+            },
+            CurvePoint {
+                position: 1.0,
+                value: 1.0,
+            },
+        ])));
         let mut values = vec![("beats", ParamValue::Marks(Some(mark_key)))];
-        let falloff = ParamValue::Curve(CurveValue::Literal(Curve {
-            points: vec![
-                CurvePoint {
-                    position: 0.0,
-                    value: 1.0,
-                },
-                CurvePoint {
-                    position: 1.0,
-                    value: 0.0,
-                },
-            ],
-        }));
+        let falloff = ParamValue::Curve(CurveValue::Literal(Curve::linear(vec![
+            CurvePoint {
+                position: 0.0,
+                value: 1.0,
+            },
+            CurvePoint {
+                position: 1.0,
+                value: 0.0,
+            },
+        ])));
         if pulse {
             values.extend([
                 ("accent", gradient),

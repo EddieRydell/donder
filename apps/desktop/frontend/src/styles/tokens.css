@@ -80,6 +80,10 @@
   --donder-automation-curve-shadow: rgb(2 7 9 / 78%);
   --donder-automation-point-fill: #eaf8ff;
   --donder-automation-point-stroke: #0a1013;
+  --donder-curve-area-top: rgb(142 202 230 / 17%);
+  --donder-curve-area-bottom: rgb(142 202 230 / 1%);
+  --donder-curve-header-bg: #15171b;
+  --donder-curve-header-bg-active: #1a1d22;
   --donder-automation-label: #d7edf7;
   --donder-automation-label-muted: #83a3b2;
   --donder-accent-subtle: rgb(174 180 188 / 14%);
@@ -237,6 +241,7 @@
   --donder-inspector-padding: var(--donder-space-12);
   --donder-inspector-section-spacing: var(--donder-space-12);
   --donder-curve-gradient-height: 54px;
+  --donder-curve-header-height: 22px;
   --donder-curve-point-row-height: 22px;
   --donder-color-picker-trigger-width: 28px;
   --donder-small-icon-button-width: 30px;

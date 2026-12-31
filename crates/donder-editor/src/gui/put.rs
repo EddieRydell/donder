@@ -10,7 +10,7 @@ use donder_project_io::ProjectSession;
 
 use super::description::normalized;
 use super::model::{
-    chosen_effect, clip_scope, curve_from_points, identifier, param_value_from_gui, parse_color,
+    chosen_effect, clip_scope, curve_from_dto, identifier, param_value_from_gui, parse_color,
     target_from_gui, typed_name,
 };
 use super::{GuiMutationError, ResolvedGuiObject, checked_gui_duration, checked_gui_span};
@@ -218,8 +218,8 @@ fn set(
             marks.sort_by_key(|mark| mark.time.0);
             collection.marks = marks;
         }
-        (M::Clip(clip), Some(F::Points), V::Curve { points }) => {
-            let mut curve = curve_from_points(points);
+        (M::Clip(clip), Some(F::Points), V::Curve { curve }) => {
+            let mut curve = curve_from_dto(curve);
             super::model::collapse_coincident_points(&mut curve);
             automation(clip)?.curve = donder_model::AutomationCurve::Manual(curve);
         }
@@ -310,8 +310,8 @@ fn put_object(
             console.frame_rate = count;
             session.put((object.id(), console))?;
         }
-        (ObjectKind::Curve, Some(F::Points), V::Curve { points }) => {
-            super::library::edit_curve(session, object, points)?;
+        (ObjectKind::Curve, Some(F::Points), V::Curve { curve }) => {
+            super::library::edit_curve(session, object, curve)?;
         }
         (ObjectKind::Gradient, Some(F::Points), V::Gradient { gradient }) => {
             super::library::edit_gradient(session, object, gradient)?;

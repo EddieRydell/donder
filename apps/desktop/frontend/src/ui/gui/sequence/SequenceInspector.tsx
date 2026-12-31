@@ -123,7 +123,7 @@ function ClipInspectorPanel({ document }: { document: SequenceGuiDocument }) {
           ? <Button icon={AudioWaveform} onClick={() => void put(site({ type: "clip", id: clip.id }, { type: "points" }), { type: "audioCurve", settings: defaultAudioCurve() })}>Follow audio</Button>
           : <AudioCurveEditor name="Curve" settings={clip.content.audio} range={null} hold={null} responseEditor={CurveParam}
             commit={async (settings) => { await put(site({ type: "clip", id: clip.id }, { type: "points" }), { type: "audioCurve", settings }); }}
-            bake={async (points) => { await put(site({ type: "clip", id: clip.id }, { type: "points" }), { type: "curve", points }); }} />}
+            bake={async (curve) => { await put(site({ type: "clip", id: clip.id }, { type: "points" }), { type: "curve", curve }); }} />}
       </> : <ClipFields clips={clips} details={details} adapter={adapter} />}
     </AudioWindow.Provider>
     <DeleteButton onDelete={deleteClips} />

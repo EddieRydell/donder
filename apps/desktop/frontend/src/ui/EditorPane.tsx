@@ -181,15 +181,20 @@ export function EditorPane({
     );
   }
 
-  const onProjectHub = guiShell && viewMode === "gui" && nextGuiView === "project";
+  const awaitingGui = guiShell
+    && activeSyntax !== "script"
+    && (snapshot.projectHealth === "checking" || (viewMode !== "gui" && activeSyntax === "data"));
+  const showGui = viewMode === "gui"
+    || (awaitingGui && guiDocument !== null && displayedProjectHealth(snapshot, settledHealth) === "ready");
+  const onProjectHub = guiShell && showGui && nextGuiView === "project";
   const hubResidentEditor = guiShell
-    && viewMode === "gui"
+    && showGui
     && nextGuiView !== "project"
     && isHubResidentKind(nextGuiView)
     && projectDoc !== null;
   const showTopBreadcrumb = guiShell
-    ? !onProjectHub && !hubResidentEditor && (viewMode === "gui" || activeBuffer?.syntax === "script")
-    : viewMode === "gui";
+    ? !onProjectHub && !hubResidentEditor && (showGui || activeBuffer?.syntax === "script")
+    : showGui;
 
   const guiProjection = (
     <div className="gui-projection" inert={interactionPending} aria-busy={interactionPending}>
@@ -249,7 +254,7 @@ export function EditorPane({
           <Button icon={Save} onClick={() => activeBuffer !== null && void runSnapshotCommand(() => commands.resolveExternalConflict(snapshot.projectEpoch, activeBuffer.path, activeBuffer.documentRevision, "keepWorkingCopy"))}>Keep mine</Button>
         </div>
       )}
-      {viewMode === "gui" ? (
+      {showGui ? (
         hubResidentEditor ? (
           <div className="project-hub">
             <ProjectHubRail
@@ -263,6 +268,8 @@ export function EditorPane({
             </div>
           </div>
         ) : guiProjection
+      ) : awaitingGui ? (
+        <div className="gui-loading-placeholder" aria-busy="true" />
       ) : (
         <div className={`resource-editor-frame ${activeConflicted ? "conflicted" : ""}`}>
           {activePath !== null && (

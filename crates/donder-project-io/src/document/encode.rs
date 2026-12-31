@@ -1003,12 +1003,14 @@ fn audio_curve(settings: &donder_model::AudioCurve) -> types::InlineCurve {
         offset: settings.offset,
         response: types::CurveValue {
             points: curve_points(&settings.response),
+            tensions: settings.response.tensions.clone(),
         },
     }
 }
 fn curve_value(curve: &Curve) -> types::InlineCurve {
     types::InlineCurve::Curve {
         points: curve_points(curve),
+        tensions: curve.tensions.clone(),
     }
 }
 
@@ -1024,6 +1026,7 @@ pub(crate) fn curve_document(definition: &donder_model::CurveDefinition) -> type
     types::Curve {
         description: definition.description.clone(),
         points: curve_points(&definition.curve),
+        tensions: definition.curve.tensions.clone(),
     }
 }
 

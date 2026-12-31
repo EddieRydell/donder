@@ -63,7 +63,8 @@ impl Used<'_> {
             Item::Bits(_) => unreachable!("literal"),
             Item::Color(_) => c.colors += 1,
             Item::Curve(i) => {
-                let n = pool.curves[i as usize].0.points.len().max(1);
+                let n = donder_language::sampling::flattened_curve_len(&pool.curves[i as usize].0)
+                    .max(1);
                 c.curves += 1;
                 c.curve_points += n;
                 c.curve_areas += n;

@@ -100,11 +100,11 @@ impl AudioCurve {
         duration: SampleDuration,
     ) -> Curve {
         self.resolve(project, audio, start, duration)
-            .unwrap_or_else(|| Curve {
-                points: vec![CurvePoint {
+            .unwrap_or_else(|| {
+                Curve::linear(vec![CurvePoint {
                     position: 0.,
                     value: 0.,
-                }],
+                }])
             })
     }
     /// Smooth in song time, then cut an exact window, interpolating both edges.
@@ -197,7 +197,7 @@ impl AudioCurve {
         }
         let mut flags = keep.into_iter();
         points.retain(|_| flags.next() == Some(true));
-        Curve { points }
+        Curve::linear(points)
     }
 }
 
@@ -215,18 +215,16 @@ mod tests {
             floor: 0.,
             invert: false,
             offset: 0.,
-            response: Curve {
-                points: vec![
-                    CurvePoint {
-                        position: 0.,
-                        value: 0.,
-                    },
-                    CurvePoint {
-                        position: 1.,
-                        value: 1.,
-                    },
-                ],
-            },
+            response: Curve::linear(vec![
+                CurvePoint {
+                    position: 0.,
+                    value: 0.,
+                },
+                CurvePoint {
+                    position: 1.,
+                    value: 1.,
+                },
+            ]),
         }
     }
     #[test]

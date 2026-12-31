@@ -266,18 +266,16 @@ impl ParamValue {
             Type::Float => Some(Self::Float(0.0_f32.clamp(min, max))),
             Type::Bool => Some(Self::Bool(false)),
             Type::Color => Some(Self::Color(color)),
-            Type::Curve => Some(Self::Curve(CurveValue::Literal(Curve {
-                points: vec![
-                    donder_language::values::CurvePoint {
-                        position: 0.0,
-                        value: 1.0,
-                    },
-                    donder_language::values::CurvePoint {
-                        position: 1.0,
-                        value: 0.0,
-                    },
-                ],
-            }))),
+            Type::Curve => Some(Self::Curve(CurveValue::Literal(Curve::linear(vec![
+                donder_language::values::CurvePoint {
+                    position: 0.0,
+                    value: 1.0,
+                },
+                donder_language::values::CurvePoint {
+                    position: 1.0,
+                    value: 0.0,
+                },
+            ])))),
             Type::Gradient => Some(Self::Gradient(GradientValue::Literal(Gradient {
                 space: donder_language::values::GradientSpace::LinearRgb,
                 stops: vec![donder_language::values::GradientStop {

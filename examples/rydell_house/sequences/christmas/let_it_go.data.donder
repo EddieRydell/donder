@@ -96,7 +96,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #2458ff), (1.0, #3517bc)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.09, 0.42), (0.33, 0.42), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.09, 0.42), (0.33, 0.42), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -115,9 +118,10 @@ Sequence let_it_go {
             stops: [(0.0, #090965), (0.333333, #1922b2), (0.666667, #2859ff), (1.0, #28bddd)],
           },
           turns: 0.64,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [(0.0, 0.0), (0.2, 0.28), (0.4, 0.14), (0.6, 0.46), (0.8, 0.25), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -138,6 +142,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -158,6 +163,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -178,6 +184,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -198,6 +205,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -213,7 +221,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #2458ff), (1.0, #3517bc)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.09, 0.42), (0.33, 0.42), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.09, 0.42), (0.33, 0.42), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -233,6 +244,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -253,6 +265,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -268,7 +281,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #2458ff), (1.0, #3517bc)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.09, 0.42), (0.33, 0.42), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.09, 0.42), (0.33, 0.42), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -290,8 +306,12 @@ Sequence let_it_go {
           width: 0.34,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.52), (0.78, 0.52), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.52), (0.78, 0.52), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -311,6 +331,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -331,6 +352,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -351,6 +373,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -371,6 +394,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -393,6 +417,7 @@ Sequence let_it_go {
           tail: 0.112,
           level: Curve {
             points: [(0.0, 0.0), (0.2, 0.31), (0.4, 0.18), (0.6, 0.52), (0.8, 0.67), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -413,6 +438,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -431,7 +457,10 @@ Sequence let_it_go {
             space: Oklab,
             stops: [(0.0, #24178d), (0.333333, #2372ff), (0.666667, #50f5ff), (1.0, #f3ffff)],
           },
-          strength: Curve { points: [(0.0, 0.0), (0.12, 0.29), (0.7, 0.29), (1.0, 0.0)] },
+          strength: Curve {
+            points: [(0.0, 0.0), (0.12, 0.29), (0.7, 0.29), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           seed: 5.48,
           pace: 0.31,
         },
@@ -448,7 +477,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #2458ff), (1.0, #3517bc)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.09, 0.42), (0.33, 0.42), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.09, 0.42), (0.33, 0.42), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -468,6 +500,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -488,6 +521,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -512,12 +546,14 @@ Sequence let_it_go {
               (0.0, 0.0), (0.166667, 0.29), (0.333333, 0.51), (0.5, 0.87), (0.666667, 1.0),
               (0.833333, 1.0), (1.0, 1.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.0), (0.166667, 0.18), (0.333333, 0.54), (0.5, 0.85), (0.666667, 0.67),
               (0.833333, 0.31), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -533,7 +569,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #2458ff), (1.0, #3517bc)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.09, 0.42), (0.33, 0.42), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.09, 0.42), (0.33, 0.42), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -553,6 +592,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -573,6 +613,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -593,6 +634,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -613,6 +655,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -628,7 +671,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #2458ff), (1.0, #3517bc)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.09, 0.42), (0.33, 0.42), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.09, 0.42), (0.33, 0.42), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -648,6 +694,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -668,6 +715,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -683,7 +731,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #2458ff), (1.0, #3517bc)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.09, 0.42), (0.33, 0.42), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.09, 0.42), (0.33, 0.42), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -703,6 +754,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -725,8 +777,12 @@ Sequence let_it_go {
           width: 0.34,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.52), (0.78, 0.52), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.52), (0.78, 0.52), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -746,6 +802,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -766,6 +823,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -786,6 +844,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -806,6 +865,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -821,7 +881,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #2458ff), (1.0, #3517bc)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.09, 0.42), (0.33, 0.42), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.09, 0.42), (0.33, 0.42), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -841,6 +904,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -861,6 +925,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -880,9 +945,10 @@ Sequence let_it_go {
             stops: [(0.0, #080c6d), (0.333333, #1d37e9), (0.666667, #38a0ff), (1.0, #99f7ff)],
           },
           turns: 0.53,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [(0.0, 0.0), (0.2, 0.52), (0.4, 0.41), (0.6, 0.18), (0.8, 0.31), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -902,9 +968,10 @@ Sequence let_it_go {
             stops: [(0.0, #101489), (0.333333, #134bff), (0.666667, #18dde9), (1.0, #a8ffff)],
           },
           turns: -0.49,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [(0.0, 0.0), (0.2, 0.48), (0.4, 0.34), (0.6, 0.2), (0.8, 0.46), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -920,7 +987,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffab6c), (1.0, #ffe3c5)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.27, 0.68), (0.76, 0.68), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.27, 0.68), (0.76, 0.68), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -942,8 +1012,12 @@ Sequence let_it_go {
           width: 0.17,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.64), (0.78, 0.64), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.64), (0.78, 0.64), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -963,7 +1037,10 @@ Sequence let_it_go {
           },
           speed: 0.37,
           tail: 0.21,
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.71), (0.7, 0.71), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 0.71), (0.7, 0.71), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -983,8 +1060,11 @@ Sequence let_it_go {
           },
           path: Close,
           width: 0.26,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.73), (0.78, 0.73), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.73), (0.78, 0.73), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1002,7 +1082,10 @@ Sequence let_it_go {
             space: Oklab,
             stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
           },
-          strength: Curve { points: [(0.0, 0.0), (0.12, 0.31), (0.7, 0.31), (1.0, 0.0)] },
+          strength: Curve {
+            points: [(0.0, 0.0), (0.12, 0.31), (0.7, 0.31), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           seed: 17.59,
           pace: 0.26,
         },
@@ -1024,8 +1107,11 @@ Sequence let_it_go {
           },
           path: Close,
           width: 0.29,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.62), (0.78, 0.62), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.62), (0.78, 0.62), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1040,7 +1126,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffb369), (1.0, #ff864d)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.24, 0.9), (0.85, 0.9), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.24, 0.9), (0.85, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1057,6 +1146,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffe8c5), (1.0, #c285ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.69), (0.16, 0.5589), (0.51, 0.2415), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1074,6 +1164,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffe8c5), (1.0, #c285ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.69), (0.16, 0.5589), (0.51, 0.2415), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1089,7 +1180,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffb89a), (1.0, #8965ff)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.21, 0.86), (0.7, 0.86), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.21, 0.86), (0.7, 0.86), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1106,6 +1200,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffe8c5), (1.0, #c285ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.69), (0.16, 0.5589), (0.51, 0.2415), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1126,10 +1221,12 @@ Sequence let_it_go {
           },
           motion: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 1.41,
           level: Curve {
             points: [(0.0, 0.0), (0.2, 0.42), (0.4, 0.79), (0.6, 0.88), (0.8, 0.55), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1151,8 +1248,12 @@ Sequence let_it_go {
           turns: -1.87,
           motion: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.8), (0.7, 0.8), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 0.8), (0.7, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1172,7 +1273,10 @@ Sequence let_it_go {
           },
           speed: -0.76,
           tail: 0.24,
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.76), (0.7, 0.76), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 0.76), (0.7, 0.76), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1192,8 +1296,11 @@ Sequence let_it_go {
           },
           path: Wings,
           width: 0.22,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.73), (0.78, 0.73), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.73), (0.78, 0.73), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1213,8 +1320,11 @@ Sequence let_it_go {
           },
           path: Close,
           width: 0.24,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.87), (0.78, 0.87), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.87), (0.78, 0.87), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1233,9 +1343,10 @@ Sequence let_it_go {
             stops: [(0.0, #080c6d), (0.333333, #1d37e9), (0.666667, #38a0ff), (1.0, #99f7ff)],
           },
           turns: 0.39,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [(0.0, 0.0), (0.25, 0.39), (0.5, 0.19), (0.75, 0.32), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1253,6 +1364,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffde9), (1.0, #6696ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.69), (0.16, 0.5589), (0.51, 0.2415), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1270,6 +1382,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffde9), (1.0, #6696ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.69), (0.16, 0.5589), (0.51, 0.2415), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1287,6 +1400,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffde9), (1.0, #6696ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.69), (0.16, 0.5589), (0.51, 0.2415), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1302,7 +1416,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffd598), (1.0, #ad68fc)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.21, 0.83), (0.7, 0.83), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.21, 0.83), (0.7, 0.83), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1319,6 +1436,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffde9), (1.0, #6696ff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.69), (0.16, 0.5589), (0.51, 0.2415), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1339,6 +1457,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1359,6 +1478,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1379,6 +1499,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1398,12 +1519,13 @@ Sequence let_it_go {
             stops: [(0.0, #090965), (0.333333, #1922b2), (0.666667, #2859ff), (1.0, #28bddd)],
           },
           turns: 0.88,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [
               (0.0, 0.0), (0.04, 0.57), (0.35, 0.34), (0.56, 0.52), (0.8, 0.81), (0.95, 0.62),
               (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1424,8 +1546,11 @@ Sequence let_it_go {
           },
           path: Close,
           width: 0.24,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1442,6 +1567,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #87dfff), (1.0, #353bfd)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.91), (0.16, 0.7371), (0.51, 0.3185), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1463,9 +1589,11 @@ Sequence let_it_go {
           turns: -2.02,
           motion: Curve {
             points: [(0.0, 0.0), (0.2, 0.27), (0.4, 0.55), (0.6, 0.63), (0.8, 0.78), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [(0.0, 0.0), (0.2, 0.32), (0.4, 0.61), (0.6, 0.23), (0.8, 0.82), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1486,8 +1614,11 @@ Sequence let_it_go {
           },
           path: Close,
           width: 0.24,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1504,6 +1635,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #87dfff), (1.0, #353bfd)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.91), (0.16, 0.7371), (0.51, 0.3185), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1524,8 +1656,11 @@ Sequence let_it_go {
           },
           path: Close,
           width: 0.24,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1542,6 +1677,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #87dfff), (1.0, #353bfd)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.91), (0.16, 0.7371), (0.51, 0.3185), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1562,8 +1698,11 @@ Sequence let_it_go {
           },
           path: Close,
           width: 0.24,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1580,6 +1719,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #87dfff), (1.0, #353bfd)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.91), (0.16, 0.7371), (0.51, 0.3185), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1600,8 +1740,11 @@ Sequence let_it_go {
           },
           path: Close,
           width: 0.24,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1618,6 +1761,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #87dfff), (1.0, #353bfd)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.91), (0.16, 0.7371), (0.51, 0.3185), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1638,8 +1782,11 @@ Sequence let_it_go {
           },
           path: Close,
           width: 0.24,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1656,6 +1803,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #87dfff), (1.0, #353bfd)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.91), (0.16, 0.7371), (0.51, 0.3185), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1673,6 +1821,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #87dfff), (1.0, #353bfd)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.91), (0.16, 0.7371), (0.51, 0.3185), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1695,8 +1844,12 @@ Sequence let_it_go {
           width: 0.35,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.73), (0.78, 0.73), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.73), (0.78, 0.73), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1714,7 +1867,10 @@ Sequence let_it_go {
             space: Oklab,
             stops: [(0.0, #24178d), (0.333333, #2372ff), (0.666667, #50f5ff), (1.0, #f3ffff)],
           },
-          strength: Curve { points: [(0.0, 0.0), (0.53, 0.67), (0.84, 0.67), (1.0, 0.0)] },
+          strength: Curve {
+            points: [(0.0, 0.0), (0.53, 0.67), (0.84, 0.67), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           seed: 52.46,
           pace: 0.63,
         },
@@ -1736,8 +1892,11 @@ Sequence let_it_go {
           },
           path: Close,
           width: 0.28,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1757,6 +1916,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1774,6 +1934,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #87dfff), (1.0, #353bfd)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.91), (0.16, 0.7371), (0.51, 0.3185), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1794,6 +1955,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1814,6 +1976,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1829,7 +1992,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #82dfff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.37, 0.97), (0.81, 0.97), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.37, 0.97), (0.81, 0.97), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1849,6 +2015,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1869,6 +2036,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1888,12 +2056,13 @@ Sequence let_it_go {
             stops: [(0.0, #080c6d), (0.333333, #1d37e9), (0.666667, #38a0ff), (1.0, #99f7ff)],
           },
           turns: -0.93,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [
               (0.0, 0.0), (0.125, 0.31), (0.25, 0.18), (0.375, 0.58), (0.5, 0.31), (0.625, 0.16),
               (0.75, 0.28), (0.875, 0.64), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1914,6 +2083,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1935,8 +2105,12 @@ Sequence let_it_go {
           turns: 0.26,
           growth: Curve {
             points: [(0.0, 0.0), (0.2, 0.73), (0.4, 0.78), (0.6, 1.0), (0.8, 1.0), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.21, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.21, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1956,6 +2130,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -1978,8 +2153,12 @@ Sequence let_it_go {
           width: 0.25,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -1996,6 +2175,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #e2ffff), (1.0, #0aafff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2016,6 +2196,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.84), (0.16, 0.6804), (0.51, 0.294), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2036,6 +2217,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2056,6 +2238,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2078,8 +2261,12 @@ Sequence let_it_go {
           width: 0.25,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2096,6 +2283,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #e2ffff), (1.0, #0aafff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2116,6 +2304,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.84), (0.16, 0.6804), (0.51, 0.294), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2136,7 +2325,10 @@ Sequence let_it_go {
           },
           speed: -0.75,
           tail: 0.27,
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.81), (0.7, 0.81), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 0.81), (0.7, 0.81), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2158,8 +2350,12 @@ Sequence let_it_go {
           width: 0.33,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.93), (0.78, 0.93), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.93), (0.78, 0.93), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2179,6 +2375,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2199,6 +2396,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2220,8 +2418,12 @@ Sequence let_it_go {
           turns: 1.66,
           motion: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.93), (0.7, 0.93), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 0.93), (0.7, 0.93), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2243,8 +2445,12 @@ Sequence let_it_go {
           width: 0.25,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2261,6 +2467,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #e2ffff), (1.0, #0aafff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2281,6 +2488,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.84), (0.16, 0.6804), (0.51, 0.294), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2301,6 +2509,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2321,6 +2530,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2343,8 +2553,12 @@ Sequence let_it_go {
           width: 0.25,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2361,6 +2575,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #e2ffff), (1.0, #0aafff)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2381,6 +2596,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.84), (0.16, 0.6804), (0.51, 0.294), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2399,9 +2615,12 @@ Sequence let_it_go {
             space: Oklab,
             stops: [(0.0, #24178d), (0.333333, #2372ff), (0.666667, #50f5ff), (1.0, #f3ffff)],
           },
-          motion: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          motion: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           turns: 0.77,
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.84), (0.7, 0.84), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 0.84), (0.7, 0.84), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2421,8 +2640,11 @@ Sequence let_it_go {
           },
           path: Close,
           width: 0.29,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2439,6 +2661,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #28bddd), (1.0, #1220ec)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2458,12 +2681,13 @@ Sequence let_it_go {
             stops: [(0.0, #23076d), (0.333333, #7040fb), (0.666667, #ed95ff), (1.0, #fff9ff)],
           },
           turns: 0.94,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [
               (0.0, 0.0), (0.166667, 0.81), (0.333333, 0.62), (0.5, 0.45), (0.666667, 0.78),
               (0.833333, 0.31), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2485,8 +2709,12 @@ Sequence let_it_go {
           turns: -0.42,
           growth: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.21, 0.97), (0.66, 0.97), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.21, 0.97), (0.66, 0.97), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2508,8 +2736,12 @@ Sequence let_it_go {
           width: 0.29,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.95), (0.78, 0.95), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.95), (0.78, 0.95), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2524,7 +2756,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff3bd), (1.0, #f49fea)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.21, 0.89), (0.7, 0.89), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.21, 0.89), (0.7, 0.89), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2546,8 +2781,12 @@ Sequence let_it_go {
           width: 0.29,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.95), (0.78, 0.95), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.95), (0.78, 0.95), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2565,9 +2804,12 @@ Sequence let_it_go {
             space: Oklab,
             stops: [(0.0, #160e8c), (0.333333, #006bdd), (0.666667, #03eaee), (1.0, #f8fffe)],
           },
-          motion: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          motion: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           turns: -1.18,
-          level: Curve { points: [(0.0, 0.0), (0.27, 0.78), (0.65, 0.78), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.27, 0.78), (0.65, 0.78), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2587,7 +2829,10 @@ Sequence let_it_go {
           },
           speed: 0.83,
           tail: 0.22,
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.91), (0.7, 0.91), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 0.91), (0.7, 0.91), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2602,7 +2847,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffc786), (1.0, #ffdc9c)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.21, 0.94), (0.7, 0.94), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.21, 0.94), (0.7, 0.94), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2620,7 +2868,10 @@ Sequence let_it_go {
             space: Oklab,
             stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
           },
-          strength: Curve { points: [(0.0, 0.0), (0.12, 0.31), (0.7, 0.31), (1.0, 0.0)] },
+          strength: Curve {
+            points: [(0.0, 0.0), (0.12, 0.31), (0.7, 0.31), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           seed: 83.83,
           pace: 0.29,
         },
@@ -2642,6 +2893,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2662,6 +2914,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2681,12 +2934,13 @@ Sequence let_it_go {
             stops: [(0.0, #0d1885), (0.333333, #006cec), (0.666667, #01e4b1), (1.0, #cfffff)],
           },
           turns: 1.83,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [
               (0.0, 0.0), (0.142857, 0.52), (0.285714, 0.35), (0.428571, 0.58), (0.571429, 0.32),
               (0.714286, 0.53), (0.857143, 0.76), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2707,6 +2961,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2731,9 +2986,11 @@ Sequence let_it_go {
               (0.0, 0.0), (0.166667, 0.17), (0.333333, 0.26), (0.5, 0.49), (0.666667, 0.59),
               (0.833333, 0.81), (1.0, 1.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [(0.0, 0.0), (0.2, 0.74), (0.4, 0.91), (0.6, 0.72), (0.8, 0.31), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2754,6 +3011,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2771,6 +3029,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2791,7 +3050,10 @@ Sequence let_it_go {
           },
           speed: -0.9,
           tail: 0.23,
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.81), (0.7, 0.81), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 0.81), (0.7, 0.81), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -2808,6 +3070,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2828,6 +3091,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.8), (0.16, 0.648), (0.51, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2845,6 +3109,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2865,6 +3130,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.8), (0.16, 0.648), (0.51, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2882,6 +3148,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2902,6 +3169,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.8), (0.16, 0.648), (0.51, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2919,6 +3187,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2939,6 +3208,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.8), (0.16, 0.648), (0.51, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2956,6 +3226,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2976,6 +3247,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.8), (0.16, 0.648), (0.51, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -2993,6 +3265,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3013,6 +3286,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.8), (0.16, 0.648), (0.51, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3030,6 +3304,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3050,6 +3325,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.8), (0.16, 0.648), (0.51, 0.28), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3069,9 +3345,10 @@ Sequence let_it_go {
             stops: [(0.0, #061c98), (0.333333, #007df4), (0.666667, #13f8bd), (1.0, #9c99ff)],
           },
           turns: 0.93,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [(0.0, 0.0), (0.2, 0.55), (0.4, 0.31), (0.6, 0.66), (0.8, 0.84), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3094,8 +3371,12 @@ Sequence let_it_go {
           width: 0.34,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.86), (0.78, 0.86), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.86), (0.78, 0.86), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -3112,6 +3393,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3129,6 +3411,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3146,6 +3429,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3163,6 +3447,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3180,6 +3465,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3197,6 +3483,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3214,6 +3501,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3231,6 +3519,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3253,8 +3542,12 @@ Sequence let_it_go {
           width: 0.34,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.86), (0.78, 0.86), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.86), (0.78, 0.86), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -3271,6 +3564,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3292,8 +3586,12 @@ Sequence let_it_go {
           turns: 0.2,
           growth: Curve {
             points: [(0.0, 1.0), (0.25, 0.83), (0.5, 0.44), (0.75, 0.24), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.09, 0.75), (0.63, 0.75), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.09, 0.75), (0.63, 0.75), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -3310,6 +3608,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3327,6 +3626,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3344,6 +3644,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3361,6 +3662,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3378,6 +3680,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3395,6 +3698,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3412,6 +3716,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3434,8 +3739,12 @@ Sequence let_it_go {
           width: 0.34,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.86), (0.78, 0.86), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.86), (0.78, 0.86), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -3452,6 +3761,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3469,6 +3779,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3486,6 +3797,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3503,6 +3815,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3520,6 +3833,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3537,6 +3851,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3554,6 +3869,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3571,6 +3887,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3591,8 +3908,11 @@ Sequence let_it_go {
           },
           path: Open,
           width: 0.25,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.97), (0.78, 0.97), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.97), (0.78, 0.97), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -3614,8 +3934,12 @@ Sequence let_it_go {
           width: 0.34,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.86), (0.78, 0.86), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.86), (0.78, 0.86), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -3636,8 +3960,12 @@ Sequence let_it_go {
           turns: -2.29,
           motion: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.29, 0.9), (0.79, 0.9), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.29, 0.9), (0.79, 0.9), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -3654,6 +3982,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3674,7 +4003,10 @@ Sequence let_it_go {
           },
           speed: -0.82,
           tail: 0.26,
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.92), (0.7, 0.92), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 0.92), (0.7, 0.92), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -3691,6 +4023,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3708,6 +4041,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3725,6 +4059,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3742,6 +4077,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3759,6 +4095,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3776,6 +4113,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3793,6 +4131,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #95fffa), (1.0, #009dda)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3812,12 +4151,13 @@ Sequence let_it_go {
             stops: [(0.0, #061c98), (0.333333, #007df4), (0.666667, #13f8bd), (1.0, #9c99ff)],
           },
           turns: -1.62,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [
               (0.0, 0.0), (0.142857, 0.59), (0.285714, 0.46), (0.428571, 0.7), (0.571429, 0.49),
               (0.714286, 0.88), (0.857143, 0.86), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3838,8 +4178,11 @@ Sequence let_it_go {
           },
           path: Rise,
           width: 0.22,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.87), (0.78, 0.87), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.87), (0.78, 0.87), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -3859,8 +4202,11 @@ Sequence let_it_go {
           },
           path: Open,
           width: 0.22,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.87), (0.78, 0.87), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.87), (0.78, 0.87), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -3881,8 +4227,12 @@ Sequence let_it_go {
           turns: -0.32,
           growth: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.36, 0.94), (0.76, 0.94), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.36, 0.94), (0.76, 0.94), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -3902,6 +4252,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3922,6 +4273,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3942,6 +4294,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3962,6 +4315,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -3982,8 +4336,11 @@ Sequence let_it_go {
           },
           path: East,
           width: 0.22,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.87), (0.78, 0.87), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.87), (0.78, 0.87), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -4000,6 +4357,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffccc), (1.0, #ea66c6)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4017,6 +4375,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffccc), (1.0, #ea66c6)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4037,8 +4396,11 @@ Sequence let_it_go {
           },
           path: West,
           width: 0.22,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.87), (0.78, 0.87), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.87), (0.78, 0.87), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -4055,6 +4417,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffccc), (1.0, #ea66c6)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4072,6 +4435,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fffccc), (1.0, #ea66c6)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.83), (0.16, 0.6723), (0.51, 0.2905), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4092,8 +4456,11 @@ Sequence let_it_go {
           },
           path: Close,
           width: 0.22,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.87), (0.78, 0.87), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.87), (0.78, 0.87), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -4115,8 +4482,12 @@ Sequence let_it_go {
           width: 0.35,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -4134,7 +4505,10 @@ Sequence let_it_go {
             space: Oklab,
             stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
           },
-          strength: Curve { points: [(0.0, 0.0), (0.55, 0.93), (0.85, 0.93), (1.0, 0.0)] },
+          strength: Curve {
+            points: [(0.0, 0.0), (0.55, 0.93), (0.85, 0.93), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           seed: 116.47,
           pace: 0.81,
         },
@@ -4151,7 +4525,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #459afa), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.42, 1.0), (0.87, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.42, 1.0), (0.87, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -4171,6 +4548,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.92), (0.16, 0.7452), (0.51, 0.322), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4191,6 +4569,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.92), (0.16, 0.7452), (0.51, 0.322), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4211,6 +4590,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.92), (0.16, 0.7452), (0.51, 0.322), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4231,6 +4611,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.92), (0.16, 0.7452), (0.51, 0.322), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4251,6 +4632,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.92), (0.16, 0.7452), (0.51, 0.322), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4271,6 +4653,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.92), (0.16, 0.7452), (0.51, 0.322), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4291,6 +4674,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.92), (0.16, 0.7452), (0.51, 0.322), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4311,6 +4695,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4330,12 +4715,13 @@ Sequence let_it_go {
             stops: [(0.0, #0d1885), (0.333333, #006cec), (0.666667, #01e4b1), (1.0, #cfffff)],
           },
           turns: -1.71,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [
               (0.0, 0.0), (0.125, 0.91), (0.25, 0.72), (0.375, 0.89), (0.5, 0.55), (0.625, 0.93),
               (0.75, 0.68), (0.875, 0.91), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4357,8 +4743,12 @@ Sequence let_it_go {
           turns: 2.6,
           motion: Curve {
             points: [(0.0, 0.0), (0.2, 0.28), (0.4, 0.51), (0.6, 0.66), (0.8, 0.82), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.15, 1.0), (0.83, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.15, 1.0), (0.83, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -4378,6 +4768,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4400,8 +4791,12 @@ Sequence let_it_go {
           width: 0.3,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -4418,6 +4813,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #d7ffff), (1.0, #0499fa)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4438,7 +4834,10 @@ Sequence let_it_go {
           },
           speed: -1.17,
           tail: 0.24,
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.95), (0.7, 0.95), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 0.95), (0.7, 0.95), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -4458,6 +4857,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4475,6 +4875,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #70f8ff), (1.0, #1543d8)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4492,6 +4893,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #f3ffff), (1.0, #006cec)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4512,6 +4914,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4532,6 +4935,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4549,6 +4953,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #70f8ff), (1.0, #1543d8)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4569,6 +4974,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4591,8 +4997,12 @@ Sequence let_it_go {
           width: 0.3,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -4609,6 +5019,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #d7ffff), (1.0, #0499fa)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4629,6 +5040,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4646,6 +5058,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #70f8ff), (1.0, #1543d8)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4663,6 +5076,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #f3ffff), (1.0, #006cec)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4683,6 +5097,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4700,6 +5115,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #70f8ff), (1.0, #1543d8)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4718,7 +5134,10 @@ Sequence let_it_go {
             space: Oklab,
             stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
           },
-          strength: Curve { points: [(0.0, 0.0), (0.12, 0.7), (0.7, 0.7), (1.0, 0.0)] },
+          strength: Curve {
+            points: [(0.0, 0.0), (0.12, 0.7), (0.7, 0.7), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           seed: 124.36,
           pace: 0.74,
         },
@@ -4742,8 +5161,12 @@ Sequence let_it_go {
           width: 0.31,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -4763,6 +5186,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4783,6 +5207,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4800,6 +5225,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #70f8ff), (1.0, #1543d8)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4820,6 +5246,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4840,6 +5267,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4860,6 +5288,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4877,6 +5306,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #70f8ff), (1.0, #1543d8)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4897,6 +5327,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4917,6 +5348,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4937,6 +5369,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4954,6 +5387,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #70f8ff), (1.0, #1543d8)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4974,6 +5408,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -4994,6 +5429,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5015,8 +5451,12 @@ Sequence let_it_go {
           turns: 0.28,
           growth: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.21, 1.0), (0.74, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.21, 1.0), (0.74, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -5033,6 +5473,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #70f8ff), (1.0, #1543d8)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5053,6 +5494,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5075,8 +5517,12 @@ Sequence let_it_go {
           width: 0.3,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -5093,6 +5539,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #d7ffff), (1.0, #0499fa)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5113,6 +5560,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5130,6 +5578,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #70f8ff), (1.0, #1543d8)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5147,6 +5596,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #f3ffff), (1.0, #006cec)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5167,6 +5617,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5187,6 +5638,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5204,6 +5656,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #70f8ff), (1.0, #1543d8)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5224,6 +5677,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5246,8 +5700,12 @@ Sequence let_it_go {
           width: 0.3,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -5264,6 +5722,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #d7ffff), (1.0, #0499fa)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5284,6 +5743,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5301,6 +5761,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #70f8ff), (1.0, #1543d8)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5318,6 +5779,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #f3ffff), (1.0, #006cec)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5338,6 +5800,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5355,6 +5818,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #70f8ff), (1.0, #1543d8)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5377,8 +5841,12 @@ Sequence let_it_go {
           width: 0.31,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -5398,6 +5866,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5418,6 +5887,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5435,6 +5905,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #70f8ff), (1.0, #1543d8)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5455,6 +5926,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5475,6 +5947,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5495,6 +5968,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5512,6 +5986,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #70f8ff), (1.0, #1543d8)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5532,6 +6007,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5552,6 +6028,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5572,6 +6049,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.87), (0.16, 0.7047), (0.51, 0.3045), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5592,6 +6070,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.87), (0.16, 0.7047), (0.51, 0.3045), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5612,6 +6091,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.87), (0.16, 0.7047), (0.51, 0.3045), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5631,9 +6111,10 @@ Sequence let_it_go {
             stops: [(0.0, #23076d), (0.333333, #7040fb), (0.666667, #ed95ff), (1.0, #fff9ff)],
           },
           turns: 1.07,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [(0.0, 0.0), (0.2, 1.0), (0.4, 0.53), (0.6, 0.84), (0.8, 0.62), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5654,6 +6135,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.87), (0.16, 0.7047), (0.51, 0.3045), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5676,8 +6158,12 @@ Sequence let_it_go {
           width: 0.35,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -5692,7 +6178,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #b1ffff), (1.0, #05ade2)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.09, 0.94), (0.72, 0.94), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.09, 0.94), (0.72, 0.94), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -5712,8 +6201,12 @@ Sequence let_it_go {
           },
           build: Curve {
             points: [(0.0, 0.0), (0.2, 0.49), (0.4, 0.76), (0.6, 0.98), (0.8, 1.0), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.27, 0.95), (0.79, 0.95), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.27, 0.95), (0.79, 0.95), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -5733,7 +6226,10 @@ Sequence let_it_go {
           },
           speed: 0.91,
           tail: 0.27,
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.97), (0.7, 0.97), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 0.97), (0.7, 0.97), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -5755,8 +6251,12 @@ Sequence let_it_go {
           width: 0.35,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -5771,7 +6271,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #b1ffff), (1.0, #05ade2)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.09, 0.94), (0.72, 0.94), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.09, 0.94), (0.72, 0.94), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -5789,9 +6292,12 @@ Sequence let_it_go {
             space: Oklab,
             stops: [(0.0, #0d1885), (0.333333, #006cec), (0.666667, #01e4b1), (1.0, #cfffff)],
           },
-          motion: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          motion: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           turns: -1.42,
-          level: Curve { points: [(0.0, 0.0), (0.26, 0.99), (0.82, 0.99), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.26, 0.99), (0.82, 0.99), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -5811,8 +6317,11 @@ Sequence let_it_go {
           },
           path: Fall,
           width: 0.26,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.97), (0.78, 0.97), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.97), (0.78, 0.97), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -5833,8 +6342,12 @@ Sequence let_it_go {
           turns: -1.58,
           motion: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.98), (0.7, 0.98), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 0.98), (0.7, 0.98), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -5854,8 +6367,11 @@ Sequence let_it_go {
           },
           path: East,
           width: 0.29,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -5874,9 +6390,10 @@ Sequence let_it_go {
             stops: [(0.0, #090965), (0.333333, #1922b2), (0.666667, #2859ff), (1.0, #28bddd)],
           },
           turns: 1.37,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [(0.0, 0.0), (0.2, 0.72), (0.4, 0.4), (0.6, 0.55), (0.8, 0.8), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5894,6 +6411,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #f3ffff), (1.0, #021bcd)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5914,6 +6432,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.93), (0.16, 0.7533), (0.51, 0.3255), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5934,6 +6453,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.93), (0.16, 0.7533), (0.51, 0.3255), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5954,6 +6474,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.93), (0.16, 0.7533), (0.51, 0.3255), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5974,6 +6495,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.93), (0.16, 0.7533), (0.51, 0.3255), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -5994,6 +6516,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.93), (0.16, 0.7533), (0.51, 0.3255), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6015,8 +6538,12 @@ Sequence let_it_go {
           turns: 1.75,
           motion: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.97), (0.7, 0.97), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 0.97), (0.7, 0.97), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6038,8 +6565,12 @@ Sequence let_it_go {
           width: 0.32,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6059,6 +6590,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6079,6 +6611,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6099,6 +6632,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6119,6 +6653,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6139,6 +6674,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6159,6 +6695,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6179,6 +6716,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6199,6 +6737,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6219,6 +6758,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6239,6 +6779,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6259,6 +6800,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6279,6 +6821,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6299,6 +6842,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6319,6 +6863,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6339,6 +6884,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6359,6 +6905,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6379,6 +6926,7 @@ Sequence let_it_go {
           },
           motion: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 1.89,
           level: Curve {
@@ -6386,6 +6934,7 @@ Sequence let_it_go {
               (0.0, 0.0), (0.166667, 0.92), (0.333333, 0.43), (0.5, 0.71), (0.666667, 0.46),
               (0.833333, 0.91), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6406,6 +6955,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6427,8 +6977,12 @@ Sequence let_it_go {
           turns: -2.51,
           motion: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.86), (0.7, 0.86), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 0.86), (0.7, 0.86), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6448,7 +7002,10 @@ Sequence let_it_go {
           },
           speed: 1.03,
           tail: 0.24,
-          level: Curve { points: [(0.0, 0.0), (0.31, 1.0), (0.81, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.31, 1.0), (0.81, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6470,8 +7027,12 @@ Sequence let_it_go {
           width: 0.24,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6493,8 +7054,12 @@ Sequence let_it_go {
           width: 0.32,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6514,6 +7079,7 @@ Sequence let_it_go {
           },
           motion: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: -2.4,
           level: Curve {
@@ -6521,6 +7087,7 @@ Sequence let_it_go {
               (0.0, 0.0), (0.166667, 0.92), (0.333333, 0.74), (0.5, 1.0), (0.666667, 0.6),
               (0.833333, 0.83), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6542,8 +7109,12 @@ Sequence let_it_go {
           turns: -0.68,
           growth: Curve {
             points: [(0.0, 0.0), (0.2, 0.42), (0.4, 0.74), (0.6, 1.0), (0.8, 1.0), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.31, 1.0), (0.83, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.31, 1.0), (0.83, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6563,8 +7134,11 @@ Sequence let_it_go {
           },
           path: East,
           width: 0.18,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.93), (0.78, 0.93), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.93), (0.78, 0.93), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6582,7 +7156,10 @@ Sequence let_it_go {
             space: Oklab,
             stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
           },
-          strength: Curve { points: [(0.0, 0.0), (0.12, 0.91), (0.7, 0.91), (1.0, 0.0)] },
+          strength: Curve {
+            points: [(0.0, 0.0), (0.12, 0.91), (0.7, 0.91), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           seed: 160.14,
           pace: 0.89,
         },
@@ -6604,8 +7181,11 @@ Sequence let_it_go {
           },
           path: West,
           width: 0.18,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.93), (0.78, 0.93), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.93), (0.78, 0.93), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6625,8 +7205,11 @@ Sequence let_it_go {
           },
           path: Wings,
           width: 0.18,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.93), (0.78, 0.93), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.93), (0.78, 0.93), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6646,8 +7229,11 @@ Sequence let_it_go {
           },
           path: Close,
           width: 0.18,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 0.93), (0.78, 0.93), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 0.93), (0.78, 0.93), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6667,8 +7253,12 @@ Sequence let_it_go {
           },
           build: Curve {
             points: [(0.0, 0.0), (0.23, 0.38), (0.46, 0.58), (0.63, 0.82), (0.75, 1.0), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.17, 1.0), (0.91, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.17, 1.0), (0.91, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6687,9 +7277,10 @@ Sequence let_it_go {
             stops: [(0.0, #080c6d), (0.333333, #1d37e9), (0.666667, #38a0ff), (1.0, #99f7ff)],
           },
           turns: 0.96,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [(0.0, 0.0), (0.2, 0.74), (0.4, 0.54), (0.6, 0.81), (0.8, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6710,8 +7301,11 @@ Sequence let_it_go {
           },
           path: Rise,
           width: 0.25,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6731,7 +7325,10 @@ Sequence let_it_go {
           },
           speed: -0.84,
           tail: 0.31,
-          level: Curve { points: [(0.0, 0.0), (0.37, 1.0), (0.91, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.37, 1.0), (0.91, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6753,8 +7350,12 @@ Sequence let_it_go {
           width: 0.46,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6772,7 +7373,10 @@ Sequence let_it_go {
             space: Oklab,
             stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
           },
-          strength: Curve { points: [(0.0, 0.0), (0.36, 1.0), (0.79, 1.0), (1.0, 0.0)] },
+          strength: Curve {
+            points: [(0.0, 0.0), (0.36, 1.0), (0.79, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           seed: 170.49,
           pace: 0.85,
         },
@@ -6794,6 +7398,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6809,7 +7414,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #b0eaff), (1.0, #f991bf)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.14, 0.93), (0.84, 0.93), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.14, 0.93), (0.84, 0.93), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6828,9 +7436,10 @@ Sequence let_it_go {
             stops: [(0.0, #23076d), (0.333333, #7040fb), (0.666667, #ed95ff), (1.0, #fff9ff)],
           },
           turns: 0.53,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [(0.0, 0.0), (0.2, 0.19), (0.4, 0.41), (0.6, 0.85), (0.8, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6848,6 +7457,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffeab9), (1.0, #ff8946)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.91), (0.16, 0.7371), (0.51, 0.3185), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6868,6 +7478,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.98), (0.16, 0.7938), (0.51, 0.343), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6885,6 +7496,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffeab9), (1.0, #ff8946)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.91), (0.16, 0.7371), (0.51, 0.3185), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6905,6 +7517,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.98), (0.16, 0.7938), (0.51, 0.343), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6922,6 +7535,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffeab9), (1.0, #ff8946)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.91), (0.16, 0.7371), (0.51, 0.3185), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6942,6 +7556,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.98), (0.16, 0.7938), (0.51, 0.343), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -6964,8 +7579,12 @@ Sequence let_it_go {
           width: 0.39,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -6983,7 +7602,10 @@ Sequence let_it_go {
             space: Oklab,
             stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
           },
-          strength: Curve { points: [(0.0, 0.0), (0.67, 0.87), (0.89, 0.87), (1.0, 0.0)] },
+          strength: Curve {
+            points: [(0.0, 0.0), (0.67, 0.87), (0.89, 0.87), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           seed: 178.32,
           pace: 0.78,
         },
@@ -7005,6 +7627,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.98), (0.16, 0.7938), (0.51, 0.343), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7025,6 +7648,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.98), (0.16, 0.7938), (0.51, 0.343), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7045,6 +7669,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.98), (0.16, 0.7938), (0.51, 0.343), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7065,6 +7690,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.98), (0.16, 0.7938), (0.51, 0.343), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7085,6 +7711,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.98), (0.16, 0.7938), (0.51, 0.343), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7105,6 +7732,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.98), (0.16, 0.7938), (0.51, 0.343), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7125,6 +7753,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.98), (0.16, 0.7938), (0.51, 0.343), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7145,6 +7774,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.98), (0.16, 0.7938), (0.51, 0.343), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7165,6 +7795,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7187,12 +7818,14 @@ Sequence let_it_go {
           },
           rise: Curve {
             points: [(0.0, 0.0), (0.23, 0.22), (0.37, 0.36), (0.58, 0.73), (0.69, 1.0), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.0), (0.053, 0.7), (0.22, 0.51), (0.49, 0.73), (0.62, 1.0), (0.79, 0.82),
               (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7213,6 +7846,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7233,8 +7867,12 @@ Sequence let_it_go {
           },
           build: Curve {
             points: [(0.0, 0.0), (0.2, 0.65), (0.4, 0.85), (0.6, 1.0), (0.8, 1.0), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.13, 1.0), (0.79, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.13, 1.0), (0.79, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -7258,8 +7896,12 @@ Sequence let_it_go {
           width: 0.3,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -7279,7 +7921,10 @@ Sequence let_it_go {
           },
           speed: -1.15,
           tail: 0.27,
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.92), (0.7, 0.92), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 0.92), (0.7, 0.92), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -7296,6 +7941,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff5d7), (1.0, #fd835a)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7316,6 +7962,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7333,6 +7980,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff4ab), (1.0, #e36883)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7350,6 +7998,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #f3ffff), (1.0, #f96549)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7370,6 +8019,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7390,6 +8040,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7407,6 +8058,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff4ab), (1.0, #e36883)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7427,6 +8079,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7451,8 +8104,12 @@ Sequence let_it_go {
           width: 0.3,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -7469,6 +8126,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff5d7), (1.0, #fd835a)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7489,6 +8147,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7506,6 +8165,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff4ab), (1.0, #e36883)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7523,6 +8183,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #f3ffff), (1.0, #f96549)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7543,6 +8204,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7561,7 +8223,10 @@ Sequence let_it_go {
             space: Oklab,
             stops: [(0.0, #a51d58), (0.333333, #f96549), (0.666667, #ffb94a), (1.0, #fff7c9)],
           },
-          strength: Curve { points: [(0.0, 0.0), (0.12, 0.91), (0.7, 0.91), (1.0, 0.0)] },
+          strength: Curve {
+            points: [(0.0, 0.0), (0.12, 0.91), (0.7, 0.91), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           seed: 185.1,
           pace: 0.71,
         },
@@ -7580,6 +8245,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff4ab), (1.0, #e36883)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7604,8 +8270,12 @@ Sequence let_it_go {
           width: 0.31,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -7625,6 +8295,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7645,6 +8316,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7662,6 +8334,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff4ab), (1.0, #e36883)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7682,6 +8355,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7702,6 +8376,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7722,6 +8397,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7739,6 +8415,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff4ab), (1.0, #e36883)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7759,6 +8436,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7779,6 +8457,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7799,6 +8478,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7816,6 +8496,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff4ab), (1.0, #e36883)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7836,6 +8517,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7856,6 +8538,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7873,6 +8556,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff4ab), (1.0, #e36883)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7893,6 +8577,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7914,8 +8599,12 @@ Sequence let_it_go {
           turns: -2.35,
           motion: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.12, 1.0), (0.84, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 1.0), (0.84, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -7939,8 +8628,12 @@ Sequence let_it_go {
           width: 0.3,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -7959,9 +8652,10 @@ Sequence let_it_go {
             stops: [(0.0, #731dbe), (0.333333, #ff5aa1), (0.666667, #ffaf85), (1.0, #fff9cc)],
           },
           turns: -0.86,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [(0.0, 0.0), (0.2, 0.58), (0.4, 0.83), (0.6, 0.66), (0.8, 0.87), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7979,6 +8673,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff5d7), (1.0, #fd835a)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -7999,6 +8694,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8016,6 +8712,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff4ab), (1.0, #e36883)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8033,6 +8730,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #f3ffff), (1.0, #f96549)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8053,6 +8751,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8073,6 +8772,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8090,6 +8790,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff4ab), (1.0, #e36883)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8110,6 +8811,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.94), (0.16, 0.7614), (0.51, 0.329), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8134,8 +8836,12 @@ Sequence let_it_go {
           width: 0.3,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8152,6 +8858,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff5d7), (1.0, #fd835a)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8172,6 +8879,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8189,6 +8897,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff4ab), (1.0, #e36883)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8206,6 +8915,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #f3ffff), (1.0, #f96549)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8226,6 +8936,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8243,6 +8954,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff4ab), (1.0, #e36883)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8267,8 +8979,12 @@ Sequence let_it_go {
           width: 0.31,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8288,6 +9004,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8308,6 +9025,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8325,6 +9043,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff4ab), (1.0, #e36883)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8345,6 +9064,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8365,6 +9085,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.67), (0.16, 0.5427), (0.51, 0.2345), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8385,6 +9106,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8402,6 +9124,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #fff4ab), (1.0, #e36883)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.52), (0.16, 0.4212), (0.51, 0.182), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8422,6 +9145,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8442,6 +9166,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.96), (0.16, 0.7776), (0.51, 0.336), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8462,6 +9187,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8482,6 +9208,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8502,6 +9229,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8525,8 +9253,12 @@ Sequence let_it_go {
               (0.0, 0.0), (0.166667, 0.38), (0.333333, 0.71), (0.5, 0.91), (0.666667, 1.0),
               (0.833333, 1.0), (1.0, 1.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.16, 1.0), (0.86, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.16, 1.0), (0.86, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8546,6 +9278,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8565,12 +9298,13 @@ Sequence let_it_go {
             stops: [(0.0, #2616a6), (0.333333, #2a81ed), (0.666667, #f26acf), (1.0, #ffaf47)],
           },
           turns: 1.13,
-          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
           level: Curve {
             points: [
               (0.0, 0.0), (0.166667, 0.98), (0.333333, 0.75), (0.5, 0.93), (0.666667, 0.88),
               (0.833333, 0.92), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8595,8 +9329,12 @@ Sequence let_it_go {
           width: 0.35,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8616,7 +9354,10 @@ Sequence let_it_go {
           },
           speed: 0.77,
           tail: 0.28,
-          level: Curve { points: [(0.0, 0.0), (0.12, 0.92), (0.7, 0.92), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.12, 0.92), (0.7, 0.92), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8631,7 +9372,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffeab6), (1.0, #ff8542)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.09, 0.94), (0.72, 0.94), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.09, 0.94), (0.72, 0.94), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8649,7 +9393,10 @@ Sequence let_it_go {
             space: Oklab,
             stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
           },
-          strength: Curve { points: [(0.0, 0.0), (0.12, 0.91), (0.7, 0.91), (1.0, 0.0)] },
+          strength: Curve {
+            points: [(0.0, 0.0), (0.12, 0.91), (0.7, 0.91), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
           seed: 198.03,
           pace: 0.71,
         },
@@ -8669,7 +9416,10 @@ Sequence let_it_go {
             space: Oklab,
             stops: [(0.0, #ff942f), (0.5, #fff8bb), (1.0, #ffffff)],
           },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.24, 1.0), (0.86, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.24, 1.0), (0.86, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8693,8 +9443,12 @@ Sequence let_it_go {
           width: 0.35,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8709,7 +9463,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffeab6), (1.0, #ff8542)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.09, 0.94), (0.72, 0.94), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.09, 0.94), (0.72, 0.94), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8729,10 +9486,12 @@ Sequence let_it_go {
           },
           motion: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
           turns: 2.19,
           level: Curve {
             points: [(0.0, 0.0), (0.21, 0.81), (0.47, 1.0), (0.82, 0.94), (0.98, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8754,8 +9513,12 @@ Sequence let_it_go {
           turns: 0.42,
           growth: Curve {
             points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.19, 1.0), (0.98, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.19, 1.0), (0.98, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8775,7 +9538,10 @@ Sequence let_it_go {
           },
           speed: -1.12,
           tail: 0.32,
-          level: Curve { points: [(0.0, 0.0), (0.28, 1.0), (0.96, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.28, 1.0), (0.96, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8795,8 +9561,11 @@ Sequence let_it_go {
           },
           path: Rise,
           width: 0.26,
-          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8816,6 +9585,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.97), (0.16, 0.7857), (0.51, 0.3395), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8838,8 +9608,12 @@ Sequence let_it_go {
           width: 0.48,
           travel: Curve {
             points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
-          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8859,6 +9633,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.97), (0.16, 0.7857), (0.51, 0.3395), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8879,6 +9654,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.97), (0.16, 0.7857), (0.51, 0.3395), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8899,6 +9675,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.97), (0.16, 0.7857), (0.51, 0.3395), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8919,6 +9696,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.97), (0.16, 0.7857), (0.51, 0.3395), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8939,6 +9717,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.97), (0.16, 0.7857), (0.51, 0.3395), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8959,6 +9738,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.97), (0.16, 0.7857), (0.51, 0.3395), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -8974,7 +9754,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #5bcdff), (1.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.41, 1.0), (0.95, 1.0), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.41, 1.0), (0.95, 1.0), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -8994,6 +9777,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.97), (0.16, 0.7857), (0.51, 0.3395), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -9014,6 +9798,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.97), (0.16, 0.7857), (0.51, 0.3395), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -9031,6 +9816,7 @@ Sequence let_it_go {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffcd74), (1.0, #ff9548)] },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 1.0), (0.16, 0.81), (0.51, 0.35), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -9046,7 +9832,10 @@ Sequence let_it_go {
         effect: std.Pulse,
         params: {
           gradient: Gradient { space: Oklab, stops: [(0.0, #ffb566), (1.0, #ffeccc)] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.14, 0.91), (0.81, 0.91), (1.0, 0.0)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.14, 0.91), (0.81, 0.91), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0],
+          },
         },
       },
     },
@@ -9067,11 +9856,13 @@ Sequence let_it_go {
           turns: -0.083,
           growth: Curve {
             points: [(0.0, 0.23), (0.25, 0.93), (0.5, 1.0), (0.75, 1.0), (1.0, 1.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           level: Curve {
             points: [
               (0.0, 0.0), (0.09, 0.82), (0.27, 0.56), (0.57, 0.17), (0.81, 0.04), (1.0, 0.0),
             ],
+            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
           },
         },
       },
@@ -9092,6 +9883,7 @@ Sequence let_it_go {
           },
           strength: Curve {
             points: [(0.0, 0.0), (0.25, 0.34), (0.5, 0.19), (0.75, 0.05), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
           seed: 214.0,
           pace: 0.29,
@@ -9114,6 +9906,7 @@ Sequence let_it_go {
           },
           pulse_shape: Curve {
             points: [(0.0, 0.0), (0.045, 0.98), (0.16, 0.7938), (0.51, 0.343), (1.0, 0.0)],
+            tensions: [0.0, 0.0, 0.0, 0.0],
           },
         },
       },
