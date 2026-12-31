@@ -57,30 +57,49 @@ impl DesktopState {
         if paths.is_empty() {
             paths.push(donder_project_io::PROJECT_ROOT_FILE.into());
         }
-        let mut documents = sources
+        let documents = sources
             .iter()
             .map(|(path, text)| (path.clone(), WorkingDocument::new(path, text.clone())))
             .collect::<std::collections::BTreeMap<_, _>>();
-        for path in &paths {
-            if !documents.contains_key(Utf8Path::new(path))
-                && let Ok(text) = fs_err::read_to_string(root.join(path))
-            {
-                documents.insert(
-                    Utf8PathBuf::from(path),
-                    WorkingDocument::new(Utf8Path::new(path), text),
-                );
-            }
-        }
-        let tabs: Vec<_> = paths
+        let mut tabs: Vec<_> = paths
             .into_iter()
             .map(Utf8PathBuf::from)
-            .filter(|path| documents.contains_key(path))
+            .filter(|path| {
+                documents.contains_key(path)
+                    || super::absolute_root_path(&root, path)
+                        .is_some_and(|absolute| absolute.is_file())
+            })
             .collect();
         let active = restore
             .as_ref()
             .and_then(|value| value.session.active_file.clone())
             .filter(|path| tabs.contains(&Utf8PathBuf::from(path)))
             .or_else(|| tabs.first().map(ToString::to_string));
+        let is_text_mode = matches!(
+            lock_unpoisoned(&self.workspace)
+                .view
+                .settings
+                .editor_view_mode,
+            donder_editor::dto::EditorViewMode::Text
+        );
+        // GUI mode has no tab strip; keep only the restored active document so
+        // previously visited files do not accumulate across sessions.
+        if !is_text_mode {
+            tabs.retain(|path| active.as_deref() == Some(path.as_str()));
+        }
+        let mut documents = documents;
+        if let Some(active_path) = active.as_deref().map(Utf8Path::new)
+            && !documents.contains_key(active_path)
+            && (is_text_mode
+                || donder_project_io::source_document_format(active_path)
+                    != donder_project_io::SourceDocumentFormat::Data)
+            && let Ok(text) = fs_err::read_to_string(root.join(active_path))
+        {
+            documents.insert(
+                active_path.to_path_buf(),
+                WorkingDocument::new(active_path, text),
+            );
+        }
         {
             let mut workspace = lock_unpoisoned(&self.workspace);
             workspace.view.project_epoch += 1;
@@ -111,6 +130,7 @@ impl DesktopState {
                 snapshot.status = format!("Skipped missing tabs: {}", restore.stale_tabs.join(", "))
             });
         }
+        crate::memory::reclaim_allocator_memory();
         self.snapshot()
     }
 
@@ -298,6 +318,7 @@ impl DesktopState {
             }
         }
         self.schedule_derivations(&session);
+        crate::memory::reclaim_allocator_memory();
         if failed {
             return Err("This sequence has errors and was isolated. Repair it in Text.".into());
         }

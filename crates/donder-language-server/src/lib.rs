@@ -280,7 +280,7 @@ impl Server {
     fn publish(&mut self) -> Vec<Value> {
         let mut by_uri = HashMap::<String, Vec<Diagnostic>>::new();
         for (uri, diagnostics) in self.workspace.project_diagnostics() {
-            if self.workspace.document(&uri).is_some() {
+            if self.workspace.has_document(&uri) {
                 by_uri
                     .entry(uri)
                     .or_default()

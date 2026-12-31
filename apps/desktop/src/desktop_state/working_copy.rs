@@ -192,6 +192,19 @@ impl DesktopState {
 
     pub(crate) fn update_document(&self, update: DocumentUpdate) -> Result<AppSnapshot, String> {
         let _authoring = lock_unpoisoned(&self.authoring);
+        let target = Utf8PathBuf::from(&update.path);
+        let needs_load = {
+            let workspace = lock_unpoisoned(&self.workspace);
+            if workspace.view.project_epoch != update.project_epoch {
+                return Err("The project changed before the text was received".into());
+            }
+            !workspace.documents.contains_key(&target)
+                && (workspace.tabs.contains(&target)
+                    || workspace.view.active_file.as_deref() == Some(update.path.as_str()))
+        };
+        if needs_load {
+            self.ensure_document_loaded(&target)?;
+        }
         {
             let mut workspace = lock_unpoisoned(&self.workspace);
             if workspace.view.project_epoch != update.project_epoch {
@@ -199,7 +212,7 @@ impl DesktopState {
             }
             let document = workspace
                 .documents
-                .get_mut(Utf8Path::new(&update.path))
+                .get_mut(target.as_path())
                 .ok_or("Document is not open")?;
             if document.buffer.document_revision != update.expected_document_revision {
                 return Err("The document changed before the edits were received".into());
@@ -314,13 +327,26 @@ impl DesktopState {
         project_epoch: u32,
         path: &str,
     ) -> Result<DocumentText, String> {
+        let target = Utf8PathBuf::from(path);
+        let needs_load = {
+            let workspace = lock_unpoisoned(&self.workspace);
+            if workspace.view.project_epoch != project_epoch {
+                return Err("The project changed before the text was read".into());
+            }
+            !workspace.documents.contains_key(&target)
+                && (workspace.tabs.contains(&target)
+                    || workspace.view.active_file.as_deref() == Some(path))
+        };
+        if needs_load {
+            self.ensure_document_loaded(&target)?;
+        }
         let workspace = lock_unpoisoned(&self.workspace);
         if workspace.view.project_epoch != project_epoch {
             return Err("The project changed before the text was read".into());
         }
         let document = workspace
             .documents
-            .get(Utf8Path::new(path))
+            .get(target.as_path())
             .ok_or("Document is not open")?;
         Ok(DocumentText {
             document_revision: document.buffer.document_revision,
@@ -372,6 +398,20 @@ impl DesktopState {
         let path = self.snapshot().active_file.expect("a document is active");
         self.working_text(Utf8Path::new(&path))
             .expect("the active document is open")
+    }
+
+    pub(crate) fn has_working_text(&self, path: &Utf8Path) -> bool {
+        let root = {
+            let workspace = lock_unpoisoned(&self.workspace);
+            if workspace.documents.contains_key(path) {
+                return true;
+            }
+            workspace.view.project_root.as_ref().map(Utf8PathBuf::from)
+        };
+        let Some(root) = root else {
+            return false;
+        };
+        super::absolute_root_path(&root, path).is_some_and(|absolute| absolute.is_file())
     }
 
     pub(crate) fn working_text(&self, path: &Utf8Path) -> Option<String> {
@@ -430,21 +470,30 @@ impl DesktopState {
         request: WorkingCopyPayload,
         report: Option<ProjectCheckReport>,
     ) {
-        let _authoring = lock_unpoisoned(&self.authoring);
-        let current = self.snapshot();
-        if current.project_epoch != request.epoch || current.project_revision != request.revision {
-            return;
-        }
-        if let Some(report) = report {
-            self.accept_check(&request.root, Arc::clone(&request.sources), report);
-        }
-        if request.save
-            || (current.settings.autosave_project_edits
-                && request.autosave_generation == self.autosave_generation.load(Ordering::Acquire))
+        let had_report = report.is_some();
         {
-            let _ = self.write_working_sources();
+            let report = report;
+            let _authoring = lock_unpoisoned(&self.authoring);
+            let current = self.snapshot();
+            if current.project_epoch == request.epoch
+                && current.project_revision == request.revision
+            {
+                if let Some(report) = report {
+                    self.accept_check(&request.root, Arc::clone(&request.sources), report);
+                }
+                if request.save
+                    || (current.settings.autosave_project_edits
+                        && request.autosave_generation
+                            == self.autosave_generation.load(Ordering::Acquire))
+                {
+                    let _ = self.write_working_sources();
+                }
+                self.update_snapshot(|_| {});
+            }
         }
-        self.update_snapshot(|_| {});
+        if had_report {
+            crate::memory::reclaim_allocator_memory();
+        }
     }
 
     /// The caller owns the authoring gate. An accepted revision cannot change

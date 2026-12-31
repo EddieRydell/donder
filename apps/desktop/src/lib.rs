@@ -21,6 +21,7 @@ mod desktop_state;
 mod device;
 mod events;
 mod language_server;
+mod memory;
 mod midi;
 mod osc;
 mod output;
@@ -30,6 +31,12 @@ mod preview;
 mod project;
 mod sequence_clip_raster;
 mod state_tasks;
+
+/// Register the process-wide allocator reclaim hook used after large memory
+/// bursts (called by `main.rs` alongside the `mimalloc` global allocator).
+pub fn set_allocator_reclaim(hook: fn()) {
+    memory::set_reclaim_hook(hook);
+}
 
 pub fn run() -> Result<(), String> {
     if let Some(startup) = preview::startup_from_arguments()? {

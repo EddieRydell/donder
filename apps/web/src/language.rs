@@ -15,6 +15,12 @@ impl DocumentSource for Source {
     fn text(&self, path: &Utf8Path) -> Option<String> {
         self.0.read().ok()?.files.get(path).map(|s| (**s).clone())
     }
+    fn exists(&self, path: &Utf8Path) -> bool {
+        self.0
+            .read()
+            .ok()
+            .is_some_and(|docs| docs.files.contains_key(path))
+    }
     fn check(&self) -> Option<Arc<ProjectCheck>> {
         self.0.read().ok()?.check.clone()
     }

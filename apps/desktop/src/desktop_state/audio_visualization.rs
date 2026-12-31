@@ -20,8 +20,6 @@ struct FileStamp {
 
 struct CachedVisualization {
     stamp: FileStamp,
-    mono: Arc<[f32]>,
-    sample_rate: u32,
     duration_seconds: f64,
     waveform_token: String,
     waveform_bytes: Arc<[u8]>,
@@ -98,7 +96,7 @@ impl DesktopState {
         let stamp = file_stamp(&audio.resolved_path)?;
 
         // Fast path: check cache without holding the lock across decode or FFT work.
-        let cached_mono = {
+        let cached_waveform = {
             let mut cache = lock_unpoisoned(&self.audio_visualization);
             cache.tick += 1;
             let tick = cache.tick;
@@ -115,80 +113,97 @@ impl DesktopState {
                         },
                     });
                 }
-                Some((
-                    Arc::clone(&entry.mono),
-                    entry.sample_rate,
-                    entry.duration_seconds,
-                    entry.waveform_token.clone(),
-                ))
+                Some((entry.duration_seconds, entry.waveform_token.clone()))
             } else {
                 None
             }
         };
 
-        if let Some((mono, sample_rate, duration_seconds, waveform_token)) = cached_mono {
-            let spectrogram = donder_audio_analysis::build_spectrogram_pyramid(&mono, sample_rate)
-                .map_err(|error| error.to_string())?;
-            let bytes: Arc<[u8]> = Arc::from(spectrogram.bytes);
-            let mut cache = lock_unpoisoned(&self.audio_visualization);
-            let token = cache.next_token("spc");
-            if let Some(entry) = cache.entries.iter_mut().find(|e| e.stamp == stamp) {
-                entry.spectrogram_token = Some(token.clone());
-                entry.spectrogram_bytes = Some(bytes);
-                return Ok(SequenceAudioVisualization {
-                    duration_seconds: entry.duration_seconds,
-                    waveform_token: entry.waveform_token.clone(),
-                    spectrogram_token: Some(token),
-                });
-            }
-            return Ok(SequenceAudioVisualization {
-                duration_seconds,
-                waveform_token,
-                spectrogram_token: None,
-            });
+        if let Some((duration_seconds, waveform_token)) = cached_waveform {
+            let bytes: Arc<[u8]> = {
+                let decoded = donder_audio_analysis::decode_audio(Path::new(&audio.resolved_path))
+                    .map_err(|error| error.to_string())?;
+                let sample_rate = decoded.sample_rate;
+                let mono = decoded.mono_f32();
+                drop(decoded);
+                let spectrogram =
+                    donder_audio_analysis::build_spectrogram_pyramid(&mono, sample_rate)
+                        .map_err(|error| error.to_string())?;
+                Arc::from(spectrogram.bytes)
+            };
+            let result = {
+                let mut cache = lock_unpoisoned(&self.audio_visualization);
+                let token = cache.next_token("spc");
+                if let Some(entry) = cache.entries.iter_mut().find(|e| e.stamp == stamp) {
+                    entry.spectrogram_token = Some(token.clone());
+                    entry.spectrogram_bytes = Some(bytes);
+                    SequenceAudioVisualization {
+                        duration_seconds: entry.duration_seconds,
+                        waveform_token: entry.waveform_token.clone(),
+                        spectrogram_token: Some(token),
+                    }
+                } else {
+                    SequenceAudioVisualization {
+                        duration_seconds,
+                        waveform_token,
+                        spectrogram_token: None,
+                    }
+                }
+            };
+            crate::memory::reclaim_allocator_memory();
+            return Ok(result);
         }
 
         // Cold path: decode once via symphonia and build waveform (+ optional spectrogram).
-        let decoded = donder_audio_analysis::decode_audio(Path::new(&audio.resolved_path))
-            .map_err(|error| error.to_string())?;
-        let sample_rate = decoded.sample_rate;
-        let mono: Arc<[f32]> = Arc::from(decoded.mono_f32());
-        let waveform = donder_audio_analysis::build_waveform_pyramid(&mono, sample_rate);
-        let duration_seconds = waveform.duration_seconds;
-        let waveform_bytes: Arc<[u8]> = Arc::from(waveform.bytes);
-        let spectrogram_bytes: Option<Arc<[u8]>> = if include_spectrogram {
-            let spectrogram = donder_audio_analysis::build_spectrogram_pyramid(&mono, sample_rate)
+        // Drop decoded PCM immediately after building the compact pyramids so
+        // multi-minute tracks do not retain tens of megabytes of raw samples.
+        let (duration_seconds, waveform_bytes, spectrogram_bytes) = {
+            let decoded = donder_audio_analysis::decode_audio(Path::new(&audio.resolved_path))
                 .map_err(|error| error.to_string())?;
-            Some(Arc::from(spectrogram.bytes))
-        } else {
-            None
+            let sample_rate = decoded.sample_rate;
+            let mono = decoded.mono_f32();
+            drop(decoded);
+            let waveform = donder_audio_analysis::build_waveform_pyramid(&mono, sample_rate);
+            let duration_seconds = waveform.duration_seconds;
+            let waveform_bytes: Arc<[u8]> = Arc::from(waveform.bytes);
+            let spectrogram_bytes: Option<Arc<[u8]>> = if include_spectrogram {
+                let spectrogram =
+                    donder_audio_analysis::build_spectrogram_pyramid(&mono, sample_rate)
+                        .map_err(|error| error.to_string())?;
+                Some(Arc::from(spectrogram.bytes))
+            } else {
+                None
+            };
+            (duration_seconds, waveform_bytes, spectrogram_bytes)
         };
 
-        let mut cache = lock_unpoisoned(&self.audio_visualization);
-        cache.tick += 1;
-        let tick = cache.tick;
-        let waveform_token = cache.next_token("wav");
-        let spectrogram_token = spectrogram_bytes.as_ref().map(|_| cache.next_token("spc"));
+        let result = {
+            let mut cache = lock_unpoisoned(&self.audio_visualization);
+            cache.tick += 1;
+            let tick = cache.tick;
+            let waveform_token = cache.next_token("wav");
+            let spectrogram_token = spectrogram_bytes.as_ref().map(|_| cache.next_token("spc"));
 
-        cache.entries.retain(|entry| entry.stamp.path != stamp.path);
-        cache.entries.push(CachedVisualization {
-            stamp,
-            mono,
-            sample_rate,
-            duration_seconds,
-            waveform_token: waveform_token.clone(),
-            waveform_bytes,
-            spectrogram_token: spectrogram_token.clone(),
-            spectrogram_bytes,
-            last_used: tick,
-        });
-        cache.evict_if_needed();
+            cache.entries.retain(|entry| entry.stamp.path != stamp.path);
+            cache.entries.push(CachedVisualization {
+                stamp,
+                duration_seconds,
+                waveform_token: waveform_token.clone(),
+                waveform_bytes,
+                spectrogram_token: spectrogram_token.clone(),
+                spectrogram_bytes,
+                last_used: tick,
+            });
+            cache.evict_if_needed();
 
-        Ok(SequenceAudioVisualization {
-            duration_seconds,
-            waveform_token,
-            spectrogram_token,
-        })
+            SequenceAudioVisualization {
+                duration_seconds,
+                waveform_token,
+                spectrogram_token,
+            }
+        };
+        crate::memory::reclaim_allocator_memory();
+        Ok(result)
     }
 
     pub(crate) fn audio_visualization_bytes(&self, token: &str) -> Option<Vec<u8>> {

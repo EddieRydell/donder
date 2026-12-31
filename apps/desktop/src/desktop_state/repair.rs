@@ -82,29 +82,37 @@ impl DesktopState {
             self.persistence
                 .save_usage_cache(payload.root.as_str(), &cache);
         }
-        let _authoring = lock_unpoisoned(&self.authoring);
-        let current = self.snapshot();
-        if current.project_epoch != payload.epoch {
-            return;
-        }
-        *lock_unpoisoned(&self.checks.usage_cache) = cache;
-        let session = self.project_session();
-        let previous = lock_unpoisoned(&self.checks.deferred_usage).clone();
-        let next = self.refresh_deferred_usage(session.as_deref());
-        if next == previous && !changed {
-            return;
-        }
-        let deferred_diags = next.diagnostics();
-        let active = current.active_file.as_deref();
-        let impact = self.compute_script_impact(session.as_deref(), active);
-        let updated = self.update_snapshot(|snapshot| {
-            if let Some(session) = session.as_deref() {
-                merge_deferred_diagnostics(&mut snapshot.diagnostics, session, deferred_diags);
+        {
+            let cache = cache;
+            let _authoring = lock_unpoisoned(&self.authoring);
+            let current = self.snapshot();
+            if current.project_epoch == payload.epoch {
+                *lock_unpoisoned(&self.checks.usage_cache) = cache;
+                let session = self.project_session();
+                let previous = lock_unpoisoned(&self.checks.deferred_usage).clone();
+                let next = self.refresh_deferred_usage(session.as_deref());
+                if next != previous || changed {
+                    let deferred_diags = next.diagnostics();
+                    let active = current.active_file.as_deref();
+                    let impact = self.compute_script_impact(session.as_deref(), active);
+                    let updated = self.update_snapshot(|snapshot| {
+                        if let Some(session) = session.as_deref() {
+                            merge_deferred_diagnostics(
+                                &mut snapshot.diagnostics,
+                                session,
+                                deferred_diags,
+                            );
+                        }
+                        snapshot.script_impact = impact;
+                    });
+                    if let Some(check) = lock_unpoisoned(&self.checks.project_check).as_mut() {
+                        Arc::make_mut(check).set_diagnostics(&updated.diagnostics);
+                    }
+                }
             }
-            snapshot.script_impact = impact;
-        });
-        if let Some(check) = lock_unpoisoned(&self.checks.project_check).as_mut() {
-            Arc::make_mut(check).set_diagnostics(&updated.diagnostics);
+        }
+        if changed {
+            crate::memory::reclaim_allocator_memory();
         }
     }
 

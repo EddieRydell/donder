@@ -47,6 +47,10 @@ fn is_source(relative: &Utf8Path) -> bool {
 pub trait DocumentSource: Send {
     /// A document's text, by project-relative path.
     fn text(&self, relative: &Utf8Path) -> Option<String>;
+    /// Whether a document exists without loading its text into memory.
+    fn exists(&self, relative: &Utf8Path) -> bool {
+        self.text(relative).is_some()
+    }
     /// The host's latest project check.
     fn check(&self) -> Option<Arc<ProjectCheck>>;
 }
@@ -258,6 +262,20 @@ impl Workspace {
     pub(crate) fn document_id(&self, uri: &str) -> Option<DocumentId> {
         self.check.as_ref()?;
         Some(DocumentId::new(self.relative(uri)?))
+    }
+
+    /// Whether a document exists without reading and caching unopened files.
+    pub(crate) fn has_document(&self, uri: &str) -> bool {
+        if self.open.contains_key(uri) || self.read.borrow().contains_key(uri) {
+            return true;
+        }
+        let host_exists = match &self.checker {
+            Checker::Host(source) => self
+                .relative(uri)
+                .is_some_and(|relative| source.exists(&relative)),
+            Checker::Own(_) => false,
+        };
+        host_exists || uri_path(uri).is_some_and(|path| path.is_file())
     }
 
     /// A document: the client's when open, otherwise the host's or the disk's.

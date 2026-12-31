@@ -83,6 +83,34 @@ impl DesktopState {
         self.persistence.restore_view_state(project_root)
     }
 
+    /// Load an open tab's text into `workspace.documents` if it is currently
+    /// held as an unloaded path.
+    pub(super) fn ensure_document_loaded(&self, relative: &Utf8Path) -> Result<(), String> {
+        if lock_unpoisoned(&self.workspace)
+            .documents
+            .contains_key(relative)
+        {
+            return Ok(());
+        }
+        let root = self.project_root_path().ok_or("No project is loaded.")?;
+        let project = self.project_session();
+        let source_document = project
+            .as_ref()
+            .and_then(|project| donder_editor::document_for_editor_path(project, relative));
+        let absolute = match (&project, &source_document) {
+            (Some(project), Some(document)) => Some(project.source().absolute_path(document)),
+            _ => absolute_root_path(&root, relative),
+        }
+        .ok_or("Invalid source file path")?;
+        let text = fs::read_to_string(&absolute).map_err(|error| error.to_string())?;
+        let mut workspace = lock_unpoisoned(&self.workspace);
+        workspace
+            .documents
+            .entry(relative.to_path_buf())
+            .or_insert_with(|| super::workspace_state::WorkingDocument::new(relative, text));
+        Ok(())
+    }
+
     pub(crate) fn open_file_path(&self, path: &str) -> AppSnapshot {
         let Some(root) = self.project_root_path() else {
             return self.snapshot();
@@ -94,9 +122,19 @@ impl DesktopState {
         let source_document = project
             .as_ref()
             .and_then(|project| donder_editor::document_for_editor_path(project, &relative));
-        let known = lock_unpoisoned(&self.workspace)
-            .documents
-            .contains_key(&relative);
+        let (known, is_text_mode) = {
+            let workspace = lock_unpoisoned(&self.workspace);
+            (
+                workspace.documents.contains_key(&relative),
+                matches!(
+                    workspace.view.settings.editor_view_mode,
+                    EditorViewMode::Text
+                ),
+            )
+        };
+        let needs_text = is_text_mode
+            || donder_project_io::source_document_format(&relative)
+                != donder_project_io::SourceDocumentFormat::Data;
         if !known {
             let absolute = match (&project, &source_document) {
                 (Some(project), Some(document)) => Some(project.source().absolute_path(document)),
@@ -105,31 +143,45 @@ impl DesktopState {
             let Some(absolute) = absolute else {
                 return self.snapshot_with_error("Invalid source file path");
             };
-            let text = match fs::read_to_string(&absolute) {
-                Ok(text) => text,
-                Err(error) => {
-                    return self.snapshot_with_error(&error.to_string());
-                }
-            };
-            let document = super::workspace_state::WorkingDocument::new(&relative, text);
-            lock_unpoisoned(&self.workspace)
-                .documents
-                .insert(relative.clone(), document);
+            if needs_text {
+                let text = match fs::read_to_string(&absolute) {
+                    Ok(text) => text,
+                    Err(error) => {
+                        return self.snapshot_with_error(&error.to_string());
+                    }
+                };
+                let document = super::workspace_state::WorkingDocument::new(&relative, text);
+                lock_unpoisoned(&self.workspace)
+                    .documents
+                    .insert(relative.clone(), document);
+            } else if !absolute.is_file() {
+                return self.snapshot_with_error(&format!("File not found: {relative}"));
+            }
         }
         let session = self.project_session();
         let descriptor = session
             .as_deref()
             .and_then(|project| descriptor_for_path(project, &relative));
-        let active_path = {
+        let (active_path, evicted) = {
             let mut workspace = lock_unpoisoned(&self.workspace);
-            let path = workspace.documents[&relative].buffer.path.clone();
+            let path = workspace
+                .documents
+                .get(&relative)
+                .map_or_else(|| relative.to_string(), |doc| doc.buffer.path.clone());
             let document_path = Utf8PathBuf::from(&path);
             if !workspace.tabs.contains(&document_path) {
-                workspace.tabs.push(document_path);
+                workspace.tabs.push(document_path.clone());
             }
             workspace.view.active_file = Some(path.clone());
-            path
+            if !is_text_mode {
+                workspace.prune_gui_tabs(Some(document_path.as_path()));
+            }
+            let evicted = workspace.evict_inactive_large_data(is_text_mode);
+            (path, evicted)
         };
+        if evicted {
+            crate::memory::reclaim_allocator_memory();
+        }
         let script_impact =
             self.compute_script_impact(session.as_deref(), Some(active_path.as_str()));
         self.update_snapshot(|snapshot| {
@@ -357,25 +409,12 @@ impl DesktopState {
 
     pub(super) fn close_file_path(&self, path: &str) -> AppSnapshot {
         let path = Utf8Path::new(path);
-        let next = {
+        let (next, evicted) = {
             let mut workspace = lock_unpoisoned(&self.workspace);
             let Some(index) = workspace.tabs.iter().position(|item| item == path) else {
                 return workspace.snapshot();
             };
             workspace.tabs.remove(index);
-            // Evict clean large data documents when their tab closes so opened
-            // sequences do not accumulate in RAM.
-            let should_evict = !workspace.tabs.contains(&path.to_path_buf())
-                && path.as_str() != donder_project_io::PROJECT_ROOT_FILE
-                && donder_project_io::source_document_format(path)
-                    == donder_project_io::SourceDocumentFormat::Data
-                && workspace.documents.get(path).is_some_and(|doc| {
-                    !doc.buffer.dirty
-                        && (doc.buffer.text.len() as u64) >= donder_project_io::MIN_DEFER_BYTES
-                });
-            if should_evict {
-                workspace.documents.remove(path);
-            }
             if workspace.view.active_file.as_deref().map(Utf8Path::new) == Some(path) {
                 workspace.view.active_file = workspace
                     .tabs
@@ -383,8 +422,16 @@ impl DesktopState {
                     .or_else(|| workspace.tabs.last())
                     .map(ToString::to_string);
             }
-            workspace.view.active_file.clone()
+            let is_text_mode = matches!(
+                workspace.view.settings.editor_view_mode,
+                EditorViewMode::Text
+            );
+            let evicted = workspace.evict_inactive_large_data(is_text_mode);
+            (workspace.view.active_file.clone(), evicted)
         };
+        if evicted {
+            crate::memory::reclaim_allocator_memory();
+        }
         if let Some(next) = next {
             self.open_file_path(&next)
         } else {
@@ -401,9 +448,21 @@ impl DesktopState {
                 return self.snapshot_with_error(&error);
             }
             let _authoring = self.settled_authoring();
+            let evicted = {
+                let mut workspace = lock_unpoisoned(&self.workspace);
+                let active = workspace.view.active_file.clone();
+                workspace.prune_gui_tabs(active.as_deref().map(Utf8Path::new));
+                workspace.evict_inactive_large_data(false)
+            };
+            if evicted {
+                crate::memory::reclaim_allocator_memory();
+            }
             let mut settings = self.snapshot().settings;
             settings.editor_view_mode = mode;
             return self.update_app_settings_locked(settings);
+        }
+        if let Some(active) = self.snapshot().active_file {
+            let _ = self.ensure_document_loaded(Utf8Path::new(&active));
         }
         let mut settings = self.snapshot().settings;
         settings.editor_view_mode = mode;

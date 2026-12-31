@@ -1,7 +1,8 @@
 use super::LoadedProject;
-use camino::Utf8PathBuf;
+use camino::{Utf8Path, Utf8PathBuf};
 use donder_editor::dto::{
-    AppSnapshot, DocumentSaveState, DocumentSaveStatus, EditorBuffer, EditorTab, ProjectHealth,
+    AppSnapshot, BufferExternalState, DocumentSaveState, DocumentSaveStatus, EditorBuffer,
+    EditorTab, ProjectHealth,
 };
 use std::collections::BTreeMap;
 
@@ -73,12 +74,45 @@ impl WorkspaceState {
         self.view.active_document_descriptor = None;
     }
 
+    fn is_dirty_or_conflicted(doc: &WorkingDocument) -> bool {
+        doc.buffer.dirty || doc.buffer.external_state != BufferExternalState::Current
+    }
+
+    fn is_evictable_large_data(path: &Utf8Path, doc: &WorkingDocument) -> bool {
+        path.as_str() != donder_project_io::PROJECT_ROOT_FILE
+            && donder_project_io::source_document_format(path)
+                == donder_project_io::SourceDocumentFormat::Data
+            && !Self::is_dirty_or_conflicted(doc)
+            && (doc.buffer.text.len() as u64) >= donder_project_io::MIN_DEFER_BYTES
+    }
+
+    /// GUI mode has no tab strip; drop clean non-active tabs when navigating away
+    /// so visited documents do not silently accumulate across sessions.
+    pub(super) fn prune_gui_tabs(&mut self, active: Option<&Utf8Path>) {
+        self.tabs.retain(|path| {
+            active.is_some_and(|current| current == path.as_path())
+                || self
+                    .documents
+                    .get(path)
+                    .is_some_and(Self::is_dirty_or_conflicted)
+        });
+    }
+
+    /// Evict clean large data document texts from memory unless `keep_active_text`
+    /// is set and the document is currently active (Text mode).
+    pub(super) fn evict_inactive_large_data(&mut self, keep_active_text: bool) -> bool {
+        let active = self.view.active_file.as_deref();
+        let before = self.documents.len();
+        self.documents.retain(|path, doc| {
+            if !Self::is_evictable_large_data(path, doc) {
+                return true;
+            }
+            keep_active_text && active == Some(path.as_str())
+        });
+        self.documents.len() < before
+    }
+
     pub(super) fn snapshot(&self) -> AppSnapshot {
-        let active = self
-            .view
-            .active_file
-            .as_ref()
-            .and_then(|path| self.documents.get(&Utf8PathBuf::from(path)));
         AppSnapshot {
             pending_saves: self
                 .documents
@@ -92,13 +126,20 @@ impl WorkspaceState {
             tabs: self
                 .tabs
                 .iter()
-                .filter_map(|path| {
-                    self.documents
-                        .get(path)
-                        .map(|doc| EditorTab::from(&doc.buffer))
+                .map(|path| {
+                    self.documents.get(path).map_or_else(
+                        || EditorTab::unloaded(path),
+                        |doc| EditorTab::from(&doc.buffer),
+                    )
                 })
                 .collect(),
-            active_buffer: active.map(|doc| EditorTab::from(&doc.buffer)),
+            active_buffer: self.view.active_file.as_deref().map(|path| {
+                let path = Utf8Path::new(path);
+                self.documents.get(path).map_or_else(
+                    || EditorTab::unloaded(path),
+                    |doc| EditorTab::from(&doc.buffer),
+                )
+            }),
             ..self.view.clone()
         }
     }

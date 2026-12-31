@@ -20,6 +20,10 @@ impl donder_language_server::DocumentSource for WorkingCopies {
         self.0.working_text(relative)
     }
 
+    fn exists(&self, relative: &camino::Utf8Path) -> bool {
+        self.0.has_working_text(relative)
+    }
+
     fn check(&self) -> Option<std::sync::Arc<donder_language_server::ProjectCheck>> {
         self.0.project_check()
     }

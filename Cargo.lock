@@ -1859,6 +1859,7 @@ dependencies = [
  "midir",
  "mimalloc",
  "notify",
+ "rayon",
  "reqwest",
  "rfd",
  "rosc",

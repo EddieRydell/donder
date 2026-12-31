@@ -510,6 +510,22 @@ pub struct EditorTab {
     pub external_state: BufferExternalState,
 }
 
+impl EditorTab {
+    /// Tab metadata for an open path whose text has not been loaded into memory.
+    pub fn unloaded(path: &camino::Utf8Path) -> Self {
+        Self {
+            path: path.to_string(),
+            name: path.file_name().unwrap_or(path.as_str()).to_string(),
+            syntax: donder_project_io::source_document_format(path).into(),
+            dirty: false,
+            document_revision: 0,
+            saved_revision: 0,
+            save_state: DocumentSaveState::Saved,
+            external_state: BufferExternalState::Current,
+        }
+    }
+}
+
 impl From<&EditorBuffer> for EditorTab {
     fn from(buffer: &EditorBuffer) -> Self {
         Self {
