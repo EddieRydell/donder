@@ -1,17 +1,16 @@
 import { CheckCheck, CircleX, FileText, Wrench } from "lucide-react";
-import { useState, type ComponentProps } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { THEME_COLORS, THEME_METRICS } from "../../../theme";
 import type { GuiClip, GuiField, GuiMember, GuiValue, SequenceClipDetails, SequenceClipParam, SequenceClipScope, SequenceGuiDocument, SequenceMarkCollection } from "../../../types";
 import { navigateToText } from "../../../workspace/navigation";
-import { Button, Field, IconButton, NumberField, Section, Select, type SelectOption } from "../../kit";
-import { DescriptionField } from "../DescriptionField";
+import { Button, Field, FieldGroup, IconButton, NumberField, Problem, Section, Select, TextField, Tip, type SelectOption } from "../../kit";
+import { DescriptionText } from "../DescriptionField";
 import { DefinitionButton } from "../DefinitionButton";
 import { useGuiHub } from "../guiHub";
 import { Readout } from "../InspectorScrollArea";
 import { describe, put, rename, site } from "../edits";
 import { useFieldProblem } from "../problems";
 import { effectOf, roundToNanosecond } from "../shared";
-import { NameField } from "../sequence/NameField";
 import { EffectDefinitionPicker, effectReferencesEqual } from "../sequence/definitionMenu";
 import { TypedParamInput } from "../sequence/params/TypedParamInput";
 import { MIN_CLIP_DURATION_SECONDS } from "../sequence/sequenceSelection";
@@ -52,9 +51,32 @@ function common<T>(clips: GuiClip[], read: (clip: GuiClip) => T): T | null {
   return clips.every((clip) => Object.is(read(clip), value)) ? value : null;
 }
 
+/** Inline borderless-until-focus name input for an inspector header. */
+function InlineClipName({ name, member }: { name: string; member: GuiMember }) {
+  const problem = useFieldProblem(member, { type: "name" });
+  return <Problem error={problem}>
+    <TextField
+      className="inspector-inline-input inspector-inline-title"
+      name="Name"
+      value={name}
+      invalid={problem !== null}
+      onCommit={(text) => {
+        const next = text.trim();
+        if (next === "" || next === name) return;
+        void rename(member, next);
+      }}
+    />
+  </Problem>;
+}
+
 /** The effect clips' fields, edited together: one clip's name, description and effect, and every clip's layer,
  * target, scope, timing and parameters, a field the clips differ in showing "Multiple". */
-export function ClipFields({ clips, details, adapter }: { clips: GuiClip[]; details: Map<number, SequenceClipDetails> | null; adapter: ClipFieldsAdapter }) {
+export function ClipFields({ clips, details, adapter, headerAction }: {
+  clips: GuiClip[];
+  details: Map<number, SequenceClipDetails> | null;
+  adapter: ClipFieldsAdapter;
+  headerAction?: ReactNode;
+}) {
   const { document } = adapter;
   const members: GuiMember[] = clips.map((clip) => ({ type: "clip", id: clip.id }));
   const problems = {
@@ -86,54 +108,75 @@ export function ClipFields({ clips, details, adapter }: { clips: GuiClip[]; deta
     ? (details.get(single.id)?.params ?? []).map((param) => ({ param, mixed: false }))
     : commonEditableParams(clips.map((clip) => details.get(clip.id)).filter((clip) => clip !== undefined));
   const item = single === null ? null : { type: "clip", id: single.id } as const;
+  const effectPicker = <EffectDefinitionPicker definitions={document.effectDefinitions} label={definition?.name ?? effect.effectName}
+    onSelect={(next) => void putClips(clips, { type: "definition" }, { type: "effect", initialColor: THEME_COLORS.white, effect: next.effect })} />;
   return <>
-    {single !== null && item !== null && <>
-      <NameField name={single.name} label="Name" member={item} commit={(name) => rename(item, name)} />
-      <DescriptionField description={single.description} member={item} onCommit={(description) => describe(item, description)} />
-      <Field label="Effect" error={problems.effect} {...(effectTip === null ? {} : { tip: effectTip })}>
-        <EffectDefinitionPicker definitions={document.effectDefinitions} label={definition?.name ?? effect.effectName}
-          onSelect={(next) => void putClips(clips, { type: "definition" }, { type: "effect", initialColor: THEME_COLORS.white, effect: next.effect })} />
-        <DefinitionButton path={effect.effect.path} name={effect.effect.effectName} />
-      </Field>
-      {effect.brokenReason !== null && (
-        <div className="clip-broken-notice" role="alert">
-          <div className="clip-broken-header">
-            <CircleX size={THEME_METRICS.iconSizeExtraSmall} aria-hidden />
-            <strong>Problem in {effect.effectName}</strong>
+    <div className="inspector-header-block">
+      {single !== null && item !== null ? <>
+        <div className="inspector-header-row">
+          <InlineClipName name={single.name} member={item} />
+          {headerAction}
+        </div>
+        <div className="inspector-header-row">
+          <Problem error={problems.effect}>
+            {effectTip === null ? effectPicker : <Tip label={effectTip}>{effectPicker}</Tip>}
+          </Problem>
+          <DefinitionButton path={effect.effect.path} name={effect.effect.effectName} />
+        </div>
+        <DescriptionText description={single.description} member={item} className="inspector-inline-input" onCommit={(description) => describe(item, description)} />
+        {effect.brokenReason !== null && (
+          <div className="clip-broken-notice" role="alert">
+            <div className="clip-broken-header">
+              <CircleX size={THEME_METRICS.iconSizeExtraSmall} aria-hidden />
+              <strong>Problem in {effect.effectName}</strong>
+            </div>
+            <p>{effect.brokenReason}</p>
+            <div className="clip-broken-actions">
+              <Button variant="ghost" icon={Wrench} onClick={() => { useGuiHub.getState().openRepairWizard(); }}>
+                Repair wizard…
+              </Button>
+              <Button variant="ghost" icon={FileText} onClick={() => { void navigateToText(effect.effect.path, null); }}>
+                Repair in text
+              </Button>
+            </div>
           </div>
-          <p>{effect.brokenReason}</p>
-          <div className="clip-broken-actions">
-            <Button variant="ghost" icon={Wrench} onClick={() => { useGuiHub.getState().openRepairWizard(); }}>
-              Repair wizard…
-            </Button>
-            <Button variant="ghost" icon={FileText} onClick={() => { void navigateToText(effect.effect.path, null); }}>
-              Repair in text
-            </Button>
-          </div>
+        )}
+      </> : (
+        <div className="inspector-header-row">
+          <span className="inspector-header-title">{clips.length} clips</span>
+          {headerAction}
         </div>
       )}
-    </>}
-    <Field label="Layer" error={problems.layer}>
-      <Select name="Layer" invalid={problems.layer !== null} value={layerId ?? MIXED}
-        options={options(layerId, document.layers.map((layer) => ({ value: String(layer.id), label: layer.name })))}
-        onChange={(value) => { if (value !== MIXED) void putClips(clips, { type: "layer" }, { type: "id", id: Number(value) }); }} />
-    </Field>
-    <Field label="Target" error={problems.target}>
-      <Select name="Target" invalid={problems.target !== null} value={fixture ?? MIXED} options={options(fixture, targets)}
-        onChange={(value) => { if (value !== MIXED) void putClips(clips, { type: "target" }, { type: "target", target: { fixture: Number(value) } }); }} />
-    </Field>
-    <Field label="Scope" error={problems.scope}>
-      <Select<SequenceClipScope | typeof MIXED> name="Scope" invalid={problems.scope !== null} value={scope ?? MIXED} options={options(scope, SCOPES)}
-        onChange={(value) => { if (value !== MIXED) void putClips(clips, { type: "scope" }, { type: "scope", scope: value }); }} />
-    </Field>
-    {timed.length === clips.length && <>
-      <TimeField name="Start" min={0} value={startSeconds ?? timed[0]?.startSeconds ?? 0} mixed={startSeconds === null} problem={problems.start}
-        onCommit={(seconds) => void putClips(clips, { type: "start" }, { type: "seconds", seconds })} />
-      <TimeField name="Duration" min={MIN_CLIP_DURATION_SECONDS} value={durationSeconds ?? timed[0]?.durationSeconds ?? 0} mixed={durationSeconds === null} problem={problems.duration}
-        onCommit={(seconds) => void putClips(clips, { type: "duration" }, { type: "seconds", seconds })} />
-    </>}
+    </div>
+    <Section title="Placement">
+      <Field label="Layer" error={problems.layer}>
+        <Select name="Layer" invalid={problems.layer !== null} value={layerId ?? MIXED}
+          options={options(layerId, document.layers.map((layer) => ({ value: String(layer.id), label: layer.name })))}
+          onChange={(value) => { if (value !== MIXED) void putClips(clips, { type: "layer" }, { type: "id", id: Number(value) }); }} />
+      </Field>
+      <Field label="Target" error={problems.target}>
+        <Select name="Target" invalid={problems.target !== null} value={fixture ?? MIXED} options={options(fixture, targets)}
+          onChange={(value) => { if (value !== MIXED) void putClips(clips, { type: "target" }, { type: "target", target: { fixture: Number(value) } }); }} />
+      </Field>
+      <Field label="Scope" error={problems.scope}>
+        <Select<SequenceClipScope | typeof MIXED> name="Scope" invalid={problems.scope !== null} value={scope ?? MIXED} options={options(scope, SCOPES)}
+          onChange={(value) => { if (value !== MIXED) void putClips(clips, { type: "scope" }, { type: "scope", scope: value }); }} />
+      </Field>
+      {timed.length === clips.length && (
+        <TimingField
+          startSeconds={startSeconds ?? timed[0]?.startSeconds ?? 0}
+          durationSeconds={durationSeconds ?? timed[0]?.durationSeconds ?? 0}
+          startMixed={startSeconds === null}
+          durationMixed={durationSeconds === null}
+          startProblem={problems.start}
+          durationProblem={problems.duration}
+          onCommitStart={(seconds) => void putClips(clips, { type: "start" }, { type: "seconds", seconds })}
+          onCommitDuration={(seconds) => void putClips(clips, { type: "duration" }, { type: "seconds", seconds })}
+        />
+      )}
+    </Section>
     {params.length > 0 && <Section title={single === null ? "Shared parameters" : "Parameters"}>
-      {params.map(({ param, mixed: differs }, index) => <div key={`${members.map((member) => member.id).join(",")}:${param.name}`} className={`effect-param-row ${index % 2 === 0 ? "effect-param-row-even" : "effect-param-row-odd"}`}>
+      {params.map(({ param, mixed: differs }) => <div key={`${members.map((member) => member.id).join(",")}:${param.name}`} className="effect-param-row">
         <ParamInput param={param} mixed={differs} document={document} members={members}
           commitParam={(name, value) => putClips(clips, { type: "param", name }, { type: "param", value }).then(() => undefined)}
           control={single === null ? {} : adapter.paramControl(single, param)} />
@@ -142,11 +185,34 @@ export function ClipFields({ clips, details, adapter }: { clips: GuiClip[]; deta
   </>;
 }
 
-function TimeField({ name, value, min, mixed, problem, onCommit }: { name: string; value: number; min: number; mixed: boolean; problem: string | null; onCommit: (seconds: number) => void }) {
-  return <Field label={name} error={problem}>
-    <NumberField name={name} value={value} min={min} step={TIME_STEP_SECONDS} unit="s" invalid={problem !== null}
-      {...(mixed ? { format: () => "Multiple" } : {})}
-      onCommit={(seconds) => { onCommit(Math.max(min, roundToNanosecond(seconds))); }} />
+function TimingField({
+  startSeconds,
+  durationSeconds,
+  startMixed,
+  durationMixed,
+  startProblem,
+  durationProblem,
+  onCommitStart,
+  onCommitDuration
+}: {
+  startSeconds: number;
+  durationSeconds: number;
+  startMixed: boolean;
+  durationMixed: boolean;
+  startProblem: string | null;
+  durationProblem: string | null;
+  onCommitStart: (seconds: number) => void;
+  onCommitDuration: (seconds: number) => void;
+}) {
+  return <Field label="Timing" error={startProblem ?? durationProblem}>
+    <FieldGroup>
+      <NumberField name="Start" label="At" value={startSeconds} min={0} step={TIME_STEP_SECONDS} unit="s" invalid={startProblem !== null}
+        {...(startMixed ? { format: () => "Multiple" } : {})}
+        onCommit={(seconds) => { onCommitStart(Math.max(0, roundToNanosecond(seconds))); }} />
+      <NumberField name="Duration" label="Dur" value={durationSeconds} min={MIN_CLIP_DURATION_SECONDS} step={TIME_STEP_SECONDS} unit="s" invalid={durationProblem !== null}
+        {...(durationMixed ? { format: () => "Multiple" } : {})}
+        onCommit={(seconds) => { onCommitDuration(Math.max(MIN_CLIP_DURATION_SECONDS, roundToNanosecond(seconds))); }} />
+    </FieldGroup>
   </Field>;
 }
 
@@ -200,19 +266,32 @@ function ParamInput({ param, mixed, document, members, commitParam, control }: {
 
 /** An automation's name, description and timing, and how many parameters it drives; its curve is drawn and edited
  * on a sequence's timeline. */
-export function AutomationFields({ clip }: { clip: GuiClip }) {
+export function AutomationFields({ clip, headerAction }: { clip: GuiClip; headerAction?: ReactNode }) {
   const item = { type: "clip", id: clip.id } as const;
   const problems = { start: useFieldProblem(item, { type: "start" }), duration: useFieldProblem(item, { type: "duration" }) };
   const bindings = clip.content.type === "automation" ? clip.content.bindings.length : 0;
   return <>
-    <NameField name={clip.name} label="Name" member={item} commit={(name) => rename(item, name)} />
-    <DescriptionField description={clip.description} member={item} onCommit={(description) => describe(item, description)} />
-    {clip.placement.type === "timed" && <>
-      <TimeField name="Start" min={0} value={clip.placement.startSeconds} mixed={false} problem={problems.start}
-        onCommit={(seconds) => void putClips([clip], { type: "start" }, { type: "seconds", seconds })} />
-      <TimeField name="Duration" min={MIN_CLIP_DURATION_SECONDS} value={clip.placement.durationSeconds} mixed={false} problem={problems.duration}
-        onCommit={(seconds) => void putClips([clip], { type: "duration" }, { type: "seconds", seconds })} />
-    </>}
-    <div className="inspector-readout-grid"><Readout label="Bindings" value={String(bindings)} /></div>
+    <div className="inspector-header-block">
+      <div className="inspector-header-row">
+        <InlineClipName name={clip.name} member={item} />
+        {headerAction}
+      </div>
+      <DescriptionText description={clip.description} member={item} className="inspector-inline-input" onCommit={(description) => describe(item, description)} />
+    </div>
+    <Section title="Automation">
+      {clip.placement.type === "timed" && (
+        <TimingField
+          startSeconds={clip.placement.startSeconds}
+          durationSeconds={clip.placement.durationSeconds}
+          startMixed={false}
+          durationMixed={false}
+          startProblem={problems.start}
+          durationProblem={problems.duration}
+          onCommitStart={(seconds) => void putClips([clip], { type: "start" }, { type: "seconds", seconds })}
+          onCommitDuration={(seconds) => void putClips([clip], { type: "duration" }, { type: "seconds", seconds })}
+        />
+      )}
+      <div className="inspector-readout-grid"><Readout label="Bindings" value={String(bindings)} /></div>
+    </Section>
   </>;
 }

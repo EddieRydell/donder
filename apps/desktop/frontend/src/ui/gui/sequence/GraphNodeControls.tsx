@@ -48,9 +48,9 @@ export function GraphNodeControls({ node, composition }: { node: SequenceGraphNo
       </div>
     )}
     <AudioWindow.Provider value={composition.operatorParamControl === null ? null : undefined}>
-    {operatorKind.params.map((param, index) => {
+    {operatorKind.params.map((param) => {
       const live = composition.operatorParamControl === null || !param.supportsAutomation ? null : composition.operatorParamControl(node.id, param.name, param.range);
-      return <div key={param.name} className={`effect-param-row ${index % 2 === 0 ? "effect-param-row-even" : "effect-param-row-odd"}`}>
+      return <div key={param.name} className="effect-param-row">
       <TypedParamInput param={param} commitParam={(name, value) =>
         put(site({ type: "node", id: node.id }, { type: "param", name }), { type: "param", value }).then(() => undefined)
       } curveLibrary={document.curveLibrary} gradientLibrary={document.gradientLibrary} markCollections={document.markCollections}

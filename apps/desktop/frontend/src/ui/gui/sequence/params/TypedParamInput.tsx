@@ -4,12 +4,12 @@ import { runGuiEditCommand } from "../../../../store";
 import { put, remove, site } from "../../edits";
 import { navigateToGuiObject } from "../../../../workspace/navigation";
 import { useContext, useState, type ReactNode } from "react";
-import { AudioWaveform, ArrowDown, ArrowUp, FlipHorizontal2, FlipVertical2, Image as ImageIcon, Link2, Link2Off, Minus, Plus, Spline, SquareArrowOutUpRight, Trash2, Type, X, type LucideIcon } from "lucide-react";
+import { AudioWaveform, ArrowDown, ArrowUp, Diamond, FlipHorizontal2, FlipVertical2, Image as ImageIcon, Link2, Link2Off, Minus, Plus, Spline, SquareArrowOutUpRight, Trash2, Type, X, type LucideIcon } from "lucide-react";
 
 import type { GuiMember, GuiClip, SequenceAutomationTarget, SequenceParamRange, SequenceCurveLibraryItem, SequenceGradientLibraryItem, SequenceClipParam, SequenceParamValue, SequenceMarkCollection, SequenceCurveValue, SequenceGradientValue, SequenceLibraryLink } from "../../../../types";
 
 import { ColorPicker } from "../../../ColorPicker";
-import { AddRow, Button, IconButton, NumberField, Select, TextField, Toggle } from "../../../kit";
+import { AddRow, Button, IconButton, MenuButton, NumberField, Select, TextField, Toggle, type MenuEntry } from "../../../kit";
 import { useFieldProblem } from "../../problems";
 import { automationTargetsEqual, clamp } from "../../shared";
 import { flipCurveHorizontal, flipCurveVertical, linearCurve } from "../../curveMath";
@@ -115,17 +115,17 @@ function TypedParamValue({
         actions={<IconButton icon={Minus} label="Hold one value" onClick={() => void commit(heldValue(param, curve.curve.points[0]?.value ?? 0))} />} />
     );
   }
-  const follow = followable && !automated
-    ? <><IconButton icon={Spline} label="Follow a curve" onClick={() => void commit(followedCurve(param))} />
-      {audio !== undefined && <IconButton icon={AudioWaveform} label="Follow audio" onClick={followAudio} />}</>
-    : null;
-  const automationActions = <>
-    {automationControl !== null ? automationControl :
-      automation === null || !param.supportsAutomation
-        ? null
-        : <AutomationBinding controls={automation} param={param} />}
-    {follow}
-  </>;
+  const automationActions = (
+    <ParamModulationControls
+      param={param}
+      automation={automation}
+      automationControl={automationControl}
+      automated={automated}
+      followable={followable}
+      onFollowCurve={() => void commit(followedCurve(param))}
+      onFollowAudio={audio === undefined ? null : followAudio}
+    />
+  );
   // An automated parameter shows no value of its own: automation sets it, so only its controls remain.
   const valueField = (control: ReactNode) => (
     <ParamField label={param.name} tip={tip}>
@@ -343,11 +343,47 @@ function NumberParam({ name, value, step, integer, range, commit }: {
   />;
 }
 
-/** The automation a parameter follows and its window, or buttons that bind one: an existing automation chosen on the
- * timeline, behind the layer graph, or a new one. */
-function AutomationBinding({ controls: { target, automations, canCreate }, param }: { controls: AutomationBindingControls; param: SequenceClipParam }) {
-  const choosing = useDocumentUi((ui) => ui.bindingChooser !== null && automationTargetsEqual(ui.bindingChooser.target, target));
-  if (param.automation !== null) {
+/**
+ * Automation and curve/audio modulation controls for a parameter: when bound to an automation, shows
+ * its window and unlink button inline; otherwise collapses binding and curve/audio actions into a
+ * single menu trigger so the parameter control keeps full width.
+ */
+function ParamModulationControls({
+  param,
+  automation,
+  automationControl,
+  automated,
+  followable,
+  onFollowCurve,
+  onFollowAudio
+}: {
+  param: SequenceClipParam;
+  automation: AutomationBindingControls | null;
+  automationControl: ReactNode;
+  automated: boolean;
+  followable: boolean;
+  onFollowCurve: () => void;
+  onFollowAudio: (() => void) | null;
+}) {
+  const target = automation?.target ?? null;
+  const choosing = useDocumentUi((ui) => target !== null && ui.bindingChooser !== null && automationTargetsEqual(ui.bindingChooser.target, target));
+
+  if (automationControl !== null) {
+    const followEntries: MenuEntry[] = followable && !automated ? [
+      { type: "action", label: "Follow a curve", icon: Spline, onSelect: onFollowCurve },
+      ...(onFollowAudio === null ? [] : [{ type: "action" as const, label: "Follow audio", icon: AudioWaveform, onSelect: onFollowAudio }])
+    ] : [];
+    return <>
+      {automationControl}
+      {followEntries.length > 0 && (
+        <MenuButton align="end" entries={followEntries}>
+          <IconButton icon={Diamond} label="Modulate parameter" />
+        </MenuButton>
+      )}
+    </>;
+  }
+
+  if (automation !== null && param.supportsAutomation && param.automation !== null) {
     const { clipId, window: bounds } = param.automation;
     return (
       <>
@@ -355,42 +391,62 @@ function AutomationBinding({ controls: { target, automations, canCreate }, param
           value={bounds}
           range={param.range}
           onChange={(next) =>
-            void put(site({ type: "clip", id: clipId }, { type: "binding", target }), { type: "window", window: next })
+            void put(site({ type: "clip", id: clipId }, { type: "binding", target: automation.target }), { type: "window", window: next })
           }
         />
         <IconButton
           icon={Link2Off}
           label="Unlink automation"
           onClick={() =>
-            void remove(site({ type: "clip", id: clipId }, { type: "binding", target }))
+            void remove(site({ type: "clip", id: clipId }, { type: "binding", target: automation.target }))
           }
         />
       </>
     );
   }
-  return (
-    <>
-      <IconButton
-        icon={Link2}
-        label="Bind to an automation"
-        disabled={automations.length === 0}
-        onClick={() => {
-          setDocumentUi({ bindingChooser: { target }, graphOpen: false });
-        }}
-      />
-      <IconButton
-        icon={Plus}
-        label="Add automation"
-        disabled={!canCreate}
-        onClick={() =>
+
+  const entries: MenuEntry[] = [];
+  if (automation !== null && param.supportsAutomation) {
+    entries.push(
+      {
+        type: "action",
+        label: "Bind to automation",
+        icon: Link2,
+        disabled: automation.automations.length === 0,
+        onSelect: () => {
+          setDocumentUi({ bindingChooser: { target: automation.target }, graphOpen: false });
+        }
+      },
+      {
+        type: "action",
+        label: "New automation",
+        icon: Plus,
+        disabled: !automation.canCreate,
+        onSelect: () => {
           void runGuiEditCommand((request) =>
             commands.applyGuiEdit(request, { type: "sequence", edit: {
               type: "addAutomationFor",
-              target
+              target: automation.target
             } })
-          )
+          );
         }
-      />
+      }
+    );
+  }
+  if (followable && !automated) {
+    if (entries.length > 0) entries.push({ type: "separator" });
+    entries.push({ type: "action", label: "Follow a curve", icon: Spline, onSelect: onFollowCurve });
+    if (onFollowAudio !== null) {
+      entries.push({ type: "action", label: "Follow audio", icon: AudioWaveform, onSelect: onFollowAudio });
+    }
+  }
+
+  if (entries.length === 0) return null;
+  return (
+    <>
+      <MenuButton align="end" entries={entries}>
+        <IconButton icon={Diamond} pressed={choosing} label="Modulate parameter" />
+      </MenuButton>
       {choosing && <IconButton icon={X} label="Cancel choosing" onClick={() => { setDocumentUi({ bindingChooser: null }); }} />}
     </>
   );

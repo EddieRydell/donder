@@ -1,5 +1,5 @@
 import { useAppStore } from "../../../store";
-import { Plus, Trash2, Workflow } from "lucide-react";
+import { Eye, EyeOff, Plus, Trash2, Workflow } from "lucide-react";
 import { useCallback } from "react";
 import { recolor, rename } from "../edits";
 import { useFieldProblem } from "../problems";
@@ -7,7 +7,7 @@ import { THEME_COLORS } from "../../../theme";
 import type { SequenceLayer } from "../../../types";
 import type { CompositionDocument, CompositionEditing } from "./composition";
 import { ColorPicker } from "../../ColorPicker";
-import { Button, IconButton, Problem, TextField, Toggle } from "../../kit";
+import { AddRow, Button, IconButton, Problem, Section, TextField, Toggle } from "../../kit";
 import { openLayerGraph } from "../documentUi";
 import { graphEdgeId } from "./graphEdge";
 
@@ -55,6 +55,44 @@ export function LayerProperties({ layer, composition, onDelete }: { layer: Seque
   </fieldset>;
 }
 
+/** One layer in the sidebar list: visibility eye, color swatch, inline name, clip count, and hover delete. */
+function LayerListRow({ layer, composition, onDelete }: { layer: SequenceLayer; composition: CompositionEditing; onDelete: () => void }) {
+  const editable = useSequenceEditable();
+  const member = { type: "layer", id: layer.id } as const;
+  const nameProblem = useFieldProblem(member, { type: "name" });
+  const uses = composition.layerUses(layer.id);
+  return <div className="inspector-list-row" data-muted={!layer.enabled}>
+    <IconButton
+      icon={layer.enabled ? Eye : EyeOff}
+      pressed={layer.enabled}
+      label={layer.enabled ? `Hide ${layer.name}` : `Show ${layer.name}`}
+      disabled={!editable}
+      onClick={() => {
+        void composition.apply({ type: "setLayerEnabled", id: layer.id, enabled: !layer.enabled });
+      }}
+    />
+    <ColorPicker value={layer.color} label={`${layer.name} color`} commit={(color) =>
+      recolor({ type: "layer", id: layer.id }, color).then(() => undefined)
+    } />
+    <Problem error={nameProblem}>
+      <TextField
+        className="inspector-inline-input"
+        name="Layer name"
+        value={layer.name}
+        disabled={!editable}
+        invalid={nameProblem !== null}
+        onCommit={(value) => {
+          const name = value.trim();
+          if (name === "" || name === layer.name) return;
+          void rename({ type: "layer", id: layer.id }, name);
+        }}
+      />
+    </Problem>
+    <span className="inspector-row-count">{uses}</span>
+    <IconButton className="inspector-row-reveal" icon={Trash2} label={`Delete ${layer.name}`} danger disabled={!editable} onClick={onDelete} />
+  </div>;
+}
+
 /**
  * Deletes graph items at once. Clips on deleted layers go with them, which the edit's confirmation
  * lists.
@@ -85,18 +123,23 @@ export function LayerList({ composition }: { composition: CompositionEditing }) 
   const { document } = composition;
   const editable = useSequenceEditable();
   const requestDelete = useGraphDeletion(composition);
-  return <>
-    <h2>Layers</h2>
-    <Button icon={Workflow} tip="Open layer graph" command="view.openLayerGraph" onClick={openLayerGraph}>Layer graph</Button>
-    <Button icon={Plus} disabled={!editable} onClick={() => {
-      void composition.apply({
-        type: "createLayer", name: "Layer", color: defaultLayerColor(document.layers.length)
-      });
-    }}>Add layer</Button>
-    <div className="sequence-layer-list">
-      {document.layers.map((layer) => <LayerProperties key={layer.id} layer={layer} composition={composition} onDelete={() => {
-        requestDelete([], [], [layer.id]);
-      }} />)}
+  const addLayer = () => {
+    void composition.apply({
+      type: "createLayer", name: "Layer", color: defaultLayerColor(document.layers.length)
+    });
+  };
+  return <Section title="Layers" actions={<IconButton icon={Plus} label="Add layer" disabled={!editable} onClick={addLayer} />}>
+    {document.layers.length === 0 ? (
+      <AddRow label="Add layer" disabled={!editable} onAdd={addLayer} />
+    ) : (
+      <div className="inspector-list">
+        {document.layers.map((layer) => <LayerListRow key={layer.id} layer={layer} composition={composition} onDelete={() => {
+          requestDelete([], [], [layer.id]);
+        }} />)}
+      </div>
+    )}
+    <div className="inspector-footer-action">
+      <Button icon={Workflow} tip="Open layer graph" command="view.openLayerGraph" onClick={openLayerGraph}>Layer graph</Button>
     </div>
-  </>;
+  </Section>;
 }

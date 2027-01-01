@@ -1,7 +1,7 @@
 import { Layers, Link2, SlidersHorizontal, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { ConsoleAction, ConsoleGuiDocument, ConsoleOn, GuiClip } from "../../../types";
-import { Badge, Button, Field, Select, Tabs, Toggle, type TabOption } from "../../kit";
+import { Badge, Field, IconButton, Select, Tabs, Toggle, type TabOption } from "../../kit";
 import { InspectorScrollArea } from "../InspectorScrollArea";
 import { LayerList } from "../sequence/sequenceLayers";
 import { ClipFields, AutomationFields } from "../clip/ClipFields";
@@ -40,19 +40,21 @@ function Selection({ document }: { document: ConsoleGuiDocument }) {
   }
   const id = focusedClipId(focus);
   const clip = document.clips.find((candidate) => candidate.id === id);
-  if (clip === undefined) return <h2>Console</h2>;
+  if (clip === undefined) return null;
   const deleteClip = () => { void remove(site({ type: "clip", id: clip.id })).then((update) => { if (update !== null) setDocumentUi({ focus: null }); }); };
-  if (clip.content.type === "automation") return <><h2>Automation</h2><AutomationFields clip={clip} /><Button variant="danger" icon={Trash2} onClick={deleteClip}>Delete automation</Button></>;
+  if (clip.content.type === "automation") {
+    return <AutomationFields clip={clip} headerAction={<IconButton icon={Trash2} label="Delete automation" danger onClick={deleteClip} />} />;
+  }
   const always = clip.alwaysLengthSeconds;
   return <>
-    <h2>Effect</h2>
-    <Field label="Always" tip="Plays from the moment you perform">
-      <Toggle name="Plays from the moment you perform" checked={always !== null} disabled={always === null && document.events.some((on) => on.actions.some((action) => action.type === "play" && action.clipId === clip.id))}
-        onChange={() => void putAlways(clip.id, always === null ? document.heldLengthSeconds : null)} />
-    </Field>
-    <RepeatField member={{ type: "clip", id: clip.id }} seconds={always ?? document.heldLengthSeconds} disabled={always === null} onChange={(lengthSeconds) => void putAlways(clip.id, lengthSeconds)} />
-    <EffectFields document={document} clip={clip} />
-    <Button variant="danger" icon={Trash2} onClick={deleteClip}>Delete effect</Button>
+    <EffectFields document={document} clip={clip} headerAction={<IconButton icon={Trash2} label="Delete effect" danger onClick={deleteClip} />} />
+    <div className="inspector-body-block">
+      <Field label="Always" tip="Plays from the moment you perform">
+        <Toggle name="Plays from the moment you perform" checked={always !== null} disabled={always === null && document.events.some((on) => on.actions.some((action) => action.type === "play" && action.clipId === clip.id))}
+          onChange={() => void putAlways(clip.id, always === null ? document.heldLengthSeconds : null)} />
+      </Field>
+      <RepeatField member={{ type: "clip", id: clip.id }} seconds={always ?? document.heldLengthSeconds} disabled={always === null} onChange={(lengthSeconds) => void putAlways(clip.id, lengthSeconds)} />
+    </div>
   </>;
 }
 
@@ -71,31 +73,31 @@ function ActionPanel({ document, on, index, action }: {
   const plays = action.type !== "mark" && action.type !== "set";
   const uses = clip === undefined || !plays ? 0 : document.events.reduce((total, other) => total + other.actions.filter((candidate) => candidate.type !== "mark" && candidate.type !== "set" && candidate.clipId === clip.id).length, 0);
   return <>
-    <h2>{on.input.controlName} {EVENT_LABELS[on.event]}</h2>
-    {action.type === "mark" && <Field label="Live marks">
-      <Select name="Live marks" value={String(action.into)} onChange={(into) => { set({ type: "mark", into: Number(into) }); }} options={[
-        ...(document.markCollections.some((marks) => marks.id === action.into) ? [] : [{ value: String(action.into), label: "Missing live marks", disabled: true }]),
-        ...document.markCollections.map((marks) => ({ value: String(marks.id), label: marks.name }))
-      ]} />
-      <MarksReadersBadge document={document} id={action.into} />
-    </Field>}
-    {action.type === "set" && <Field label="Sets" tip={`Across its range. It rests at the low end until ${on.input.controlName} first ${on.event === "move" ? "moves" : "is pressed"}.`}>
-      <span>{targetLabel(document, action.target)}</span>
-    </Field>}
-    <PlayFields document={document} on={on.id} action={action} onChange={set} />
-    {clip !== undefined && <>
-      <div className="inspector-section-divider" />
-      <h2>Effect {uses > 1 && <Badge icon={Link2} tip={`Played by ${uses} actions; changes here apply to all of them`}>{uses}</Badge>}</h2>
-      <EffectFields document={document} clip={clip} />
-    </>}
-    <div className="inspector-section-divider" />
-    <Button variant="danger" icon={Trash2} tip={`Remove from ${on.input.controlName}`} onClick={() => { void putActions(on, on.actions.filter((_, i) => i !== index)).then((update) => { if (update !== null) setDocumentUi({ focus: null }); }); }}>Remove action</Button>
+    <div className="inspector-header-block">
+      <div className="inspector-header-row">
+        <span className="inspector-header-title">{on.input.controlName} {EVENT_LABELS[on.event]}</span>
+        {uses > 1 && <Badge icon={Link2} tip={`Played by ${uses} actions; changes here apply to all of them`}>{uses}</Badge>}
+        <IconButton icon={Trash2} label={`Remove from ${on.input.controlName}`} danger onClick={() => { void putActions(on, on.actions.filter((_, i) => i !== index)).then((update) => { if (update !== null) setDocumentUi({ focus: null }); }); }} />
+      </div>
+      {action.type === "mark" && <Field label="Live marks">
+        <Select name="Live marks" value={String(action.into)} onChange={(into) => { set({ type: "mark", into: Number(into) }); }} options={[
+          ...(document.markCollections.some((marks) => marks.id === action.into) ? [] : [{ value: String(action.into), label: "Missing live marks", disabled: true }]),
+          ...document.markCollections.map((marks) => ({ value: String(marks.id), label: marks.name }))
+        ]} />
+        <MarksReadersBadge document={document} id={action.into} />
+      </Field>}
+      {action.type === "set" && <Field label="Sets" tip={`Across its range. It rests at the low end until ${on.input.controlName} first ${on.event === "move" ? "moves" : "is pressed"}.`}>
+        <span>{targetLabel(document, action.target)}</span>
+      </Field>}
+      <PlayFields document={document} on={on.id} action={action} onChange={set} />
+    </div>
+    {clip !== undefined && <EffectFields document={document} clip={clip} />}
   </>;
 }
 
 /** An effect the console plays: its fields, with parameters linked to knobs and presses. */
-function EffectFields({ document, clip }: { document: ConsoleGuiDocument; clip: GuiClip }) {
+function EffectFields({ document, clip, headerAction }: { document: ConsoleGuiDocument; clip: GuiClip; headerAction?: ReactNode }) {
   const details = useSequenceClipDetails(document, [clip.id]);
   const adapter = useMemo(() => consoleClipFields(document), [document]);
-  return <ClipFields clips={[clip]} details={details} adapter={adapter} />;
+  return <ClipFields clips={[clip]} details={details} adapter={adapter} headerAction={headerAction} />;
 }

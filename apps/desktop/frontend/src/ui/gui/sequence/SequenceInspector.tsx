@@ -3,7 +3,7 @@ import { commands } from "../../../api";
 import { runGuiEditCommand } from "../../../store";
 import { useMemo, useState } from "react";
 
-import { AudioWaveform, Bookmark, Circle, CircleDot, Eye, EyeOff, Layers, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
+import { AudioWaveform, Bookmark, Eye, EyeOff, Layers, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
 
 import type {
   SequenceGuiDocument,
@@ -23,10 +23,10 @@ function putMark(collection: SequenceMarkCollection, index: number, change: { du
   return put(site({ type: "marks", id: collection.id }, { type: "points" }), { type: "marks", marks });
 }
 import { ColorPicker } from "../../ColorPicker";
-import { AddRow, Button, IconButton, NumberField, Problem, Section, Select, Tabs, TextField, type TabOption } from "../../kit";
-import { DescriptionField } from "../DescriptionField";
+import { AddRow, Button, FieldGroup, IconButton, NumberField, Problem, Section, Select, Tabs, TextField, type TabOption } from "../../kit";
+import { DescriptionText } from "../DescriptionField";
 import { useFieldProblem } from "../problems";
-import { InspectorScrollArea, Readout } from "../InspectorScrollArea";
+import { InspectorScrollArea } from "../InspectorScrollArea";
 import { roundToNanosecond } from "../shared";
 import { sequenceComposition } from "./composition";
 import { activeMarkCollection, defaultMarkColor } from "./marks";
@@ -71,8 +71,8 @@ export function SequenceInspector({ document }: { document: SequenceGuiDocument 
   );
 }
 
-function DeleteButton({ onDelete }: { onDelete: () => void }) {
-  return <Button variant="danger" icon={Trash2} tip="Delete" command="edit.delete" onClick={onDelete}>Delete</Button>;
+function DeleteIconButton({ onDelete }: { onDelete: () => void }) {
+  return <IconButton icon={Trash2} label="Delete" command="edit.delete" danger onClick={onDelete} />;
 }
 
 /** A sequence's clips, whose parameters bind to its automations. */
@@ -104,29 +104,31 @@ function ClipInspectorPanel({ document }: { document: SequenceGuiDocument }) {
     });
   };
   const [clip] = clips;
-  if (clip === undefined) return <h2>Clip</h2>;
+  if (clip === undefined) return null;
+  const deleteAction = <DeleteIconButton onDelete={deleteClips} />;
   if (several) {
-    return <>
-      <h2>Clips</h2>
-      <div className="inspector-readout-grid"><Readout label="Selected" value={String(clips.length)} /></div>
-      {clips.every((candidate) => candidate.content.type === "effect") && <ClipFields clips={clips} details={details} adapter={adapter} />}
-      <DeleteButton onDelete={deleteClips} />
-    </>;
+    if (clips.every((candidate) => candidate.content.type === "effect")) {
+      return <ClipFields clips={clips} details={details} adapter={adapter} headerAction={deleteAction} />;
+    }
+    return <div className="inspector-header-block">
+      <div className="inspector-header-row">
+        <span className="inspector-header-title">{clips.length} clips</span>
+        {deleteAction}
+      </div>
+    </div>;
   }
-  return <>
-    <h2>{clip.content.type === "automation" ? "Automation" : "Clip"}</h2>
-    <AudioWindow.Provider value={clip}>
-      {clip.content.type === "automation" ? <>
-        <AutomationFields clip={clip} />
+  return <AudioWindow.Provider value={clip}>
+    {clip.content.type === "automation" ? <>
+      <AutomationFields clip={clip} headerAction={deleteAction} />
+      <div className="inspector-body-block">
         {clip.content.audio === null
           ? <Button icon={AudioWaveform} onClick={() => void put(site({ type: "clip", id: clip.id }, { type: "points" }), { type: "audioCurve", settings: defaultAudioCurve() })}>Follow audio</Button>
           : <AudioCurveEditor name="Curve" settings={clip.content.audio} range={null} hold={null}
             commit={async (settings) => { await put(site({ type: "clip", id: clip.id }, { type: "points" }), { type: "audioCurve", settings }); }}
             bake={async (curve) => { await put(site({ type: "clip", id: clip.id }, { type: "points" }), { type: "curve", curve }); }} />}
-      </> : <ClipFields clips={clips} details={details} adapter={adapter} />}
-    </AudioWindow.Provider>
-    <DeleteButton onDelete={deleteClips} />
-  </>;
+      </div>
+    </> : <ClipFields clips={clips} details={details} adapter={adapter} headerAction={deleteAction} />}
+  </AudioWindow.Provider>;
 }
 
 function LayerInspectorPanel({ document }: { document: SequenceGuiDocument }) {
@@ -245,29 +247,27 @@ function MarkInspectorPanel({ document }: { document: SequenceGuiDocument }) {
 
   return (
     <>
-      <h2>Marks</h2>
-      <Section title="Collections" actions={<>
-        <IconButton icon={Plus} label="Add collection" onClick={createCollection} />
-        <BeatDetectionDialog document={document} />
-      </>}>
-        {document.markCollections.length === 0 && <AddRow label="Add collection" onAdd={createCollection} />}
-        {document.markCollections.length > 0 && (
-          <div className="mark-collection-edit-list">
+      <Section title="Collections" actions={<IconButton icon={Plus} label="Add collection" onClick={createCollection} />}>
+        {document.markCollections.length === 0 ? (
+          <AddRow label="Add collection" onAdd={createCollection} />
+        ) : (
+          <div className="inspector-list">
             {document.markCollections.map((collection) => {
               const active = activeCollection?.name === collection.name;
               const visible = visibleMarkCollectionKeys.has(collection.name);
-              return <div key={collection.name} className="mark-collection-edit-row">
-                <IconButton
-                  icon={active ? CircleDot : Circle}
-                  pressed={active}
-                  label={`Use ${collection.name} for new marks`}
-                  onClick={() => { setActiveMarkCollectionKey(collection.name); }}
-                />
+              return <div
+                key={collection.name}
+                className="inspector-list-row"
+                data-active={active}
+                data-muted={!visible}
+                onClick={() => { setActiveMarkCollectionKey(collection.name); }}
+              >
                 <IconButton
                   icon={visible ? Eye : EyeOff}
                   pressed={visible}
                   label={visible ? `Hide ${collection.name}` : `Show ${collection.name}`}
-                  onClick={() => {
+                  onClick={(event) => {
+                    event.stopPropagation();
                     const next = new Set(visibleMarkCollectionKeys);
                     if (visible) next.delete(collection.name);
                     else next.add(collection.name);
@@ -277,53 +277,78 @@ function MarkInspectorPanel({ document }: { document: SequenceGuiDocument }) {
                 <ColorPicker
                   value={collection.color}
                   label={`${collection.name} color`}
+                  stopTriggerPointerDownPropagation
                   commit={(color) =>
                     recolor({ type: "marks", id: collection.id }, color).then(() => undefined)
                   }
                 />
                 <MarkCollectionName id={collection.id} name={collection.name} onCommit={(name) => { renameCollection(collection, name); }} />
-                <IconButton icon={Trash2} label={`Delete ${collection.name}`} danger onClick={() => { deleteCollection(collection); }} />
+                <span className="inspector-row-count">{collection.marksSeconds.length}</span>
+                <IconButton
+                  className="inspector-row-reveal"
+                  icon={Trash2}
+                  label={`Delete ${collection.name}`}
+                  danger
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    deleteCollection(collection);
+                  }}
+                />
               </div>;
             })}
           </div>
         )}
         {activeCollection !== null && (
-          <DescriptionField description={activeCollection.description} member={{ type: "marks", id: activeCollection.id }} onCommit={(description) => describe({ type: "marks", id: activeCollection.id }, description)} />
+          <DescriptionText
+            description={activeCollection.description}
+            member={{ type: "marks", id: activeCollection.id }}
+            name={`Description for ${activeCollection.name}`}
+            className="inspector-inline-input"
+            onCommit={(description) => describe({ type: "marks", id: activeCollection.id }, description)}
+          />
         )}
+        <div className="inspector-footer-action">
+          <BeatDetectionDialog document={document} />
+        </div>
       </Section>
-        {selectedMarks.length >= 2 && (
-          <MarkSubdivision document={document} selectedSeconds={selectedMarks.map((entry) => entry.timeSeconds)} />
-        )}
+      {selectedMarks.length >= 2 && (
+        <MarkSubdivision document={document} selectedSeconds={selectedMarks.map((entry) => entry.timeSeconds)} />
+      )}
       {selectedMarks.length > 0 && (
         <Section title={`Selected · ${selectedMarks.length}`}>
           <div className="mark-selected-list">
             {selectedMarks.map((entry, index) => (
-              <div key={`${entry.ref.collectionId}:${entry.ref.index}:${index}`} className="mark-selected-row">
-                <Select
-                  name="Mark collection"
-                  value={String(entry.ref.collectionId)}
-                  options={collectionOptions}
-                  onChange={(key) => { reassignSelectedMark(entry, Number(key)); }}
-                />
-                <NumberField
-                  name="Mark time"
-                  value={entry.timeSeconds}
-                  min={0}
-                  step={TIME_STEP_SECONDS}
-                  unit="s"
-                  onCommit={(timeSeconds) => { moveSelectedMark(entry, timeSeconds); }}
-                />
-                <NumberField
-                  name="Mark duration"
-                  value={entry.durationSeconds}
-                  min={0}
-                  step={TIME_STEP_SECONDS}
-                  unit="s"
-                  onCommit={(durationSeconds) => { spanSelectedMark(entry, durationSeconds); }}
-                />
-                <IconButton icon={Trash2} label="Delete mark" danger onClick={() => { deleteSelectedMark(entry); }} />
+              <div key={`${entry.ref.collectionId}:${entry.ref.index}:${index}`} className="mark-selected-item">
+                <div className="mark-selected-item-header">
+                  <Select
+                    name="Mark collection"
+                    value={String(entry.ref.collectionId)}
+                    options={collectionOptions}
+                    onChange={(key) => { reassignSelectedMark(entry, Number(key)); }}
+                  />
+                  <IconButton icon={Trash2} label="Delete mark" danger onClick={() => { deleteSelectedMark(entry); }} />
+                </div>
+                <FieldGroup>
+                  <NumberField
+                    name="Mark time"
+                    label="At"
+                    value={entry.timeSeconds}
+                    min={0}
+                    step={TIME_STEP_SECONDS}
+                    unit="s"
+                    onCommit={(timeSeconds) => { moveSelectedMark(entry, timeSeconds); }}
+                  />
+                  <NumberField
+                    name="Mark duration"
+                    label="Dur"
+                    value={entry.durationSeconds}
+                    min={0}
+                    step={TIME_STEP_SECONDS}
+                    unit="s"
+                    onCommit={(durationSeconds) => { spanSelectedMark(entry, durationSeconds); }}
+                  />
+                </FieldGroup>
                 <TextField
-                  className="mark-label-input"
                   name="Mark label"
                   placeholder="Label"
                   value={entry.label ?? ""}
@@ -341,7 +366,7 @@ function MarkInspectorPanel({ document }: { document: SequenceGuiDocument }) {
 /** A mark collection's name in its row, marked when a rename is refused. */
 function MarkCollectionName({ id, name, onCommit }: { id: number; name: string; onCommit: (name: string) => void }) {
   const problem = useFieldProblem({ type: "marks", id }, { type: "name" });
-  return <Problem error={problem}><TextField name={`${name} name`} value={name} invalid={problem !== null} onCommit={onCommit} /></Problem>;
+  return <Problem error={problem}><TextField className="inspector-inline-input" name={`${name} name`} value={name} invalid={problem !== null} onCommit={onCommit} /></Problem>;
 }
 
 function markIndexAfterInsert(collection: SequenceMarkCollection, timeSeconds: number) {
