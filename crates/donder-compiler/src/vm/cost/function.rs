@@ -119,6 +119,9 @@ impl Cost {
             spatial: d.query.spatial || d.target.spatial || d.body.spatial,
             structure: d.query.structure || d.target.structure || d.body.structure,
             stencil: d.body.stencil,
+            curve_integrals: d.query.curve_integrals
+                || d.target.curve_integrals
+                || d.body.curve_integrals,
         }
     }
     /// Compare the virtual-name derivation with the independently decoded,

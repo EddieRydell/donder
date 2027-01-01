@@ -2647,6 +2647,8 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                     #[cfg(not(feature = "iram"))]
                     U::Exp => map1(sel, dst, a, |v| float_unary(U::Exp, v)),
                     #[cfg(not(feature = "iram"))]
+                    U::Log => map1(sel, dst, a, |v| float_unary(U::Log, v)),
+                    #[cfg(not(feature = "iram"))]
                     U::Sqrt => map1(sel, dst, a, |v| float_unary(U::Sqrt, v)),
                     #[cfg(not(feature = "iram"))]
                     U::Sin => map1(sel, dst, a, row::sin),
@@ -2858,7 +2860,11 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                 match (op, curve.mask) {
                     (CurveOp::Sample, 0) => {
                         let view = self.curve(curve.at(0));
-                        map1(sel, dst, value, |value| real(view.sample(value)));
+                        if view.is_linear() {
+                            map1(sel, dst, value, |value| real(view.sample_linear(value)));
+                        } else {
+                            map1(sel, dst, value, |value| real(view.sample(value)));
+                        }
                     }
                     (CurveOp::Crossing, 0) => {
                         let view = self.curve(curve.at(0));

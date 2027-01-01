@@ -91,8 +91,7 @@ pub(crate) fn show_parts(s: &Sections<'_>, encoded: usize) -> Vec<(ShowPart, usi
             size_of_val(s.curves)
                 + size_of_val(s.curve_points)
                 + size_of_val(s.curve_areas)
-                + size_of_val(s.curve_slopes)
-                + size_of_val(s.crossings),
+                + size_of_val(s.curve_segments),
         ),
         (
             ShowPart::Gradients,

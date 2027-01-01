@@ -153,6 +153,7 @@ impl crate::Compiler {
                 reads_target: built.reads_target,
                 uses_spatial: built.uses_spatial,
                 uses_structure: built.uses_structure,
+                uses_curve_integral: built.uses_curve_integral,
                 resources: &built.resources,
                 enums: &built.enums,
             },

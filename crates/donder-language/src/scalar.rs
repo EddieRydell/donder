@@ -588,19 +588,11 @@ pub fn binary(op: Binary, left: &Value, right: &Value, ty: &Type) -> Option<Valu
             _ => return None,
         },
         CurveSample => match left {
-            Value::Curve(curve) => Value::Float(
-                sampling::CurveTables::new(curve)
-                    .view()
-                    .sample(as_float(right)?),
-            ),
+            Value::Curve(curve) => Value::Float(sampling::sample_curve(curve, as_float(right)?)),
             _ => return None,
         },
         CurveIntegral => match left {
-            Value::Curve(curve) => Value::Float(
-                sampling::CurveTables::new(curve)
-                    .view()
-                    .integral(as_float(right)?),
-            ),
+            Value::Curve(curve) => Value::Float(sampling::curve_integral(curve, as_float(right)?)),
             _ => return None,
         },
         Index | Entry => match left {
@@ -691,19 +683,19 @@ pub fn ternary(op: Ternary, a: &Value, b: &Value, c: &Value) -> Option<Value> {
             _ => return None,
         },
         Ternary::CurveFirstCrossing => match a {
-            Value::Curve(curve) => Value::Float(
-                sampling::CurveTables::new(curve)
-                    .view()
-                    .crossing(as_float(b)?, as_float(c)?),
-            ),
+            Value::Curve(curve) => Value::Float(sampling::curve_first_crossing(
+                curve,
+                as_float(b)?,
+                as_float(c)?,
+            )),
             _ => return None,
         },
         Ternary::CurveLastCrossing => match a {
-            Value::Curve(curve) => Value::Float(
-                sampling::CurveTables::new(curve)
-                    .view()
-                    .last_crossing(as_float(b)?, as_float(c)?),
-            ),
+            Value::Curve(curve) => Value::Float(sampling::curve_last_crossing(
+                curve,
+                as_float(b)?,
+                as_float(c)?,
+            )),
             _ => return None,
         },
     })

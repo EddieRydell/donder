@@ -10,7 +10,7 @@ use crate::{
     store::{
         ParamKey, TermStore,
         eval::TheoryEvaluator,
-        shapes::{CoeffRef, CurveInfo, GradientInfo, profile_table, reciprocal},
+        shapes::{CoeffRef, CurveInfo, CurveShape, GradientInfo, profile_table, reciprocal},
     },
 };
 use donder_esat::{
@@ -57,6 +57,7 @@ fn build_capture_plan(store: &TermStore, root: Applied<Term>, env: Env) -> Captu
     let mut non_available: Vec<Term> = Vec::new();
     let mut visited: HashSet<Term> = HashSet::new();
     let mut has_curve_sample = false;
+    let mut has_curve_integral = false;
     let mut has_curve_crossing = false;
     let mut stack = vec![root_r];
     while let Some(r) = stack.pop() {
@@ -73,6 +74,7 @@ fn build_capture_plan(store: &TermStore, root: Applied<Term>, env: Env) -> Captu
         if let Some(shape) = store.shape_enode_by_root(r) {
             match shape.node {
                 TermEnode::Binary(Name::CurveSample, _, _) => has_curve_sample = true,
+                TermEnode::Binary(Name::CurveIntegral, _, _) => has_curve_integral = true,
                 TermEnode::Ternary(Name::CurveFirstCrossing | Name::CurveLastCrossing, _, _, _) => {
                     has_curve_crossing = true;
                 }
@@ -136,6 +138,7 @@ fn build_capture_plan(store: &TermStore, root: Applied<Term>, env: Env) -> Captu
         runtime_slots,
         candidates,
         has_curve_sample,
+        has_curve_integral,
         has_curve_crossing,
     }
 }
@@ -235,6 +238,7 @@ pub(crate) fn package(
         &mut ps,
         &mut vs,
         plan.has_curve_sample,
+        plan.has_curve_integral,
         plan.has_curve_crossing,
     );
     let interface_env = store.intern_env_interface_with_shapes(&ps, &curves, &gradients);
@@ -273,6 +277,7 @@ fn attach_resource_shapes(
     ps: &mut Vec<ParamKey>,
     vs: &mut Vec<Constant>,
     need_curve_sample: bool,
+    need_curve_integral: bool,
     need_curve_crossing: bool,
 ) -> AttachedShapes {
     let initial_len = ps.len();
@@ -320,59 +325,59 @@ fn attach_resource_shapes(
                         slot as u32,
                         CurveInfo {
                             profile,
-                            slot0: CoeffRef::Zero,
-                            segment: None,
-                            crossing: None,
+                            shape: CurveShape::Empty,
                         },
                     ));
                 } else if profile.flat {
-                    let mut slot0 = None;
-                    shape::push_coefficients(&val, |coeff| {
-                        if slot0.is_none() {
-                            slot0 = Some(push_coeff(coeff));
-                        }
-                    });
+                    let value = push_coeff(Value::Float(c.points[0].value));
                     curves.push((
                         slot as u32,
                         CurveInfo {
                             profile,
-                            slot0: slot0.unwrap_or(CoeffRef::Zero),
-                            segment: None,
-                            crossing: None,
+                            shape: CurveShape::Flat { value },
                         },
                     ));
                 } else if profile.len == 2
                     && profile.ordered
-                    && c.segment_tension(0) == 0.0
-                    && (need_curve_sample || need_curve_crossing)
+                    && (need_curve_sample || need_curve_integral || need_curve_crossing)
+                    && let Some(kind) = shape::classify_two_point_curve(c)
                 {
-                    let mut coeffs: Vec<Value> = Vec::with_capacity(9);
-                    shape::push_coefficients(&val, |coeff| coeffs.push(coeff));
-                    let segment = (need_curve_sample && coeffs.len() >= 5).then(|| {
-                        [
-                            push_coeff(coeffs[1].clone()),
-                            push_coeff(coeffs[2].clone()),
-                            push_coeff(coeffs[3].clone()),
-                            push_coeff(coeffs[4].clone()),
-                        ]
-                    });
-                    let crossing = (need_curve_crossing && coeffs.len() >= 9).then(|| {
-                        [
-                            push_coeff(coeffs[5].clone()),
-                            push_coeff(coeffs[6].clone()),
-                            push_coeff(coeffs[7].clone()),
-                            push_coeff(coeffs[8].clone()),
-                        ]
-                    });
-                    curves.push((
-                        slot as u32,
-                        CurveInfo {
-                            profile,
-                            slot0: CoeffRef::Zero,
-                            segment,
+                    let mut push_f = |x: f32| push_coeff(Value::Float(x));
+                    let shape = match kind {
+                        shape::TwoPointCurve::Linear {
+                            sample,
+                            integral,
                             crossing,
+                        } => CurveShape::Linear {
+                            sample: need_curve_sample.then(|| sample.map(&mut push_f)),
+                            integral: need_curve_integral.then(|| integral.map(&mut push_f)),
+                            crossing: need_curve_crossing.then(|| crossing.map(&mut push_f)),
                         },
-                    ));
+                        shape::TwoPointCurve::Step {
+                            jump_at_start,
+                            step,
+                            crossing,
+                        } => CurveShape::Step {
+                            step: (need_curve_sample || need_curve_integral)
+                                .then(|| step.map(&mut push_f)),
+                            crossing: need_curve_crossing
+                                .then(|| (jump_at_start, crossing.map(&mut push_f))),
+                        },
+                        shape::TwoPointCurve::Exp {
+                            sample,
+                            integral,
+                            crossing,
+                        } => CurveShape::Exp {
+                            sample: (need_curve_sample || need_curve_integral)
+                                .then(|| sample.map(&mut push_f)),
+                            integral: need_curve_integral.then(|| integral.map(&mut push_f)),
+                            crossing: need_curve_crossing
+                                .then_some(crossing)
+                                .flatten()
+                                .map(|xs| xs.map(&mut push_f)),
+                        },
+                    };
+                    curves.push((slot as u32, CurveInfo { profile, shape }));
                 }
             }
             Value::Gradient(g) => {
@@ -588,7 +593,7 @@ fn package_slow(
         vs.push(v.clone());
     }
 
-    let (curves, gradients) = attach_resource_shapes(&mut ps, &mut vs, true, true);
+    let (curves, gradients) = attach_resource_shapes(&mut ps, &mut vs, true, true, true);
     let interface_env = store.intern_env_interface_with_shapes(&ps, &curves, &gradients);
     let projected = project(
         store,

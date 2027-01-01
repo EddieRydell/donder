@@ -87,6 +87,10 @@ fn compiler_search(c: &mut Criterion) {
             "rydell_house",
             "sequences/2026donder/ding_dong_2026.data.donder",
         ),
+        "carol_of_the_bells_short" => (
+            "rydell_house",
+            "sequences/2026donder/carol_of_the_bells_short.data.donder",
+        ),
         "fein" => (
             "rydell_house",
             "sequences/other_music/travis_scott/fein.data.donder",
@@ -151,9 +155,10 @@ fn compiler_search(c: &mut Criterion) {
         start.elapsed().as_secs_f64() * 1000.0
     );
     println!(
-        "image_bytes={} workspace_bytes={}",
+        "image_bytes={} workspace_bytes={} curves_bytes={}",
         show.image_bytes(),
-        show.workspace_bytes()
+        show.workspace_bytes(),
+        show.size().bytes(donder_runtime::ShowPart::Curves),
     );
     let frames = frame_indices(&show);
     assert!(!frames.is_empty());

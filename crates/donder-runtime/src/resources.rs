@@ -80,9 +80,8 @@ impl<'a> Show<'a> {
         CurveView {
             points: curve.points.get(s.curve_points),
             areas: curve.areas.get(s.curve_areas),
-            slopes: curve.slopes.get(s.curve_slopes),
-            kind: curve.crossings_kind,
-            crossings: curve.crossings.get(s.crossings),
+            segments: curve.segments.get(s.curve_segments),
+            flags: curve.flags,
         }
     }
 

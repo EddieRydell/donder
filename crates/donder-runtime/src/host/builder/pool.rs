@@ -265,7 +265,7 @@ impl Interner {
             })
     }
 
-    pub(super) fn write(self, w: &mut SectionsWriter) {
+    pub(super) fn write(self, w: &mut SectionsWriter, write_curve_areas: bool) {
         w.colors = self.colors;
         w.marks.extend(self.marks.into_iter().map(
             |(marks, [track, durations, label_codes, label_spans])| {
@@ -309,10 +309,13 @@ impl Interner {
             let tables = donder_language::sampling::CurveTables::new(&curve);
             w.curves.push(format::Curve {
                 points: push(&mut w.curve_points, tables.points),
-                areas: push(&mut w.curve_areas, tables.areas),
-                slopes: push(&mut w.curve_slopes, tables.slopes),
-                crossings_kind: tables.kind,
-                crossings: push(&mut w.crossings, tables.crossings),
+                areas: if write_curve_areas {
+                    push(&mut w.curve_areas, tables.areas)
+                } else {
+                    Range::EMPTY
+                },
+                segments: push(&mut w.curve_segments, tables.segments),
+                flags: tables.flags,
             });
         }
         for (gradient, _) in self.gradients {

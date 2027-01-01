@@ -2601,13 +2601,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -2628,13 +2622,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -2655,13 +2643,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -2682,13 +2664,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -2709,13 +2685,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -2736,13 +2706,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -2763,13 +2727,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5899), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -2790,13 +2748,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5899), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -2817,13 +2769,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5899), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -2844,13 +2790,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6095), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -2871,13 +2811,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6095), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -2898,13 +2832,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6095), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -2925,13 +2853,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5413), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -2952,13 +2874,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5413), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -2979,13 +2895,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5413), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3006,13 +2916,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5792), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3033,13 +2937,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5792), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3060,13 +2958,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5792), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3087,13 +2979,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5483), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3114,13 +3000,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5483), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3141,13 +3021,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5483), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3168,13 +3042,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5597), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3195,13 +3063,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5597), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3222,13 +3084,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5597), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3249,13 +3105,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5328), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3276,13 +3126,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5328), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3303,13 +3147,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5328), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3330,13 +3168,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.577), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3357,13 +3189,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.577), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3384,13 +3210,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.577), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3411,13 +3231,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3438,13 +3252,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3465,13 +3273,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3492,13 +3294,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5399), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3519,13 +3315,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5399), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3546,13 +3336,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5399), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3573,13 +3357,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5162), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3600,13 +3378,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5162), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3627,13 +3399,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5162), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3654,13 +3420,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5679), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3681,13 +3441,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5679), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3708,13 +3462,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5679), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3735,13 +3483,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6179), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3762,13 +3504,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6179), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3789,13 +3525,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6179), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3816,13 +3546,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6257), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3843,13 +3567,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6257), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3870,13 +3588,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6257), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3897,13 +3609,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5626), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3924,13 +3630,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5626), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3951,13 +3651,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5626), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3978,13 +3672,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5697), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4005,13 +3693,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5697), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4032,13 +3714,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5697), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4059,13 +3735,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5301), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4086,13 +3756,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5301), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4113,13 +3777,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5301), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4140,13 +3798,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5272), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4167,13 +3819,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5272), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4194,13 +3840,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5272), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4221,13 +3861,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4248,13 +3882,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4275,13 +3903,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4302,13 +3924,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5881), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4329,13 +3945,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5881), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4356,13 +3966,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5881), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4383,13 +3987,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.592), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4410,13 +4008,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.592), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4437,13 +4029,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.592), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4464,13 +4050,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5269), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4491,13 +4071,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5269), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4518,13 +4092,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5269), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4545,13 +4113,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5722), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4572,13 +4134,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5722), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4599,13 +4155,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5722), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4626,13 +4176,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5463), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4653,13 +4197,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5463), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4680,13 +4218,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5463), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4707,13 +4239,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4734,13 +4260,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4761,13 +4281,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4788,13 +4302,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5228), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4815,13 +4323,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5228), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4842,13 +4344,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5228), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4869,13 +4365,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.556), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4896,13 +4386,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.556), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4923,13 +4407,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.556), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4950,13 +4428,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4977,13 +4449,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5004,13 +4470,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5031,13 +4491,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6307), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5058,13 +4512,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6307), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5085,13 +4533,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6307), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5112,13 +4554,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5661), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5139,13 +4575,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5661), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5166,13 +4596,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5661), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5193,13 +4617,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6384), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5220,13 +4638,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6384), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5247,13 +4659,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6384), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5274,13 +4680,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5922), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5301,13 +4701,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5922), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5328,13 +4722,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5922), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5355,13 +4743,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5974), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5382,13 +4764,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5974), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5409,13 +4785,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5974), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5436,13 +4806,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5688), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5463,13 +4827,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5688), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5490,13 +4848,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5688), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5517,13 +4869,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5974), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5544,13 +4890,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5974), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5571,13 +4911,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5974), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5598,13 +4932,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5738), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5625,13 +4953,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5738), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5652,13 +4974,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5738), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8535,13 +7851,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3114), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8562,13 +7872,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8589,13 +7893,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8616,13 +7914,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8643,13 +7935,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8670,13 +7956,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8697,13 +7977,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8724,13 +7998,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3456), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8751,13 +8019,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8778,13 +8040,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3384), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8805,13 +8061,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3253), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8832,13 +8082,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8859,13 +8103,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8886,13 +8124,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8913,13 +8145,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8940,13 +8166,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3436), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8967,13 +8187,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8994,13 +8208,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.331), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9021,13 +8229,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9048,13 +8250,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.342), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9075,13 +8271,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3385), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -11818,13 +11008,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -11853,13 +11037,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -19508,13 +18686,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.45), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -19543,13 +18715,7 @@ Sequence sufjan_v05_08_o_come_o_come_emmanuel_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.45), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,

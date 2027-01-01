@@ -3154,13 +3154,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3181,13 +3175,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3208,13 +3196,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3235,13 +3217,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5813), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3262,13 +3238,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5813), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3289,13 +3259,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5813), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3316,13 +3280,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.648), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3343,13 +3301,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.648), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3370,13 +3322,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.648), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3397,13 +3343,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5948), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3424,13 +3364,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5948), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3451,13 +3385,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5948), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3478,13 +3406,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5738), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3505,13 +3427,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5738), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3532,13 +3448,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5738), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3559,13 +3469,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6278), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3586,13 +3490,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6278), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3613,13 +3511,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6278), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3640,13 +3532,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5614), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3667,13 +3553,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5614), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3694,13 +3574,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5614), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3721,13 +3595,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6869), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3748,13 +3616,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6869), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3775,13 +3637,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6869), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3802,13 +3658,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6785), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3829,13 +3679,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6785), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3856,13 +3700,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6785), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3883,13 +3721,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6785), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3910,13 +3742,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6785), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3937,13 +3763,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6785), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3964,13 +3784,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6452), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3991,13 +3805,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6452), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4018,13 +3826,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6452), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4045,13 +3847,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7734), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4072,13 +3868,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7734), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4099,13 +3889,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7734), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4126,13 +3910,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6046), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4153,13 +3931,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6046), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4180,13 +3952,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6046), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4207,13 +3973,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4234,13 +3994,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4261,13 +4015,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4288,13 +4036,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.658), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4315,13 +4057,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.658), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4342,13 +4078,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.658), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4369,13 +4099,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5861), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4396,13 +4120,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5861), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4423,13 +4141,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5861), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4450,13 +4162,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6149), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4477,13 +4183,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6149), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4504,13 +4204,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6149), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4531,13 +4225,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6208), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4558,13 +4246,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6208), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4585,13 +4267,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6208), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4612,13 +4288,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.639), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4639,13 +4309,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.639), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4666,13 +4330,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.639), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4693,13 +4351,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7166), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4720,13 +4372,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7166), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4747,13 +4393,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7166), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4774,13 +4414,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6933), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4801,13 +4435,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6933), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4828,13 +4456,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6933), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4855,13 +4477,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5906), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4882,13 +4498,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5906), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4909,13 +4519,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5906), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4936,13 +4540,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6466), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4963,13 +4561,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6466), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4990,13 +4582,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6466), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5017,13 +4603,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.597), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5044,13 +4624,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.597), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5071,13 +4645,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.597), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5098,13 +4666,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5125,13 +4687,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5152,13 +4708,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5179,13 +4729,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6342), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5206,13 +4750,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6342), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5233,13 +4771,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6342), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5260,13 +4792,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6743), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5287,13 +4813,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6743), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5314,13 +4834,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6743), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5341,13 +4855,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.77), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5368,13 +4876,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.77), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5395,13 +4897,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.77), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5422,13 +4918,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5449), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5449,13 +4939,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5449), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5476,13 +4960,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5449), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5503,13 +4981,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5530,13 +5002,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5557,13 +5023,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5584,13 +5044,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6029), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5611,13 +5065,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6029), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5638,13 +5086,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6029), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5665,13 +5107,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.553), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5692,13 +5128,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.553), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5719,13 +5149,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.553), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5746,13 +5170,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5773,13 +5191,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5800,13 +5212,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5827,13 +5233,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6015), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5854,13 +5254,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6015), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5881,13 +5275,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6015), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5908,13 +5296,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6564), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5935,13 +5317,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6564), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5962,13 +5338,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6564), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5989,13 +5359,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.576), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6016,13 +5380,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.576), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6043,13 +5401,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.576), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6070,13 +5422,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5634), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6097,13 +5443,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5634), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6124,13 +5464,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5634), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6151,13 +5485,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6477), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6178,13 +5506,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6477), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6205,13 +5527,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6477), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6232,13 +5548,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5934), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6259,13 +5569,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5934), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6286,13 +5590,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5934), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6313,13 +5611,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7325), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6340,13 +5632,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7325), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6367,13 +5653,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7325), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6394,13 +5674,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6155), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6421,13 +5695,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6155), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6448,13 +5716,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6155), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6475,13 +5737,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5516), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6502,13 +5758,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5516), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6529,13 +5779,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5516), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6556,13 +5800,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6583,13 +5821,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6610,13 +5842,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6637,13 +5863,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5836), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6664,13 +5884,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5836), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6691,13 +5905,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5836), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6718,13 +5926,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6745,13 +5947,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6772,13 +5968,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6799,13 +5989,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5665), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6826,13 +6010,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5665), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6853,13 +6031,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5665), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6880,13 +6052,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6768), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6907,13 +6073,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6768), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6934,13 +6094,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6768), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6961,13 +6115,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5514), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6988,13 +6136,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5514), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7015,13 +6157,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5514), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7042,13 +6178,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7387), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7069,13 +6199,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7387), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7096,13 +6220,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7387), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7123,13 +6241,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6284), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7150,13 +6262,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6284), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7177,13 +6283,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6284), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7204,13 +6304,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6793), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7231,13 +6325,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6793), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7258,13 +6346,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6793), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7285,13 +6367,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6659), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7312,13 +6388,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6659), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7339,13 +6409,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6659), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7366,13 +6430,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7393,13 +6451,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7420,13 +6472,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7447,13 +6493,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5679), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7474,13 +6514,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5679), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7501,13 +6535,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5679), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7528,13 +6556,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6054), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7555,13 +6577,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6054), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7582,13 +6598,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6054), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7609,13 +6619,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.658), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7636,13 +6640,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.658), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7663,13 +6661,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.658), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7690,13 +6682,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5894), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7717,13 +6703,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5894), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7744,13 +6724,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5894), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12223,13 +11197,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3737), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12250,13 +11218,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4153), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12277,13 +11239,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4423), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12304,13 +11260,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4613), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12331,13 +11281,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4699), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12358,13 +11302,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3647), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12385,13 +11323,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4454), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12412,13 +11344,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3493), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12439,13 +11365,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12466,13 +11386,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3471), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12493,13 +11407,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4179), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12520,13 +11428,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3513), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12547,13 +11449,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3639), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12574,13 +11470,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3518), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12601,13 +11491,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4328), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12628,13 +11512,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4661), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12655,13 +11533,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3674), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12682,13 +11554,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3576), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12709,13 +11575,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4023), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12736,13 +11596,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3866), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12763,13 +11617,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12790,13 +11638,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3581), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12817,13 +11659,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3803), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12844,13 +11680,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3731), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12871,13 +11701,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3509), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12898,13 +11722,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4627), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12925,13 +11743,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3422), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12952,13 +11764,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3789), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12979,13 +11785,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3556), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13006,13 +11806,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3628), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13033,13 +11827,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.367), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17836,13 +16624,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.75), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -17870,13 +16652,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.75), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -22838,13 +21614,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
             tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.9), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -26810,13 +25580,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.55), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -26844,13 +25608,7 @@ Sequence sufjan_v01_06_holy_holy_etc_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.55), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,

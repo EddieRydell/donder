@@ -1305,6 +1305,19 @@ impl BytecodeProgram {
         instructions(self.body())
             .any(|instruction| matches!(instruction, Instruction::Stencil { .. }))
     }
+
+    /// Whether the program queries any curve integral.
+    pub fn uses_curve_integral(&self) -> bool {
+        self.reads(|instruction| {
+            matches!(
+                instruction,
+                Instruction::Curve {
+                    op: CurveOp::Integral,
+                    ..
+                }
+            )
+        })
+    }
 }
 
 /// One instruction per line, nested code indented, for inspecting lowered

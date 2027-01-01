@@ -4902,13 +4902,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4929,13 +4923,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.259), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4956,13 +4944,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2522), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4983,13 +4965,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2628), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5010,13 +4986,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2535), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5037,13 +5007,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2703), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5064,13 +5028,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.259), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5091,13 +5049,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2562), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5118,13 +5070,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5145,13 +5091,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2579), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5172,13 +5112,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2573), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5199,13 +5133,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2521), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5226,13 +5154,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2556), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5253,13 +5175,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.263), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5280,13 +5196,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2486), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5307,13 +5217,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2755), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5334,13 +5238,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2649), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5361,13 +5259,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2559), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5388,13 +5280,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2543), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5415,13 +5301,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2654), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5442,13 +5322,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2538), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5469,13 +5343,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2547), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5496,13 +5364,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2701), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5523,13 +5385,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.263), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5550,13 +5406,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2645), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5577,13 +5427,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2531), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5604,13 +5448,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2519), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5631,13 +5469,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2551), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5658,13 +5490,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2404), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5685,13 +5511,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5712,13 +5532,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.338), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5739,13 +5553,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2665), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5766,13 +5574,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2514), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5793,13 +5595,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2733), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5820,13 +5616,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.264), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5847,13 +5637,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2618), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5874,13 +5658,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2596), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5901,13 +5679,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3034), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5928,13 +5700,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2778), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5955,13 +5721,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2667), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5982,13 +5742,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3057), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6009,13 +5763,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2663), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6036,13 +5784,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2578), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6063,13 +5805,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2959), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6090,13 +5826,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2595), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6117,13 +5847,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2704), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6144,13 +5868,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2537), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6171,13 +5889,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2568), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6198,13 +5910,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2584), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6225,13 +5931,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2614), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6252,13 +5952,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2645), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6279,13 +5973,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2721), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6306,13 +5994,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2585), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6333,13 +6015,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2618), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6360,13 +6036,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2628), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6387,13 +6057,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.258), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6414,13 +6078,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2777), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6441,13 +6099,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.252), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6468,13 +6120,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6495,13 +6141,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2613), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6522,13 +6162,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2663), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6549,13 +6183,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2623), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6576,13 +6204,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2654), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6603,13 +6225,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.26), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6630,13 +6246,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2667), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6657,13 +6267,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2701), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6684,13 +6288,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2979), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6711,13 +6309,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2683), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6738,13 +6330,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2524), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6765,13 +6351,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2962), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6792,13 +6372,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2571), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6819,13 +6393,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2636), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6846,13 +6414,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.264), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6873,13 +6435,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2618), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6900,13 +6456,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.268), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6927,13 +6477,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.281), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6954,13 +6498,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2644), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6981,13 +6519,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2655), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7008,13 +6540,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2695), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7035,13 +6561,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2591), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7062,13 +6582,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2574), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7089,13 +6603,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2645), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7116,13 +6624,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2706), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7143,13 +6645,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2563), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7170,13 +6666,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2537), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7197,13 +6687,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2535), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7224,13 +6708,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2476), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7251,13 +6729,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2432), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7278,13 +6750,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7305,13 +6771,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.252), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7332,13 +6792,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2582), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7359,13 +6813,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2575), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7386,13 +6834,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.262), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7413,13 +6855,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2791), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7440,13 +6876,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2587), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7467,13 +6897,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2655), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7494,13 +6918,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2707), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7521,13 +6939,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2808), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7548,13 +6960,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2515), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7575,13 +6981,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2593), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7602,13 +7002,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2607), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7629,13 +7023,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3027), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7656,13 +7044,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2554), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7683,13 +7065,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2579), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7710,13 +7086,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2701), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7737,13 +7107,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2607), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7764,13 +7128,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2609), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7791,13 +7149,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2582), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7818,13 +7170,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2556), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7845,13 +7191,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2705), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7872,13 +7212,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2616), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7899,13 +7233,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2711), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7926,13 +7254,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2607), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7953,13 +7275,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2553), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7980,13 +7296,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2587), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8007,13 +7317,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2707), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8034,13 +7338,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2612), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8061,13 +7359,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3195), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8088,13 +7380,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3179), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8115,13 +7401,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2867), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8142,13 +7422,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2872), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8169,13 +7443,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2589), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8196,13 +7464,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2742), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8223,13 +7485,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2794), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8250,13 +7506,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3113), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8277,13 +7527,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2562), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8304,13 +7548,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2578), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8331,13 +7569,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.302), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8358,13 +7590,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.265), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8385,13 +7611,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2584), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8412,13 +7632,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2945), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8439,13 +7653,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2527), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8466,13 +7674,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2553), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8493,13 +7695,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2576), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8520,13 +7716,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2826), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8547,13 +7737,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2532), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8574,13 +7758,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2593), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8601,13 +7779,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2738), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8628,13 +7800,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2552), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8655,13 +7821,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2533), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8682,13 +7842,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2856), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13191,13 +12345,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2567), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13218,13 +12366,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2557), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13245,13 +12387,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2584), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13272,13 +12408,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2513), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13299,13 +12429,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2544), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13326,13 +12450,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13353,13 +12471,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2549), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13380,13 +12492,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2642), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13407,13 +12513,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2526), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13434,13 +12534,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2592), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13461,13 +12555,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2903), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13488,13 +12576,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2711), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13515,13 +12597,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2663), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13542,13 +12618,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3095), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13569,13 +12639,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2532), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13596,13 +12660,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2562), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13623,13 +12681,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2981), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13650,13 +12702,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2531), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13677,13 +12723,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2472), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13704,13 +12744,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2834), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13731,13 +12765,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2725), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13758,13 +12786,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2596), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13785,13 +12807,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2638), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13812,13 +12828,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2602), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13839,13 +12849,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2569), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13866,13 +12870,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2587), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13893,13 +12891,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2612), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13920,13 +12912,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2559), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13947,13 +12933,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.266), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13974,13 +12954,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2956), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14001,13 +12975,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2584), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14028,13 +12996,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2532), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14055,13 +13017,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2532), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14082,13 +13038,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14109,13 +13059,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2658), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14136,13 +13080,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2589), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14163,13 +13101,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.262), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14190,13 +13122,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2701), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14217,13 +13143,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2814), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14244,13 +13164,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.265), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14271,13 +13185,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2532), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14298,13 +13206,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14325,13 +13227,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2863), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14352,13 +13248,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2617), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14379,13 +13269,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2684), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14406,13 +13290,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2628), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14433,13 +13311,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14460,13 +13332,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2531), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14487,13 +13353,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2683), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14514,13 +13374,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.256), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14541,13 +13395,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3178), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14568,13 +13416,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2516), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14595,13 +13437,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2684), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14622,13 +13458,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2658), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14649,13 +13479,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2547), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14676,13 +13500,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2573), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14703,13 +13521,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2597), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14730,13 +13542,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2597), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14757,13 +13563,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2711), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14784,13 +13584,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2574), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14811,13 +13605,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2642), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14838,13 +13626,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2483), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14865,13 +13647,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2469), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17553,13 +16329,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5037), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17580,13 +16350,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5037), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17607,13 +16371,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5037), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17634,13 +16392,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5378), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17661,13 +16413,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5378), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17688,13 +16434,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5378), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17715,13 +16455,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17742,13 +16476,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17769,13 +16497,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18252,13 +16974,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6197), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18279,13 +16995,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6197), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18306,13 +17016,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6197), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18333,13 +17037,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6037), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18360,13 +17058,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6037), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18387,13 +17079,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6037), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18414,13 +17100,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7462), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18441,13 +17121,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7462), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18468,13 +17142,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7462), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18495,13 +17163,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5978), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18522,13 +17184,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5978), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18549,13 +17205,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5978), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18576,13 +17226,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7048), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18603,13 +17247,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7048), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18630,13 +17268,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7048), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18657,13 +17289,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6589), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18684,13 +17310,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6589), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18711,13 +17331,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6589), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18738,13 +17352,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6001), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18765,13 +17373,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6001), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18792,13 +17394,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6001), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18819,13 +17415,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5883), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18846,13 +17436,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5883), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18873,13 +17457,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5883), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18900,13 +17478,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6012), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18927,13 +17499,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6012), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18954,13 +17520,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6012), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18981,13 +17541,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6132), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19008,13 +17562,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6132), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19035,13 +17583,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6132), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19062,13 +17604,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5973), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19089,13 +17625,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5973), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19116,13 +17646,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5973), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19143,13 +17667,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6309), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19170,13 +17688,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6309), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19197,13 +17709,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6309), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19224,13 +17730,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6496), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19251,13 +17751,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6496), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19278,13 +17772,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6496), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19305,13 +17793,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5998), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19332,13 +17814,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5998), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19359,13 +17835,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5998), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19386,13 +17856,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5819), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19413,13 +17877,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5819), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19440,13 +17898,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5819), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19467,13 +17919,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.648), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19494,13 +17940,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.648), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19521,13 +17961,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.648), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19548,13 +17982,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5987), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19575,13 +18003,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5987), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19602,13 +18024,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5987), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19629,13 +18045,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6303), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19656,13 +18066,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6303), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19683,13 +18087,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6303), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19710,13 +18108,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6155), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19737,13 +18129,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6155), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19764,13 +18150,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6155), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19791,13 +18171,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6138), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19818,13 +18192,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6138), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19845,13 +18213,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6138), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19872,13 +18234,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5956), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19899,13 +18255,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5956), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19926,13 +18276,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5956), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19953,13 +18297,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.63), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -19980,13 +18318,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.63), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20007,13 +18339,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.63), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20034,13 +18360,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5967), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20061,13 +18381,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5967), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20088,13 +18402,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5967), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20115,13 +18423,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6062), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20142,13 +18444,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6062), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20169,13 +18465,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6062), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20196,13 +18486,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.588), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20223,13 +18507,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.588), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20250,13 +18528,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.588), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20277,13 +18549,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5768), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20304,13 +18570,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5768), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20331,13 +18591,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5768), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20358,13 +18612,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20385,13 +18633,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20412,13 +18654,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20439,13 +18675,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6835), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20466,13 +18696,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6835), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20493,13 +18717,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6835), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20520,13 +18738,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5858), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20547,13 +18759,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5858), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20574,13 +18780,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5858), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20601,13 +18801,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5735), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20628,13 +18822,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5735), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20655,13 +18843,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5735), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20682,13 +18864,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5802), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20709,13 +18885,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5802), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20736,13 +18906,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5802), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20763,13 +18927,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5796), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20790,13 +18948,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5796), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20817,13 +18969,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5796), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20844,13 +18990,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5729), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20871,13 +19011,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5729), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20898,13 +19032,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5729), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -25003,13 +23131,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.45), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -25037,13 +23159,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.45), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -27599,13 +25715,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.45), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -27633,13 +25743,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.45), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -29760,13 +27864,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -29794,13 +27892,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.65), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -36310,13 +34402,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.75), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -36344,13 +34430,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.75), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -43075,13 +41155,7 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
             tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.9), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -53489,11 +51563,8 @@ Sequence sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #8000ff), (1.0, #8000ff)] },
           offset: Curve { points: [(0.0, 0.5), (1.0, 0.5)], tensions: [0.0] },
           reveal: Curve {
-            points: [
-              (0.0, 0.0), (0.0002, 0.3227), (0.024, 0.3227), (0.0242, 0.4873), (0.0481, 0.4873),
-              (0.0483, 0.652), (0.0721, 0.652), (0.0723, 1.0), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            points: [(0.0, 0.0), (0.024, 0.3227), (0.0481, 0.4873), (0.0721, 0.652), (1.0, 1.0)],
+            tensions: [1.0, 1.0, 1.0, 1.0],
           },
           level: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },

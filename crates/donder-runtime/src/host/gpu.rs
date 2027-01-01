@@ -138,8 +138,7 @@ pub struct GpuShowOffsets {
     pub off_curves: u32,
     pub off_curve_points: u32,
     pub off_curve_areas: u32,
-    pub off_curve_slopes: u32,
-    pub off_crossings: u32,
+    pub off_curve_segments: u32,
     pub off_gradients: u32,
     pub off_gradient_stops: u32,
     pub off_marks: u32,
@@ -158,6 +157,7 @@ pub struct GpuShowOffsets {
     pub _pad0: u32,
     pub _pad1: u32,
     pub _pad2: u32,
+    pub _pad3: u32,
 }
 
 /// Per-instance dispatch record (`@group(0) @binding(2) dispatches: array<DispatchItem>`).
@@ -438,10 +438,10 @@ impl GpuShowData {
             words.push(c.points.start);
             words.push(c.points.len);
             words.push(c.areas.start);
-            words.push(c.slopes.start);
-            words.push(c.crossings_kind);
-            words.push(c.crossings.start);
-            words.push(c.crossings.len);
+            words.push(c.areas.len);
+            words.push(c.segments.start);
+            words.push(c.segments.len);
+            words.push(c.flags);
         }
         let off_curve_points = words.len() as u32;
         for pt in s.curve_points {
@@ -452,12 +452,8 @@ impl GpuShowData {
         for &a in s.curve_areas {
             words.push(a.to_bits());
         }
-        let off_curve_slopes = words.len() as u32;
-        for &sl in s.curve_slopes {
-            words.push(sl.to_bits());
-        }
-        let off_crossings = words.len() as u32;
-        words.extend_from_slice(bytemuck::cast_slice(s.crossings));
+        let off_curve_segments = words.len() as u32;
+        words.extend_from_slice(bytemuck::cast_slice(s.curve_segments));
 
         // 6. Gradients.
         let off_gradients = words.len() as u32;
@@ -576,8 +572,7 @@ impl GpuShowData {
             off_curves,
             off_curve_points,
             off_curve_areas,
-            off_curve_slopes,
-            off_crossings,
+            off_curve_segments,
             off_gradients,
             off_gradient_stops,
             off_marks,
@@ -596,6 +591,7 @@ impl GpuShowData {
             _pad0: 0,
             _pad1: 0,
             _pad2: 0,
+            _pad3: 0,
         };
 
         GpuStaticData {

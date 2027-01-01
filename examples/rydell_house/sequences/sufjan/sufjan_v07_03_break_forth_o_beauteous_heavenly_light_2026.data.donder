@@ -4833,13 +4833,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4860,13 +4854,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4887,13 +4875,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4914,13 +4896,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7244), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4941,13 +4917,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7244), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4968,13 +4938,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7244), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4995,13 +4959,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6715), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5022,13 +4980,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6715), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5049,13 +5001,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6715), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5076,13 +5022,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5103,13 +5043,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5130,13 +5064,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5157,13 +5085,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7712), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5184,13 +5106,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7712), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5211,13 +5127,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7712), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5238,13 +5148,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5265,13 +5169,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5292,13 +5190,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5319,13 +5211,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7496), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5346,13 +5232,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7496), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5373,13 +5253,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7496), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5400,13 +5274,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5427,13 +5295,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5454,13 +5316,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5481,13 +5337,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6796), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5508,13 +5358,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6796), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5535,13 +5379,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6796), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5562,13 +5400,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5998), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5589,13 +5421,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5998), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5616,13 +5442,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5998), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5643,13 +5463,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6085), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5670,13 +5484,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6085), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5697,13 +5505,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6085), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5724,13 +5526,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5751,13 +5547,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5778,13 +5568,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5805,13 +5589,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6135), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5832,13 +5610,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6135), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5859,13 +5631,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6135), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5886,13 +5652,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6138), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5913,13 +5673,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6138), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5940,13 +5694,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6138), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5967,13 +5715,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5525), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5994,13 +5736,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5525), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6021,13 +5757,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5525), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6048,13 +5778,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6075,13 +5799,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6102,13 +5820,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6129,13 +5841,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7664), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6156,13 +5862,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7664), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6183,13 +5883,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7664), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6210,13 +5904,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6695), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6237,13 +5925,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6695), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6264,13 +5946,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6695), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6291,13 +5967,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6006), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6318,13 +5988,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6006), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6345,13 +6009,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6006), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6372,13 +6030,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7261), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6399,13 +6051,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7261), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6426,13 +6072,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7261), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8148,13 +7788,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2916), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8175,13 +7809,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2847), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8202,13 +7830,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3207), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8229,13 +7851,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3131), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8256,13 +7872,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2444), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8283,13 +7893,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2676), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8310,13 +7914,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2647), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8337,13 +7935,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2449), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8364,13 +7956,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2863), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8391,13 +7977,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2429), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8418,13 +7998,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2712), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8445,13 +8019,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2444), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8472,13 +8040,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3017), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8499,13 +8061,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8526,13 +8082,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2406), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8553,13 +8103,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2896), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8580,13 +8124,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2427), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8607,13 +8145,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2579), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8634,13 +8166,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3355), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8661,13 +8187,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2943), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8688,13 +8208,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2755), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8715,13 +8229,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3054), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8742,13 +8250,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2933), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8769,13 +8271,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.275), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8796,13 +8292,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2575), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8823,13 +8313,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.32), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8850,13 +8334,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.275), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8877,13 +8355,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2842), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8904,13 +8376,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.242), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8931,13 +8397,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2464), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8958,13 +8418,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2459), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -8985,13 +8439,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9012,13 +8460,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2989), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9039,13 +8481,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3001), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9066,13 +8502,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2652), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9093,13 +8523,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2957), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9120,13 +8544,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.242), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9147,13 +8565,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3397), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9174,13 +8586,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2834), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9201,13 +8607,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3145), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9228,13 +8628,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.269), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9255,13 +8649,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2435), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9282,13 +8670,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2656), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9309,13 +8691,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2693), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9336,13 +8712,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2967), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9363,13 +8733,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2997), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9390,13 +8754,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3016), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9417,13 +8775,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9444,13 +8796,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3134), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9471,13 +8817,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3359), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9498,13 +8838,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3243), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9525,13 +8859,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2841), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9552,13 +8880,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9579,13 +8901,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3144), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9606,13 +8922,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2424), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9633,13 +8943,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3172), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9660,13 +8964,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.287), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9687,13 +8985,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.242), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9714,13 +9006,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9741,13 +9027,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2426), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9768,13 +9048,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3096), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9795,13 +9069,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2571), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9822,13 +9090,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2761), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9849,13 +9111,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9876,13 +9132,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9903,13 +9153,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3044), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -9930,13 +9174,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3291), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12783,13 +12021,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7219), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12810,13 +12042,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7219), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12837,13 +12063,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7219), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12864,13 +12084,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7824), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12891,13 +12105,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7824), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12918,13 +12126,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7824), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12945,13 +12147,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12972,13 +12168,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -12999,13 +12189,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13026,13 +12210,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6978), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13053,13 +12231,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6978), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13080,13 +12252,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6978), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13107,13 +12273,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5603), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13134,13 +12294,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5603), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13161,13 +12315,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5603), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13188,13 +12336,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7972), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13215,13 +12357,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7972), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13242,13 +12378,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7972), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13269,13 +12399,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7852), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13296,13 +12420,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7852), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13323,13 +12441,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7852), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13350,13 +12462,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6827), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13377,13 +12483,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6827), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13404,13 +12504,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6827), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13431,13 +12525,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6365), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13458,13 +12546,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6365), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13485,13 +12567,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6365), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13512,13 +12588,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6074), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13539,13 +12609,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6074), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13566,13 +12630,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6074), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13593,13 +12651,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5584), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13620,13 +12672,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5584), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13647,13 +12693,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5584), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13674,13 +12714,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13701,13 +12735,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13728,13 +12756,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13755,13 +12777,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5617), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13782,13 +12798,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5617), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13809,13 +12819,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5617), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13836,13 +12840,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7118), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13863,13 +12861,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7118), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13890,13 +12882,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7118), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13917,13 +12903,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7443), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13944,13 +12924,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7443), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13971,13 +12945,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7443), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -13998,13 +12966,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6897), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14025,13 +12987,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6897), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14052,13 +13008,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6897), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14079,13 +13029,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6166), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14106,13 +13050,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6166), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14133,13 +13071,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6166), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14160,13 +13092,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6272), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14187,13 +13113,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6272), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14214,13 +13134,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6272), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14241,13 +13155,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7779), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14268,13 +13176,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7779), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14295,13 +13197,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.7779), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14322,13 +13218,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.606), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14349,13 +13239,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.606), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14376,13 +13260,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.606), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14403,13 +13281,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6645), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14430,13 +13302,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6645), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14457,13 +13323,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6645), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14484,13 +13344,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6569), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14511,13 +13365,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6569), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14538,13 +13386,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6569), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14565,13 +13407,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5934), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14592,13 +13428,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5934), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14619,13 +13449,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5934), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14646,13 +13470,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6118), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14673,13 +13491,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6118), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14700,13 +13512,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6118), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14727,13 +13533,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6701), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14754,13 +13554,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6701), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14781,13 +13575,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.6701), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14808,13 +13596,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5841), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14835,13 +13617,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5841), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14862,13 +13638,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5841), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14889,13 +13659,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5578), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14916,13 +13680,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5578), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14943,13 +13701,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5578), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14970,13 +13722,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -14997,13 +13743,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -15024,13 +13764,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.8), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17634,13 +16368,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17661,13 +16389,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17688,13 +16410,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.454), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17715,13 +16431,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4899), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17742,13 +16452,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3558), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17769,13 +16473,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4029), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17796,13 +16494,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3789), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17823,13 +16515,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3761), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17850,13 +16536,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4109), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17877,13 +16557,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4361), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17904,13 +16578,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4494), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17931,13 +16599,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3642), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17958,13 +16620,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3591), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17985,13 +16641,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4344), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -18012,13 +16662,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3453), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20494,13 +19138,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.75), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -20528,13 +19166,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.75), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -23512,13 +22144,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
             tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.9), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -27130,13 +25756,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.45), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -27164,13 +25784,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.45), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -31231,13 +29845,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.75), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -31265,13 +29873,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.75), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -35425,13 +34027,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
             tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.9), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -38422,13 +37018,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.55), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -38456,13 +37046,7 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.55), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -45893,11 +44477,10 @@ Sequence sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 {
           offset: Curve { points: [(0.0, 0.5), (1.0, 0.5)], tensions: [0.0] },
           reveal: Curve {
             points: [
-              (0.0, 0.0), (0.0002, 0.2404), (0.0192, 0.2404), (0.0194, 0.405), (0.0385, 0.405),
-              (0.0387, 0.5697), (0.0577, 0.5697), (0.0579, 0.7343), (0.0769, 0.7343), (0.0771, 1.0),
+              (0.0, 0.0), (0.0192, 0.2404), (0.0385, 0.405), (0.0577, 0.5697), (0.0769, 0.7343),
               (1.0, 1.0),
             ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            tensions: [1.0, 1.0, 1.0, 1.0, 1.0],
           },
           level: Curve { points: [(0.0, 1.0), (1.0, 1.0)], tensions: [0.0] },
         },

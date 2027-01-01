@@ -188,13 +188,7 @@ Sequence hero {
             tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -229,13 +223,7 @@ Sequence hero {
             tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -270,13 +258,7 @@ Sequence hero {
             tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -311,13 +293,7 @@ Sequence hero {
             tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -352,13 +328,7 @@ Sequence hero {
             tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -393,13 +363,7 @@ Sequence hero {
             tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -434,13 +398,7 @@ Sequence hero {
             tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -475,13 +433,7 @@ Sequence hero {
             tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -516,13 +468,7 @@ Sequence hero {
             tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -557,13 +503,7 @@ Sequence hero {
             tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -598,13 +538,7 @@ Sequence hero {
             tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -639,13 +573,7 @@ Sequence hero {
             tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -680,13 +608,7 @@ Sequence hero {
             tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -721,13 +643,7 @@ Sequence hero {
             tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -918,13 +834,7 @@ Sequence hero {
             tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
           },
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,

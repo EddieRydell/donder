@@ -3159,13 +3159,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4172), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3186,13 +3180,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4671), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3213,13 +3201,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3474), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3240,13 +3222,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3961), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3267,13 +3243,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3654), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3294,13 +3264,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3462), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3321,13 +3285,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3576), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3348,13 +3306,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4326), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3375,13 +3327,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3628), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3402,13 +3348,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4143), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3429,13 +3369,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4181), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3456,13 +3390,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4176), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3483,13 +3411,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.401), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3510,13 +3432,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3924), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3537,13 +3453,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.391), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3564,13 +3474,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3791), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3591,13 +3495,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4099), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3618,13 +3516,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3607), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3645,13 +3537,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3565), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3672,13 +3558,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3934), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3699,13 +3579,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.469), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3726,13 +3600,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4505), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3753,13 +3621,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.37), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3780,13 +3642,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4146), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3807,13 +3663,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4141), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3834,13 +3684,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4361), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3861,13 +3705,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3628), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3888,13 +3726,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3773), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3915,13 +3747,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4386), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3942,13 +3768,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4667), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3969,13 +3789,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.388), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -3996,13 +3810,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4739), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4023,13 +3831,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3663), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4050,13 +3852,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3905), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4077,13 +3873,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.415), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4104,13 +3894,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.402), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4131,13 +3915,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3609), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4158,13 +3936,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4554), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4185,13 +3957,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4139), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4212,13 +3978,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4239,13 +3999,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.345), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4266,13 +4020,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4099), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4293,13 +4041,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4561), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4320,13 +4062,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3441), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4347,13 +4083,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3549), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4374,13 +4104,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4729), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4401,13 +4125,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4492), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4428,13 +4146,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3548), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4455,13 +4167,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3523), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4482,13 +4188,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4688), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4509,13 +4209,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3542), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4536,13 +4230,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3805), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4563,13 +4251,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4590,13 +4272,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3785), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4617,13 +4293,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3535), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4644,13 +4314,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4163), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4671,13 +4335,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4494), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4698,13 +4356,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4036), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4725,13 +4377,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3644), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4752,13 +4398,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3999), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4779,13 +4419,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4377), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4806,13 +4440,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4626), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4833,13 +4461,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4492), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4860,13 +4482,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3591), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4887,13 +4503,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4333), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4914,13 +4524,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3859), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4941,13 +4545,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3707), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4968,13 +4566,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3458), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -4995,13 +4587,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3777), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5022,13 +4608,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4093), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5049,13 +4629,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.384), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5076,13 +4650,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3836), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5103,13 +4671,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3688), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5130,13 +4692,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3754), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5157,13 +4713,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4767), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5184,13 +4734,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4897), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5211,13 +4755,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4046), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5238,13 +4776,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3567), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5265,13 +4797,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3589), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5292,13 +4818,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4067), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5319,13 +4839,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3721), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5346,13 +4860,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3689), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5373,13 +4881,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.402), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5400,13 +4902,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3952), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5427,13 +4923,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3785), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5454,13 +4944,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3771), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5481,13 +4965,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3976), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5508,13 +4986,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3779), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5535,13 +5007,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4165), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5562,13 +5028,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3878), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5589,13 +5049,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3502), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5616,13 +5070,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4648), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5643,13 +5091,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4442), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5670,13 +5112,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3957), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5697,13 +5133,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4069), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5724,13 +5154,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3677), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5751,13 +5175,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3906), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5778,13 +5196,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3737), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5805,13 +5217,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3726), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5832,13 +5238,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4732), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5859,13 +5259,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4218), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5886,13 +5280,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3597), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5913,13 +5301,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3528), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5940,13 +5322,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3507), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5967,13 +5343,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4424), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -5994,13 +5364,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4697), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6021,13 +5385,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4097), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6048,13 +5406,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3654), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6075,13 +5427,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3712), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6102,13 +5448,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4034), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6129,13 +5469,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3754), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6156,13 +5490,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3915), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6183,13 +5511,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3812), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6210,13 +5532,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3551), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6237,13 +5553,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4318), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6264,13 +5574,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3849), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6291,13 +5595,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.364), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6318,13 +5616,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3597), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6345,13 +5637,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3759), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6372,13 +5658,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3787), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6399,13 +5679,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.5), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6426,13 +5700,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4088), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6453,13 +5721,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4057), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6480,13 +5742,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3871), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6507,13 +5763,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.451), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6534,13 +5784,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4358), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6561,13 +5805,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3784), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6588,13 +5826,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3917), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6615,13 +5847,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3504), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6642,13 +5868,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3556), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6669,13 +5889,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3626), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6696,13 +5910,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3591), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6723,13 +5931,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.394), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6750,13 +5952,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3868), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6777,13 +5973,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3862), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6804,13 +5994,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3556), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6831,13 +6015,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3471), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6858,13 +6036,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4263), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6885,13 +6057,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4092), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6912,13 +6078,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.36), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6939,13 +6099,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4032), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6966,13 +6120,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3576), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -6993,13 +6141,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4184), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7020,13 +6162,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4366), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7047,13 +6183,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3911), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7074,13 +6204,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4048), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7101,13 +6225,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3682), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7128,13 +6246,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3763), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7155,13 +6267,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.398), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7182,13 +6288,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4529), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7209,13 +6309,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3752), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7236,13 +6330,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3686), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7263,13 +6351,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3537), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7290,13 +6372,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3861), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7317,13 +6393,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.422), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7344,13 +6414,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3847), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7371,13 +6435,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3621), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7398,13 +6456,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3882), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7425,13 +6477,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3624), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7452,13 +6498,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3701), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7479,13 +6519,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3959), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7506,13 +6540,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3955), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7533,13 +6561,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4424), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -7560,13 +6582,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.4697), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -15798,13 +14814,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2525), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -15825,13 +14835,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2671), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -15852,13 +14856,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2776), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -15879,13 +14877,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2939), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -15906,13 +14898,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3319), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -15933,13 +14919,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2573), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -15960,13 +14940,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2884), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -15987,13 +14961,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3158), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16014,13 +14982,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2837), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16041,13 +15003,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2639), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16068,13 +15024,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2498), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16095,13 +15045,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2749), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16122,13 +15066,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2801), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16149,13 +15087,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2484), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16176,13 +15108,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2433), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16203,13 +15129,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2515), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16230,13 +15150,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2638), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16257,13 +15171,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2974), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16284,13 +15192,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2703), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16311,13 +15213,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2513), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16338,13 +15234,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2526), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16365,13 +15255,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2536), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16392,13 +15276,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2549), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16419,13 +15297,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2853), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16446,13 +15318,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3496), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16473,13 +15339,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.257), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16500,13 +15360,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2755), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16527,13 +15381,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.3096), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16554,13 +15402,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2547), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16581,13 +15423,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2698), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16608,13 +15444,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16635,13 +15465,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2502), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16662,13 +15486,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2444), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16689,13 +15507,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16716,13 +15528,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.301), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16743,13 +15549,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2995), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16770,13 +15570,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2841), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16797,13 +15591,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2553), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16824,13 +15612,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2514), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16851,13 +15633,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2438), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16878,13 +15654,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2645), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16905,13 +15675,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2709), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16932,13 +15696,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2696), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16959,13 +15717,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2837), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -16986,13 +15738,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2587), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17013,13 +15759,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2456), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17040,13 +15780,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2437), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17067,13 +15801,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.35), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17094,13 +15822,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.283), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -17121,13 +15843,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           },
           pulse_width: 0.4,
           direction_angle: 270.0,
-          wipe_position: Curve {
-            points: [
-              (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-              (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           pulse_shape: Curve { points: [(0.0, 0.2707), (1.0, 0.0)], tensions: [0.0] },
         },
       },
@@ -20974,13 +19690,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.55), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -21013,13 +19723,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.55), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -27161,13 +25865,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.45), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,
@@ -27200,13 +25898,7 @@ Sequence sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 {
           saddle: 0.0,
           radial: 0.9,
           wipe_positions: [
-            Curve {
-              points: [
-                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
-                (1.0, 1.0),
-              ],
-              tensions: [0.0, 0.0, 0.0, 0.0, 0.0],
-            },
+            Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.16] },
           ],
           pulse_shape: Curve { points: [(0.0, 0.45), (1.0, 0.0)], tensions: [0.0] },
           overlap_marks: true,

@@ -63,13 +63,10 @@ impl Used<'_> {
             Item::Bits(_) => unreachable!("literal"),
             Item::Color(_) => c.colors += 1,
             Item::Curve(i) => {
-                let n = donder_language::sampling::flattened_curve_len(&pool.curves[i as usize].0)
-                    .max(1);
+                let n = pool.curves[i as usize].0.points.len().max(1);
                 c.curves += 1;
                 c.curve_points += n;
-                c.curve_areas += n;
-                c.curve_slopes += n;
-                c.crossings += (n - 1).max(1);
+                c.curve_segments += n.saturating_sub(1);
             }
             Item::Gradient(i) => {
                 c.gradients += 1;

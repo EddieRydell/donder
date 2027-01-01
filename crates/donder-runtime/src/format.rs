@@ -237,6 +237,8 @@ pub(crate) const PROGRAM_QUERY_BYPASS: u32 = 1 << 7;
 pub(crate) const PROGRAM_READ_RADIUS_SHIFT: u32 = 8;
 pub(crate) const PROGRAM_READ_RADIUS_MASK: u32 = 0xfff;
 pub(crate) const PROGRAM_READ_RADIUS_UNBOUNDED: u32 = 0xfff;
+/// Program executes at least one `CurveOp::Integral` instruction.
+pub(crate) const PROGRAM_USES_CURVE_INTEGRAL: u32 = 1 << 20;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Pod, Zeroable)]
 #[repr(C)]
@@ -270,13 +272,13 @@ pub(crate) struct ParamSet {
 #[repr(C)]
 pub(crate) struct Curve {
     pub(crate) points: Range,
-    /// Each point's area from the first, in the curve areas section.
+    /// Each point's area from the first, in the curve areas section, or empty
+    /// when no program in the show queries curve integrals.
     pub(crate) areas: Range,
-    /// Each point's slope from the point before it, in the curve slopes
-    /// section.
-    pub(crate) slopes: Range,
-    pub(crate) crossings_kind: u32,
-    pub(crate) crossings: Range,
+    /// Analytical parameters for each segment `points[i] -> points[i + 1]`.
+    pub(crate) segments: Range,
+    /// Bits `0..2`: monotonicity kind (`CROSSINGS_*`); bit 2: `CURVE_FLAG_CURVED`.
+    pub(crate) flags: u32,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Pod, Zeroable)]
@@ -539,7 +541,7 @@ pub(crate) struct ConsoleClip {
     pub(crate) values: Range,
 }
 
-pub(crate) use donder_language::sampling::CrossingSegment;
+pub(crate) use donder_language::sampling::CurveSegment;
 pub(crate) use donder_language::vm::InstructionWord;
 pub(crate) use donder_language::{values::Color, values::CurvePoint};
 
@@ -647,8 +649,7 @@ sections! {
     curves: Curve,
     curve_points: CurvePoint,
     curve_areas: f32,
-    curve_slopes: f32,
-    crossings: CrossingSegment,
+    curve_segments: CurveSegment,
     gradients: Gradient,
     gradient_stops: GradientStop,
     marks: Marks,

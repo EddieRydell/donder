@@ -498,26 +498,151 @@ fn insert_env_shape_rows(
         };
 
     for &(slot, info) in curves {
-        if info.profile.len == 0 {
-            theory.insert_curve_empty((dst_env, i64::from(slot)));
-        } else if info.profile.flat {
-            let t0 = coeff_term(info.slot0, theory, interner);
-            let needs_finite = i64::from(info.profile.len != 1);
-            theory.insert_curve_flat((dst_env, i64::from(slot), t0, needs_finite));
-        } else if info.profile.len == 2 && info.profile.ordered {
-            if let Some([a, b, base, slope]) = info.segment {
-                let ta = coeff_term(a, theory, interner);
-                let tb = coeff_term(b, theory, interner);
-                let tbase = coeff_term(base, theory, interner);
-                let tslope = coeff_term(slope, theory, interner);
-                theory.insert_curve_segment((dst_env, i64::from(slot), ta, tb, tbase, tslope));
+        use crate::store::shapes::CurveShape;
+        match info.shape {
+            CurveShape::Empty => {
+                let missing = theory.global_missing();
+                theory.insert_curve_empty((dst_env, i64::from(slot), missing));
             }
-            if let Some([bias, scale, lo, hi]) = info.crossing {
-                let tbias = coeff_term(bias, theory, interner);
-                let tscale = coeff_term(scale, theory, interner);
-                let tlo = coeff_term(lo, theory, interner);
-                let thi = coeff_term(hi, theory, interner);
-                theory.insert_curve_crossing((dst_env, i64::from(slot), tbias, tscale, tlo, thi));
+            CurveShape::Flat { value } => {
+                let t0 = coeff_term(value, theory, interner);
+                let needs_finite = i64::from(info.profile.len != 1);
+                theory.insert_curve_flat((dst_env, i64::from(slot), t0, needs_finite));
+            }
+            CurveShape::Linear {
+                sample,
+                integral,
+                crossing,
+            } => {
+                if let Some([a, b, base, slope]) = sample {
+                    let ta = coeff_term(a, theory, interner);
+                    let tb = coeff_term(b, theory, interner);
+                    let tbase = coeff_term(base, theory, interner);
+                    let tslope = coeff_term(slope, theory, interner);
+                    theory.insert_curve_segment((dst_env, i64::from(slot), ta, tb, tbase, tslope));
+                }
+                if let Some([a, b, ya, yb, half, area0]) = integral {
+                    let ta = coeff_term(a, theory, interner);
+                    let tb = coeff_term(b, theory, interner);
+                    let tya = coeff_term(ya, theory, interner);
+                    let tyb = coeff_term(yb, theory, interner);
+                    let thalf = coeff_term(half, theory, interner);
+                    let tarea0 = coeff_term(area0, theory, interner);
+                    theory.insert_curve_linear_integral((
+                        dst_env,
+                        i64::from(slot),
+                        ta,
+                        tb,
+                        tya,
+                        tyb,
+                        thalf,
+                        tarea0,
+                    ));
+                }
+                if let Some([bias, scale, lo, hi]) = crossing {
+                    let tbias = coeff_term(bias, theory, interner);
+                    let tscale = coeff_term(scale, theory, interner);
+                    let tlo = coeff_term(lo, theory, interner);
+                    let thi = coeff_term(hi, theory, interner);
+                    theory.insert_curve_crossing((
+                        dst_env,
+                        i64::from(slot),
+                        tbias,
+                        tscale,
+                        tlo,
+                        thi,
+                    ));
+                }
+            }
+            CurveShape::Step { step, crossing } => {
+                if let Some([thresh, y0, y1, dy]) = step {
+                    let tthresh = coeff_term(thresh, theory, interner);
+                    let ty0 = coeff_term(y0, theory, interner);
+                    let ty1 = coeff_term(y1, theory, interner);
+                    let tdy = coeff_term(dy, theory, interner);
+                    theory.insert_curve_step((dst_env, i64::from(slot), tthresh, ty0, ty1, tdy));
+                }
+                if let Some((jump_at_start, [a, b, y0, y1, lo, hi])) = crossing {
+                    let ta = coeff_term(a, theory, interner);
+                    let tb = coeff_term(b, theory, interner);
+                    let ty0 = coeff_term(y0, theory, interner);
+                    let ty1 = coeff_term(y1, theory, interner);
+                    let tlo = coeff_term(lo, theory, interner);
+                    let thi = coeff_term(hi, theory, interner);
+                    theory.insert_curve_step_crossing((
+                        dst_env,
+                        i64::from(slot),
+                        ta,
+                        tb,
+                        ty0,
+                        ty1,
+                        tlo,
+                        thi,
+                        i64::from(jump_at_start),
+                    ));
+                }
+            }
+            CurveShape::Exp {
+                sample,
+                integral,
+                crossing,
+            } => {
+                if let Some([xref, rate, lo_exp, scale, base]) = sample {
+                    let txref = coeff_term(xref, theory, interner);
+                    let trate = coeff_term(rate, theory, interner);
+                    let tlo_exp = coeff_term(lo_exp, theory, interner);
+                    let tscale = coeff_term(scale, theory, interner);
+                    let tbase = coeff_term(base, theory, interner);
+                    theory.insert_curve_exp((
+                        dst_env,
+                        i64::from(slot),
+                        txref,
+                        trate,
+                        tlo_exp,
+                        tscale,
+                        tbase,
+                    ));
+                }
+                if let Some([a, b, ya, yb, inv_rate, area0]) = integral {
+                    let ta = coeff_term(a, theory, interner);
+                    let tb = coeff_term(b, theory, interner);
+                    let tya = coeff_term(ya, theory, interner);
+                    let tyb = coeff_term(yb, theory, interner);
+                    let tinv_rate = coeff_term(inv_rate, theory, interner);
+                    let tarea0 = coeff_term(area0, theory, interner);
+                    theory.insert_curve_exp_integral((
+                        dst_env,
+                        i64::from(slot),
+                        ta,
+                        tb,
+                        tya,
+                        tyb,
+                        tinv_rate,
+                        tarea0,
+                    ));
+                }
+                if let Some([a, b, xref, inv_rate, inv_scale, shift, lo, hi]) = crossing {
+                    let ta = coeff_term(a, theory, interner);
+                    let tb = coeff_term(b, theory, interner);
+                    let txref = coeff_term(xref, theory, interner);
+                    let tinv_rate = coeff_term(inv_rate, theory, interner);
+                    let tinv_scale = coeff_term(inv_scale, theory, interner);
+                    let tshift = coeff_term(shift, theory, interner);
+                    let tlo = coeff_term(lo, theory, interner);
+                    let thi = coeff_term(hi, theory, interner);
+                    theory.insert_curve_exp_crossing((
+                        dst_env,
+                        i64::from(slot),
+                        ta,
+                        tb,
+                        txref,
+                        tinv_rate,
+                        tinv_scale,
+                        tshift,
+                        tlo,
+                        thi,
+                    ));
+                }
             }
         }
     }

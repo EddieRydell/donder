@@ -113,10 +113,31 @@ pub fn rgb(red: f32, green: f32, blue: f32) -> Color {
 /// start or end of the segment).
 pub const CURVE_TENSION_STEEPNESS: f32 = 16.0;
 
-/// Maximum normalized chord error when adaptively flattening curved segments
-/// for playback tables.
-const CURVE_FLATTEN_TOLERANCE: f32 = 1e-4;
-const CURVE_FLATTEN_MAX_DEPTH: u8 = 8;
+/// Steepness below which an exponential segment is evaluated linearly to avoid
+/// `exp(k) - 1` cancellation (max deviation from linear is `<= |k| / 8 < 2.5e-4`).
+const CURVE_EXP_LINEAR_EPS: f32 = 2e-3;
+
+/// Segment interpolation kind stored in [`CurveSegment`].
+pub const SEGMENT_LINEAR: u32 = 0;
+/// Step that jumps immediately at `start.position` and holds `finish.value`.
+pub const SEGMENT_STEP_START: u32 = 1;
+/// Step that holds `start.value` and jumps at `finish.position`.
+pub const SEGMENT_STEP_END: u32 = 2;
+/// Exponential with negative steepness `k < 0` (`ref = start`).
+pub const SEGMENT_EXP_NEG: u32 = 3;
+/// Exponential with positive steepness `k > 0` (`ref = finish`).
+pub const SEGMENT_EXP_POS: u32 = 4;
+
+/// Whether a curve's segments only rise, only fall, or both.
+pub const CROSSINGS_INCREASING: u32 = 0;
+pub const CROSSINGS_DECREASING: u32 = 1;
+pub const CROSSINGS_MIXED: u32 = 2;
+
+/// Bits `0..2` of curve `flags` hold the monotonicity kind; bit 2 marks any
+/// non-linear (step or exponential) segment so pure-linear curves take the
+/// branchless linear strip loop.
+pub const CURVE_KIND_MASK: u32 = 0b11;
+pub const CURVE_FLAG_CURVED: u32 = 1 << 2;
 
 /// Normalized exponential easing on `u` in `0..=1` for signed steepness `k`.
 #[inline]
@@ -129,8 +150,10 @@ fn exponential_ease(k: f32, u: f32) -> f32 {
     }
     if libm::fabsf(k) < 1e-4 {
         u + 0.5 * k * u * (u - 1.0)
+    } else if k < 0.0 {
+        (exp(k * u) - 1.0) / (exp(k) - 1.0)
     } else {
-        (libm::expf(k * u) - 1.0) / (libm::expf(k) - 1.0)
+        1.0 + (exp(k * (u - 1.0)) - 1.0) / (1.0 - exp(-k))
     }
 }
 
@@ -180,6 +203,270 @@ pub fn sub_segment_tension(tension: f32, u0: f32, u1: f32) -> f32 {
     clamp_float(tension * (u1 - u0), -1.0, 1.0)
 }
 
+/// Precomputed analytical parameters for one authored curve segment.
+#[derive(Clone, Copy, Debug, Default, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
+#[repr(C)]
+pub struct CurveSegment {
+    /// One of `SEGMENT_*`.
+    pub kind: u32,
+    /// Linear: `dy / dx`. Exp: `k / dx`. Step: `0.0`.
+    pub rate: f32,
+    /// Linear: `dx / dy` (or `0.0` when flat). Exp: affine scale `A`. Step: `0.0`.
+    pub scale: f32,
+    /// Exp: `dx / k`. Linear / Step: `0.0`.
+    pub inv_rate: f32,
+}
+
+impl CurveSegment {
+    /// Build analytical parameters for the segment `start -> finish` with `tension`.
+    #[inline]
+    pub fn new(start: CurvePoint, finish: CurvePoint, tension: f32) -> Self {
+        let dx = finish.position - start.position;
+        let dy = finish.value - start.value;
+        if dy == 0.0 {
+            return Self {
+                kind: SEGMENT_LINEAR,
+                rate: 0.0,
+                scale: 0.0,
+                inv_rate: 0.0,
+            };
+        }
+        if dx <= 0.0 {
+            return Self {
+                kind: SEGMENT_STEP_START,
+                rate: 0.0,
+                scale: 0.0,
+                inv_rate: 0.0,
+            };
+        }
+        if libm::fabsf(tension) >= 1.0 {
+            let kind = if (dy > 0.0) == (tension > 0.0) {
+                SEGMENT_STEP_START
+            } else {
+                SEGMENT_STEP_END
+            };
+            return Self {
+                kind,
+                rate: 0.0,
+                scale: 0.0,
+                inv_rate: 0.0,
+            };
+        }
+        let k = if dy > 0.0 {
+            -tension * CURVE_TENSION_STEEPNESS
+        } else {
+            tension * CURVE_TENSION_STEEPNESS
+        };
+        if libm::fabsf(k) < CURVE_EXP_LINEAR_EPS {
+            return Self {
+                kind: SEGMENT_LINEAR,
+                rate: dy / dx,
+                scale: dx / dy,
+                inv_rate: 0.0,
+            };
+        }
+        if k < 0.0 {
+            Self {
+                kind: SEGMENT_EXP_NEG,
+                rate: k / dx,
+                scale: dy / (exp(k) - 1.0),
+                inv_rate: dx / k,
+            }
+        } else {
+            Self {
+                kind: SEGMENT_EXP_POS,
+                rate: k / dx,
+                scale: dy / (1.0 - exp(-k)),
+                inv_rate: dx / k,
+            }
+        }
+    }
+
+    #[inline(always)]
+    pub fn sample(self, start: CurvePoint, finish: CurvePoint, position: f32) -> f32 {
+        match self.kind {
+            SEGMENT_LINEAR => start.value + (position - start.position) * self.rate,
+            SEGMENT_STEP_START => finish.value,
+            SEGMENT_STEP_END => start.value,
+            SEGMENT_EXP_NEG => {
+                start.value + self.scale * (exp(self.rate * (position - start.position)) - 1.0)
+            }
+            _ => finish.value + self.scale * (exp(self.rate * (position - finish.position)) - 1.0),
+        }
+    }
+
+    #[inline]
+    pub fn total_area(self, start: CurvePoint, finish: CurvePoint) -> f32 {
+        let dx = finish.position - start.position;
+        match self.kind {
+            SEGMENT_LINEAR => dx * (start.value + finish.value) * 0.5,
+            SEGMENT_STEP_START => dx * finish.value,
+            SEGMENT_STEP_END => dx * start.value,
+            SEGMENT_EXP_NEG => {
+                (start.value - self.scale) * dx + (finish.value - start.value) * self.inv_rate
+            }
+            _ => (finish.value - self.scale) * dx + (finish.value - start.value) * self.inv_rate,
+        }
+    }
+
+    #[inline]
+    pub fn partial_area(self, start: CurvePoint, finish: CurvePoint, position: f32) -> f32 {
+        let dt = position - start.position;
+        match self.kind {
+            SEGMENT_LINEAR => {
+                let value = start.value + dt * self.rate;
+                dt * (start.value + value) * 0.5
+            }
+            SEGMENT_STEP_START => dt * finish.value,
+            SEGMENT_STEP_END => dt * start.value,
+            SEGMENT_EXP_NEG => {
+                let value = self.sample(start, finish, position);
+                (start.value - self.scale) * dt + (value - start.value) * self.inv_rate
+            }
+            _ => {
+                let value = self.sample(start, finish, position);
+                (finish.value - self.scale) * dt + (value - start.value) * self.inv_rate
+            }
+        }
+    }
+
+    #[inline]
+    pub fn first_crossing(
+        self,
+        start: CurvePoint,
+        finish: CurvePoint,
+        value: f32,
+        after: f32,
+    ) -> Option<f32> {
+        let lo = start.value.min(finish.value);
+        let hi = start.value.max(finish.value);
+        if !(value >= lo && value <= hi) || finish.position < after {
+            return None;
+        }
+        match self.kind {
+            SEGMENT_LINEAR => {
+                if start.value == finish.value {
+                    return Some(start.position.max(after));
+                }
+                let pos = if value == start.value {
+                    start.position
+                } else if value == finish.value {
+                    finish.position
+                } else {
+                    start.position + (value - start.value) * self.scale
+                };
+                (pos >= after).then_some(pos)
+            }
+            SEGMENT_STEP_START => {
+                if start.position >= after {
+                    Some(start.position)
+                } else if value == finish.value {
+                    Some(after)
+                } else {
+                    None
+                }
+            }
+            SEGMENT_STEP_END => {
+                if value == start.value {
+                    Some(start.position.max(after))
+                } else {
+                    Some(finish.position)
+                }
+            }
+            SEGMENT_EXP_NEG => {
+                let pos = if value == start.value {
+                    start.position
+                } else if value == finish.value {
+                    finish.position
+                } else {
+                    let arg = (1.0 + (value - start.value) / self.scale).max(f32::MIN_POSITIVE);
+                    clamp_float(
+                        start.position + self.inv_rate * log(arg),
+                        start.position,
+                        finish.position,
+                    )
+                };
+                (pos >= after).then_some(pos)
+            }
+            _ => {
+                let pos = if value == start.value {
+                    start.position
+                } else if value == finish.value {
+                    finish.position
+                } else {
+                    let arg = (1.0 + (value - finish.value) / self.scale).max(f32::MIN_POSITIVE);
+                    clamp_float(
+                        finish.position + self.inv_rate * log(arg),
+                        start.position,
+                        finish.position,
+                    )
+                };
+                (pos >= after).then_some(pos)
+            }
+        }
+    }
+
+    #[inline]
+    pub fn last_crossing(
+        self,
+        start: CurvePoint,
+        finish: CurvePoint,
+        value: f32,
+        before: f32,
+    ) -> Option<f32> {
+        if value == start.value {
+            return None;
+        }
+        let lo = start.value.min(finish.value);
+        let hi = start.value.max(finish.value);
+        if !(value >= lo && value <= hi) {
+            return None;
+        }
+        match self.kind {
+            SEGMENT_STEP_START => {
+                (value == finish.value && start.position <= before).then_some(start.position)
+            }
+            SEGMENT_STEP_END => {
+                (value == finish.value && finish.position <= before).then_some(finish.position)
+            }
+            SEGMENT_LINEAR => {
+                let pos = if value == finish.value {
+                    finish.position
+                } else {
+                    start.position + (value - start.value) * self.scale
+                };
+                (pos <= before).then_some(pos)
+            }
+            SEGMENT_EXP_NEG => {
+                let pos = if value == finish.value {
+                    finish.position
+                } else {
+                    let arg = (1.0 + (value - start.value) / self.scale).max(f32::MIN_POSITIVE);
+                    clamp_float(
+                        start.position + self.inv_rate * log(arg),
+                        start.position,
+                        finish.position,
+                    )
+                };
+                (pos <= before).then_some(pos)
+            }
+            _ => {
+                let pos = if value == finish.value {
+                    finish.position
+                } else {
+                    let arg = (1.0 + (value - finish.value) / self.scale).max(f32::MIN_POSITIVE);
+                    clamp_float(
+                        finish.position + self.inv_rate * log(arg),
+                        start.position,
+                        finish.position,
+                    )
+                };
+                (pos <= before).then_some(pos)
+            }
+        }
+    }
+}
+
 /// A curve's exact value at `position`; an empty curve or NaN position is
 /// missing, NaN.
 pub fn sample_curve(curve: &Curve, position: f32) -> f32 {
@@ -213,226 +500,82 @@ pub fn sample_curve(curve: &Curve, position: f32) -> f32 {
     )
 }
 
-/// Number of points [`flatten_curve`] emits for `curve`, without allocating.
-pub fn flattened_curve_len(curve: &Curve) -> usize {
-    if curve.points.is_empty() {
-        return 0;
+/// Exact analytical integral of `curve` from position 0 to `position`, without
+/// allocating tables.
+pub fn curve_integral(curve: &Curve, position: f32) -> f32 {
+    if curve.points.is_empty() || position.is_nan() {
+        return f32::NAN;
     }
-    let mut count = 1usize;
-    for (segment, pair) in curve.points.windows(2).enumerate() {
-        let (start, finish) = (pair[0], pair[1]);
-        let tension = curve.segment_tension(segment);
-        let dx = finish.position - start.position;
-        let dy = finish.value - start.value;
-        if tension == 0.0 || dx <= 0.0 || dy == 0.0 {
-            count += 1;
-            continue;
-        }
-        if libm::fabsf(tension) >= 1.0 {
-            count += 2;
-            continue;
-        }
-        let k = if dy > 0.0 {
-            -tension * CURVE_TENSION_STEEPNESS
-        } else {
-            tension * CURVE_TENSION_STEEPNESS
-        };
-        fn extra(k: f32, u0: f32, s0: f32, u1: f32, s1: f32, depth: u8) -> usize {
-            let u_mid = 0.5 * (u0 + u1);
-            let s_mid = exponential_ease(k, u_mid);
-            let chord_mid = 0.5 * (s0 + s1);
-            if depth >= CURVE_FLATTEN_MAX_DEPTH
-                || libm::fabsf(s_mid - chord_mid) <= CURVE_FLATTEN_TOLERANCE
-            {
-                return 0;
-            }
-            1 + extra(k, u0, s0, u_mid, s_mid, depth + 1)
-                + extra(k, u_mid, s_mid, u1, s1, depth + 1)
-        }
-        count += extra(k, 0.0, 0.0, 1.0, 1.0, 0) + 1;
-    }
-    count
+    curve_area_from_start(curve, position) - curve_area_from_start(curve, 0.0)
 }
 
-/// Adaptively flatten curved segments of `curve` into piecewise-linear points
-/// within [`CURVE_FLATTEN_TOLERANCE`] in normalized segment coordinates.
-/// Linear, flat and vertical step segments emit no extra points.
-pub fn flatten_curve(curve: &Curve) -> Vec<CurvePoint> {
-    let Some(first) = curve.points.first() else {
-        return Vec::new();
-    };
-    let mut out = Vec::with_capacity(curve.points.len());
-    out.push(*first);
-    for (segment, pair) in curve.points.windows(2).enumerate() {
-        let (start, finish) = (pair[0], pair[1]);
-        let tension = curve.segment_tension(segment);
-        let dx = finish.position - start.position;
-        let dy = finish.value - start.value;
-        if tension == 0.0 || dx <= 0.0 || dy == 0.0 {
-            out.push(finish);
-            continue;
-        }
-        if libm::fabsf(tension) >= 1.0 {
-            let jump_at_start = (dy > 0.0) == (tension > 0.0);
-            out.push(CurvePoint {
-                position: if jump_at_start {
-                    start.position
-                } else {
-                    finish.position
-                },
-                value: if jump_at_start {
-                    finish.value
-                } else {
-                    start.value
-                },
-            });
-            out.push(finish);
-            continue;
-        }
-        let k = if dy > 0.0 {
-            -tension * CURVE_TENSION_STEEPNESS
-        } else {
-            tension * CURVE_TENSION_STEEPNESS
-        };
-        #[allow(clippy::too_many_arguments)]
-        fn subdivide(
-            out: &mut Vec<CurvePoint>,
-            start: CurvePoint,
-            dx: f32,
-            dy: f32,
-            k: f32,
-            u0: f32,
-            s0: f32,
-            u1: f32,
-            s1: f32,
-            depth: u8,
-        ) {
-            let u_mid = 0.5 * (u0 + u1);
-            let s_mid = exponential_ease(k, u_mid);
-            let chord_mid = 0.5 * (s0 + s1);
-            if depth >= CURVE_FLATTEN_MAX_DEPTH
-                || libm::fabsf(s_mid - chord_mid) <= CURVE_FLATTEN_TOLERANCE
-            {
-                return;
-            }
-            subdivide(out, start, dx, dy, k, u0, s0, u_mid, s_mid, depth + 1);
-            out.push(CurvePoint {
-                position: start.position + dx * u_mid,
-                value: start.value + dy * s_mid,
-            });
-            subdivide(out, start, dx, dy, k, u_mid, s_mid, u1, s1, depth + 1);
-        }
-        subdivide(&mut out, start, dx, dy, k, 0.0, 0.0, 1.0, 1.0, 0);
-        out.push(finish);
-    }
-    out
-}
-
-/// The slope of the segment from `start` to `finish`.
-#[inline(always)]
-fn segment_slope(start: &CurvePoint, finish: &CurvePoint) -> f32 {
-    (finish.value - start.value) / (finish.position - start.position)
-}
-
-/// Each point's slope from the point before it, for [`sample_curve_sloped`];
-/// the first point's is zero.
-pub fn curve_slopes(points: &[CurvePoint], slopes: &mut [f32]) {
-    slopes[0] = 0.0;
-    for (index, slope) in slopes.iter_mut().enumerate().take(points.len()).skip(1) {
-        *slope = segment_slope(&points[index - 1], &points[index]);
-    }
-}
-
-/// A curve's value at `position`, holding its end values beyond its points,
-/// with each segment's slope given by the index of its last point: a search,
-/// then a multiply-add. A curve has at least one point.
-#[inline(always)]
-pub fn sample_curve_sloped(
-    points: &[CurvePoint],
-    slope: impl Fn(usize) -> f32,
-    position: f32,
-) -> f32 {
-    let first = &points[0];
-    if points.len() == 1 || position < first.position {
-        return first.value;
-    }
-    let last = &points[points.len() - 1];
-    if position >= last.position {
-        return last.value;
-    }
-    let index = 1 + points[1..points.len() - 1].partition_point(|point| point.position <= position);
-    let previous = &points[index - 1];
-    previous.value + (position - previous.position) * slope(index)
-}
-
-/// Each point's area from the first point, for [`curve_integral_table`].
-pub fn curve_prefix_areas(points: &[CurvePoint], areas: &mut [f32]) {
-    let mut area = 0.0;
-    for (index, slot) in areas.iter_mut().enumerate().take(points.len()) {
-        *slot = area;
-        if let Some(finish) = points.get(index + 1) {
-            let start = &points[index];
-            area += (finish.position - start.position) * (start.value + finish.value) * 0.5;
-        }
-    }
-}
-
-/// The area under the curve from position 0 to `position`, holding end
-/// values beyond the authored points as in sampling, from the points' prefix
-/// areas: a search for the
-/// segment, not a walk over the segments before it.
-pub fn curve_integral_table(points: &[CurvePoint], areas: &[f32], position: f32) -> f32 {
-    area_from_start_table(points, areas, position) - area_from_start_table(points, areas, 0.0)
-}
-
-fn area_from_start_table(points: &[CurvePoint], areas: &[f32], position: f32) -> f32 {
-    let first = &points[0];
-    if position <= first.position {
+fn curve_area_from_start(curve: &Curve, position: f32) -> f32 {
+    let points = &curve.points;
+    let first = points[0];
+    if points.len() == 1 || position <= first.position {
         return (position - first.position) * first.value;
     }
-    let segment = points[1..].partition_point(|point| point.position <= position);
-    if let Some(finish) = points.get(segment + 1) {
-        let start = &points[segment];
-        let fraction = (position - start.position) / (finish.position - start.position);
-        let value = start.value + (finish.value - start.value) * fraction;
-        return areas[segment] + (position - start.position) * (start.value + value) * 0.5;
+    let mut area = 0.0;
+    for index in 0..points.len() - 1 {
+        let start = points[index];
+        let finish = points[index + 1];
+        let seg = CurveSegment::new(start, finish, curve.segment_tension(index));
+        if position < finish.position {
+            return area + seg.partial_area(start, finish, position);
+        }
+        area += seg.total_area(start, finish);
     }
-    let last = &points[points.len() - 1];
-    areas[points.len() - 1] + (position - last.position) * last.value
+    let last = points[points.len() - 1];
+    area + (position - last.position) * last.value
 }
 
-/// Latest arrival at `value`, including an exact touch, or NaN. A plateau
-/// triggers on arrival, not continuously while held or again when leaving
-/// it. Endpoint extension is a sampling rule and does not create crossing
-/// events.
-pub fn curve_last_crossing(points: &[CurvePoint], value: f32, before: f32) -> f32 {
-    let end = points.partition_point(|point| point.position <= before);
-    // Include the segment containing the query position, if there is one.
-    for pair in points[..(end + 1).min(points.len())].windows(2).rev() {
-        let (start, finish) = (&pair[0], &pair[1]);
-        if value == start.value
-            || value < start.value.min(finish.value)
-            || value > start.value.max(finish.value)
-        {
-            continue;
-        }
-        // Equal-position points form a step. Only landing on the requested
-        // value counts, not values skipped by the discontinuity.
-        if start.position == finish.position && value != finish.value {
-            continue;
-        }
-        let position = if value == finish.value {
-            finish.position
+/// First position at or after `after` where `curve` reaches `value`, or NaN,
+/// without allocating tables.
+pub fn curve_first_crossing(curve: &Curve, value: f32, after: f32) -> f32 {
+    let points = &curve.points;
+    if points.is_empty() || value.is_nan() || after.is_nan() {
+        return f32::NAN;
+    }
+    if points.len() == 1 {
+        let pt = points[0];
+        return if value == pt.value {
+            pt.position.max(after)
         } else {
-            start.position
-                + (finish.position - start.position) * (value - start.value)
-                    / (finish.value - start.value)
+            f32::NAN
         };
-        if position <= before {
-            return position;
+    }
+    let start_seg = points[1..].partition_point(|point| point.position < after);
+    for index in start_seg..points.len() - 1 {
+        let start = points[index];
+        let finish = points[index + 1];
+        let seg = CurveSegment::new(start, finish, curve.segment_tension(index));
+        if let Some(pos) = seg.first_crossing(start, finish, value, after) {
+            return pos;
         }
     }
-    let first = &points[0];
+    f32::NAN
+}
+
+/// Latest arrival at `value` at or before `before` on `curve`, or NaN, without
+/// allocating tables. A plateau triggers on arrival, not continuously while
+/// held or again when leaving it. Endpoint extension does not create crossing
+/// events.
+pub fn curve_last_crossing(curve: &Curve, value: f32, before: f32) -> f32 {
+    let points = &curve.points;
+    if points.is_empty() || value.is_nan() || before.is_nan() {
+        return f32::NAN;
+    }
+    let end = points.partition_point(|point| point.position <= before);
+    let upper = (end + 1).min(points.len());
+    for index in (0..upper.saturating_sub(1)).rev() {
+        let start = points[index];
+        let finish = points[index + 1];
+        let seg = CurveSegment::new(start, finish, curve.segment_tension(index));
+        if let Some(pos) = seg.last_crossing(start, finish, value, before) {
+            return pos;
+        }
+    }
+    let first = points[0];
     if first.value == value && first.position <= before {
         first.position
     } else {
@@ -440,172 +583,212 @@ pub fn curve_last_crossing(points: &[CurvePoint], value: f32, before: f32) -> f3
     }
 }
 
-/// Whether a curve's segments only rise, only fall, or both.
-pub const CROSSINGS_INCREASING: u32 = 0;
-pub const CROSSINGS_DECREASING: u32 = 1;
-pub const CROSSINGS_MIXED: u32 = 2;
-
-/// A curve segment solved for position: the position where it reaches a
-/// value from `min_value` to `max_value`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
-#[repr(C)]
-pub struct CrossingSegment {
-    pub position_bias: f32,
-    pub position_scale: f32,
-    pub min_value: f32,
-    pub max_value: f32,
-}
-
-/// A curve: its points and the tables that sample, integrate and invert it.
+/// A curve: its authored points, analytical segments and optional prefix areas.
 /// A curve has at least one point.
 #[derive(Clone, Copy, Debug)]
 pub struct CurveView<'a> {
     pub points: &'a [CurvePoint],
-    /// Each point's area from the first ([`curve_prefix_areas`]).
+    /// Each point's area from the first, or empty when the show has no
+    /// `CurveIntegral` instructions.
     pub areas: &'a [f32],
-    /// Each point's slope from the point before it ([`curve_slopes`]).
-    pub slopes: &'a [f32],
-    /// The crossings' kind ([`curve_crossings`]).
-    pub kind: u32,
-    pub crossings: &'a [CrossingSegment],
+    /// Analytical parameters for each segment `points[i] -> points[i + 1]`.
+    pub segments: &'a [CurveSegment],
+    /// Bits `0..2`: monotonicity kind (`CROSSINGS_*`); bit 2: `CURVE_FLAG_CURVED`.
+    pub flags: u32,
 }
 
 impl CurveView<'_> {
+    #[inline(always)]
+    pub fn is_linear(self) -> bool {
+        self.flags & CURVE_FLAG_CURVED == 0
+    }
+
+    /// Branchless linear-only sample for curves with `self.is_linear()`.
+    #[inline(always)]
+    pub fn sample_linear(self, position: f32) -> f32 {
+        let points = self.points;
+        let first = points[0];
+        if points.len() == 1 || position < first.position {
+            return first.value;
+        }
+        let last = points[points.len() - 1];
+        if position >= last.position {
+            return last.value;
+        }
+        let seg = points[1..points.len() - 1].partition_point(|point| point.position <= position);
+        let start = points[seg];
+        start.value + (position - start.position) * self.segments[seg].rate
+    }
+
+    #[inline(always)]
     pub fn sample(self, position: f32) -> f32 {
-        sample_curve_sloped(self.points, |index| self.slopes[index], position)
+        let points = self.points;
+        let first = points[0];
+        if points.len() == 1 || position < first.position {
+            return first.value;
+        }
+        let last = points[points.len() - 1];
+        if position >= last.position {
+            return last.value;
+        }
+        let seg = points[1..points.len() - 1].partition_point(|point| point.position <= position);
+        self.segments[seg].sample(points[seg], points[seg + 1], position)
     }
 
     pub fn integral(self, position: f32) -> f32 {
-        curve_integral_table(self.points, self.areas, position)
+        self.area_from_start(position) - self.area_from_start(0.0)
+    }
+
+    fn area_from_start(self, position: f32) -> f32 {
+        let points = self.points;
+        let first = points[0];
+        if points.len() == 1 || position <= first.position {
+            return (position - first.position) * first.value;
+        }
+        let seg = points[1..].partition_point(|point| point.position <= position);
+        if seg < self.segments.len() {
+            return self.areas[seg]
+                + self.segments[seg].partial_area(points[seg], points[seg + 1], position);
+        }
+        let last = points[points.len() - 1];
+        self.areas[points.len() - 1] + (position - last.position) * last.value
     }
 
     pub fn last_crossing(self, value: f32, before: f32) -> f32 {
-        curve_last_crossing(self.points, value, before)
+        let points = self.points;
+        if value.is_nan() || before.is_nan() {
+            return f32::NAN;
+        }
+        let end = points.partition_point(|point| point.position <= before);
+        let upper = (end + 1).min(points.len());
+        for index in (0..upper.saturating_sub(1)).rev() {
+            if let Some(pos) =
+                self.segments[index].last_crossing(points[index], points[index + 1], value, before)
+            {
+                return pos;
+            }
+        }
+        let first = points[0];
+        if first.value == value && first.position <= before {
+            first.position
+        } else {
+            f32::NAN
+        }
     }
 
-    /// The first position at or after `after` where the curve reaches
-    /// `value`, or NaN; a flat segment at `value` is reached where it starts,
-    /// or at `after` when it starts before. Rising or falling curves search
-    /// their segments; others scan them.
+    /// The first position at or after `after` where the curve reaches `value`,
+    /// or NaN. Rising or falling curves binary-search their authored points;
+    /// others scan their segments.
     pub fn crossing(self, value: f32, after: f32) -> f32 {
-        let reach = |segment: &CrossingSegment| {
-            (value >= segment.min_value && value <= segment.max_value)
-                .then_some(segment.position_bias + value * segment.position_scale)
-        };
-        let segments = self.crossings;
+        let points = self.points;
+        if value.is_nan() || after.is_nan() {
+            return f32::NAN;
+        }
+        if points.len() == 1 {
+            let pt = points[0];
+            return if value == pt.value {
+                pt.position.max(after)
+            } else {
+                f32::NAN
+            };
+        }
+        let segments = self.segments;
+        let kind = self.flags & CURVE_KIND_MASK;
         let first = match segments {
             [] => None,
-            [segment] => reach(segment),
-            _ => match self.kind {
+            [seg] => seg.first_crossing(points[0], points[1], value, f32::NEG_INFINITY),
+            _ => match kind {
                 CROSSINGS_INCREASING => {
-                    let index = segments.partition_point(|segment| segment.max_value < value);
-                    segments.get(index).and_then(reach)
+                    let idx = points[1..].partition_point(|pt| pt.value < value);
+                    segments.get(idx).and_then(|seg| {
+                        seg.first_crossing(points[idx], points[idx + 1], value, f32::NEG_INFINITY)
+                    })
                 }
                 CROSSINGS_DECREASING => {
-                    let index = segments.partition_point(|segment| segment.min_value > value);
-                    segments.get(index).and_then(reach)
+                    let idx = points[1..].partition_point(|pt| pt.value > value);
+                    segments.get(idx).and_then(|seg| {
+                        seg.first_crossing(points[idx], points[idx + 1], value, f32::NEG_INFINITY)
+                    })
                 }
-                _ => segments.iter().find_map(reach),
+                _ => segments.iter().enumerate().find_map(|(idx, seg)| {
+                    seg.first_crossing(points[idx], points[idx + 1], value, f32::NEG_INFINITY)
+                }),
             },
         };
         match first {
             None => f32::NAN,
             Some(position) if position >= after => position,
-            // Reached before `after`: search the segments ending at or after it.
+            // Reached before `after`: search segments ending at or after it.
             Some(_) => {
-                let start = self.points[1..].partition_point(|point| point.position < after);
-                segments
-                    .iter()
-                    .skip(start)
-                    .find_map(|segment| match reach(segment) {
-                        Some(position) if position >= after => Some(position),
-                        Some(_) if segment.position_scale == 0.0 => Some(after),
-                        _ => None,
-                    })
-                    .unwrap_or(f32::NAN)
+                let start = points[1..].partition_point(|point| point.position < after);
+                for index in start..segments.len() {
+                    if let Some(pos) = segments[index].first_crossing(
+                        points[index],
+                        points[index + 1],
+                        value,
+                        after,
+                    ) {
+                        return pos;
+                    }
+                }
+                f32::NAN
             }
         }
     }
 }
 
-/// The crossing segments of `points` into `output`, at least
-/// `points.len().max(1)` long; returns their kind and count.
-pub fn curve_crossings(points: &[CurvePoint], output: &mut [CrossingSegment]) -> (u32, usize) {
-    let mut increasing = true;
-    let mut decreasing = true;
-    let mut len = 0;
-    for pair in points.windows(2) {
-        let (start, end) = (&pair[0], &pair[1]);
-        increasing &= start.value <= end.value;
-        decreasing &= start.value >= end.value;
-        let span = end.value - start.value;
-        let position_scale = if span == 0.0 {
-            0.0
-        } else {
-            (end.position - start.position) / span
-        };
-        output[len] = CrossingSegment {
-            position_bias: start.position - start.value * position_scale,
-            position_scale,
-            min_value: start.value.min(end.value),
-            max_value: start.value.max(end.value),
-        };
-        len += 1;
-    }
-    if let [point] = points {
-        output[0] = CrossingSegment {
-            position_bias: point.position,
-            position_scale: 0.0,
-            min_value: point.value,
-            max_value: point.value,
-        };
-        len = 1;
-    }
-    let kind = if increasing {
-        CROSSINGS_INCREASING
-    } else if decreasing {
-        CROSSINGS_DECREASING
-    } else {
-        CROSSINGS_MIXED
-    };
-    (kind, len)
-}
-
-/// A curve's points and tables as a show image holds them. An empty curve is
-/// missing: one NaN point, so evaluation never meets an empty one.
+/// A curve's authored points, analytical segments and prefix areas as a show
+/// image holds them. An empty curve is missing: one NaN point, so evaluation
+/// never meets an empty one.
 #[derive(Clone, Debug)]
 pub struct CurveTables {
     pub points: Vec<CurvePoint>,
     pub areas: Vec<f32>,
-    pub slopes: Vec<f32>,
-    pub crossings: Vec<CrossingSegment>,
-    pub kind: u32,
+    pub segments: Vec<CurveSegment>,
+    pub flags: u32,
 }
 
 impl CurveTables {
     pub fn new(curve: &Curve) -> Self {
-        let flattened = flatten_curve(curve);
-        let points = if flattened.is_empty() {
+        let points = if curve.points.is_empty() {
             alloc::vec![CurvePoint {
                 position: 0.0,
                 value: f32::NAN,
             }]
         } else {
-            flattened
+            curve.points.clone()
         };
-        let mut areas = alloc::vec![0.0; points.len()];
-        curve_prefix_areas(&points, &mut areas);
-        let mut slopes = alloc::vec![0.0; points.len()];
-        curve_slopes(&points, &mut slopes);
-        let mut crossings = alloc::vec![CrossingSegment::default(); points.len()];
-        let (kind, len) = curve_crossings(&points, &mut crossings);
-        crossings.truncate(len);
+        let mut increasing = true;
+        let mut decreasing = true;
+        let mut curved = false;
+        let mut segments = Vec::with_capacity(points.len().saturating_sub(1));
+        let mut areas = Vec::with_capacity(points.len());
+        let mut area = 0.0f32;
+        areas.push(0.0);
+        for index in 0..points.len().saturating_sub(1) {
+            let start = points[index];
+            let finish = points[index + 1];
+            increasing &= start.value <= finish.value;
+            decreasing &= start.value >= finish.value;
+            let seg = CurveSegment::new(start, finish, curve.segment_tension(index));
+            curved |= seg.kind != SEGMENT_LINEAR;
+            area += seg.total_area(start, finish);
+            segments.push(seg);
+            areas.push(area);
+        }
+        let kind = if increasing {
+            CROSSINGS_INCREASING
+        } else if decreasing {
+            CROSSINGS_DECREASING
+        } else {
+            CROSSINGS_MIXED
+        };
+        let flags = kind | if curved { CURVE_FLAG_CURVED } else { 0 };
         Self {
             points,
             areas,
-            slopes,
-            crossings,
-            kind,
+            segments,
+            flags,
         }
     }
 
@@ -613,9 +796,8 @@ impl CurveTables {
         CurveView {
             points: &self.points,
             areas: &self.areas,
-            slopes: &self.slopes,
-            kind: self.kind,
-            crossings: &self.crossings,
+            segments: &self.segments,
+            flags: self.flags,
         }
     }
 }
@@ -1007,9 +1189,31 @@ fn exp(value: f32) -> f32 {
     }
 }
 
-#[inline(never)]
+#[inline(always)]
 fn log(value: f32) -> f32 {
-    libm::logf(value)
+    if value.is_nan() || value <= 0.0 || !value.is_finite() {
+        return f32::NAN;
+    }
+    const LN2_HI: f32 = 0.693_145_75;
+    const LN2_LO: f32 = 1.428_606_8e-6;
+    let (v, sub_shift) = if value < f32::MIN_POSITIVE {
+        (value * 16_777_216.0, -24i32)
+    } else {
+        (value, 0i32)
+    };
+    let bits = v.to_bits();
+    let mut e = ((bits >> 23) as i32) - 127 + sub_shift;
+    let mut m = f32::from_bits((bits & 0x007f_ffff) | 0x3f80_0000);
+    if m >= core::f32::consts::SQRT_2 {
+        m *= 0.5;
+        e += 1;
+    }
+    let z = (m - 1.0) / (m + 1.0);
+    let z2 = z * z;
+    let poly =
+        2.0 * z * (1.0 + z2 * (1.0 / 3.0 + z2 * (1.0 / 5.0 + z2 * (1.0 / 7.0 + z2 * (1.0 / 9.0)))));
+    let ef = e as f32;
+    real(ef * LN2_HI + (poly + ef * LN2_LO))
 }
 
 #[inline(never)]

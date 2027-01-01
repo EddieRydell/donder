@@ -15,8 +15,7 @@ struct ShowOffsets {
     off_curves: u32,
     off_curve_points: u32,
     off_curve_areas: u32,
-    off_curve_slopes: u32,
-    off_crossings: u32,
+    off_curve_segments: u32,
     off_gradients: u32,
     off_gradient_stops: u32,
     off_marks: u32,
@@ -35,6 +34,7 @@ struct ShowOffsets {
     _pad0: u32,
     _pad1: u32,
     _pad2: u32,
+    _pad3: u32,
 }
 
 struct DispatchItem {
@@ -528,11 +528,30 @@ fn sample_gradient(grad_idx: u32, pos: f32, has_scale: bool, scale: f32) -> vec3
 }
 
 // @SECTION:curve
+fn curve_seg_sample(
+    x0: f32,
+    y0: f32,
+    x1: f32,
+    y1: f32,
+    kind: u32,
+    rate: f32,
+    scale: f32,
+    pos: f32,
+) -> f32 {
+    switch (kind) {
+        case 0u: { return y0 + (pos - x0) * rate; }
+        case 1u: { return y1; }
+        case 2u: { return y0; }
+        case 3u: { return y0 + scale * (exp(rate * (pos - x0)) - 1.0); }
+        default: { return y1 + scale * (exp(rate * (pos - x1)) - 1.0); }
+    }
+}
+
 fn sample_curve(curve_idx: u32, pos: f32) -> f32 {
     let cb = show.off_curves + curve_idx * 7u;
     let pts_start = static_data[cb];
     let pts_len = static_data[cb + 1u];
-    let slopes_start = static_data[cb + 3u];
+    let segs_start = static_data[cb + 4u];
     if (pts_len == 0u || is_nan_f32(pos)) {
         return nan_f32();
     }
@@ -559,14 +578,27 @@ fn sample_curve(curve_idx: u32, pos: f32) -> f32 {
             hi = mid;
         }
     }
-    let prev = show.off_curve_points + (pts_start + lo - 1u) * 2u;
-    let prev_pos = bitcast<f32>(static_data[prev]);
-    let prev_val = bitcast<f32>(static_data[prev + 1u]);
-    let slope = bitcast<f32>(static_data[show.off_curve_slopes + slopes_start + lo]);
-    return real_f32(prev_val + (pos - prev_pos) * slope);
+    let seg_idx = lo - 1u;
+    let prev = show.off_curve_points + (pts_start + seg_idx) * 2u;
+    let next = show.off_curve_points + (pts_start + seg_idx + 1u) * 2u;
+    let x0 = bitcast<f32>(static_data[prev]);
+    let y0 = bitcast<f32>(static_data[prev + 1u]);
+    let x1 = bitcast<f32>(static_data[next]);
+    let y1 = bitcast<f32>(static_data[next + 1u]);
+    let sb = show.off_curve_segments + (segs_start + seg_idx) * 4u;
+    let kind = static_data[sb];
+    let rate = bitcast<f32>(static_data[sb + 1u]);
+    let scale = bitcast<f32>(static_data[sb + 2u]);
+    return real_f32(curve_seg_sample(x0, y0, x1, y1, kind, rate, scale, pos));
 }
 
-fn curve_area_at(pts_start: u32, pts_len: u32, areas_start: u32, slopes_start: u32, pos: f32) -> f32 {
+fn curve_area_at(
+    pts_start: u32,
+    pts_len: u32,
+    areas_start: u32,
+    segs_start: u32,
+    pos: f32,
+) -> f32 {
     let p0 = show.off_curve_points + pts_start * 2u;
     let first_pos = bitcast<f32>(static_data[p0]);
     let first_val = bitcast<f32>(static_data[p0 + 1u]);
@@ -591,14 +623,38 @@ fn curve_area_at(pts_start: u32, pts_len: u32, areas_start: u32, slopes_start: u
             hi = mid;
         }
     }
-    let prev = show.off_curve_points + (pts_start + lo - 1u) * 2u;
-    let prev_pos = bitcast<f32>(static_data[prev]);
-    let prev_val = bitcast<f32>(static_data[prev + 1u]);
-    let prev_area = bitcast<f32>(static_data[show.off_curve_areas + areas_start + lo - 1u]);
-    let slope = bitcast<f32>(static_data[show.off_curve_slopes + slopes_start + lo]);
-    let dt = pos - prev_pos;
-    let val = prev_val + dt * slope;
-    return prev_area + dt * (prev_val + val) * 0.5;
+    let seg_idx = lo - 1u;
+    let prev = show.off_curve_points + (pts_start + seg_idx) * 2u;
+    let next = show.off_curve_points + (pts_start + seg_idx + 1u) * 2u;
+    let x0 = bitcast<f32>(static_data[prev]);
+    let y0 = bitcast<f32>(static_data[prev + 1u]);
+    let x1 = bitcast<f32>(static_data[next]);
+    let y1 = bitcast<f32>(static_data[next + 1u]);
+    let prev_area = bitcast<f32>(static_data[show.off_curve_areas + areas_start + seg_idx]);
+    let sb = show.off_curve_segments + (segs_start + seg_idx) * 4u;
+    let kind = static_data[sb];
+    let rate = bitcast<f32>(static_data[sb + 1u]);
+    let scale = bitcast<f32>(static_data[sb + 2u]);
+    let inv_rate = bitcast<f32>(static_data[sb + 3u]);
+    let dt = pos - x0;
+    var delta = 0.0;
+    switch (kind) {
+        case 0u: {
+            let val = y0 + dt * rate;
+            delta = dt * (y0 + val) * 0.5;
+        }
+        case 1u: { delta = dt * y1; }
+        case 2u: { delta = dt * y0; }
+        case 3u: {
+            let val = y0 + scale * (exp(rate * dt) - 1.0);
+            delta = (y0 - scale) * dt + (val - y0) * inv_rate;
+        }
+        default: {
+            let val = y1 + scale * (exp(rate * (pos - x1)) - 1.0);
+            delta = (y1 - scale) * dt + (val - y0) * inv_rate;
+        }
+    }
+    return prev_area + delta;
 }
 
 fn sample_curve_integral(curve_idx: u32, pos: f32) -> f32 {
@@ -606,22 +662,64 @@ fn sample_curve_integral(curve_idx: u32, pos: f32) -> f32 {
     let pts_start = static_data[cb];
     let pts_len = static_data[cb + 1u];
     let areas_start = static_data[cb + 2u];
-    let slopes_start = static_data[cb + 3u];
+    let segs_start = static_data[cb + 4u];
     if (pts_len == 0u || !is_finite_f32(pos)) {
         return nan_f32();
     }
     return real_f32(
-        curve_area_at(pts_start, pts_len, areas_start, slopes_start, pos)
-            - curve_area_at(pts_start, pts_len, areas_start, slopes_start, 0.0)
+        curve_area_at(pts_start, pts_len, areas_start, segs_start, pos)
+            - curve_area_at(pts_start, pts_len, areas_start, segs_start, 0.0)
     );
+}
+
+fn curve_seg_invert(
+    x0: f32,
+    y0: f32,
+    x1: f32,
+    y1: f32,
+    kind: u32,
+    scale: f32,
+    inv_rate: f32,
+    target_val: f32,
+) -> f32 {
+    if (target_val == y0) {
+        return x0;
+    }
+    if (target_val == y1) {
+        return x1;
+    }
+    switch (kind) {
+        case 0u: { return x0 + (target_val - y0) * scale; }
+        case 3u: {
+            let arg = max(1.0 + (target_val - y0) / scale, 1.1754944e-38);
+            return clamp(x0 + inv_rate * log(arg), x0, x1);
+        }
+        default: {
+            let arg = max(1.0 + (target_val - y1) / scale, 1.1754944e-38);
+            return clamp(x1 + inv_rate * log(arg), x0, x1);
+        }
+    }
 }
 
 fn sample_curve_crossing(curve_idx: u32, target_val: f32, bound: f32, is_last: bool) -> f32 {
     let cb = show.off_curves + curve_idx * 7u;
     let pts_start = static_data[cb];
     let pts_len = static_data[cb + 1u];
-    if (pts_len < 2u || !is_finite_f32(target_val) || !is_finite_f32(bound)) {
+    let segs_start = static_data[cb + 4u];
+    if (pts_len == 0u || is_nan_f32(target_val) || is_nan_f32(bound)) {
         return nan_f32();
+    }
+    if (pts_len == 1u) {
+        let p0 = show.off_curve_points + pts_start * 2u;
+        let x0 = bitcast<f32>(static_data[p0]);
+        let y0 = bitcast<f32>(static_data[p0 + 1u]);
+        if (target_val != y0) {
+            return nan_f32();
+        }
+        if (!is_last) {
+            return real_f32(max(x0, bound));
+        }
+        return select(nan_f32(), real_f32(x0), x0 <= bound);
     }
     if (!is_last) {
         for (var i = 0u; i + 1u < pts_len; i = i + 1u) {
@@ -636,13 +734,31 @@ fn sample_curve_crossing(curve_idx: u32, target_val: f32, bound: f32, is_last: b
             }
             let lo = min(y0, y1);
             let hi = max(y0, y1);
-            if (target_val >= lo && target_val <= hi && y0 != y1) {
-                let x = x0 + (target_val - y0) * (x1 - x0) / (y1 - y0);
+            if (!(target_val >= lo && target_val <= hi)) {
+                continue;
+            }
+            let sb = show.off_curve_segments + (segs_start + i) * 4u;
+            let kind = static_data[sb];
+            let scale = bitcast<f32>(static_data[sb + 2u]);
+            let inv_rate = bitcast<f32>(static_data[sb + 3u]);
+            if (kind == 0u && y0 == y1) {
+                return real_f32(max(x0, bound));
+            } else if (kind == 1u) {
+                if (x0 >= bound) {
+                    return real_f32(x0);
+                } else if (target_val == y1) {
+                    return real_f32(bound);
+                }
+            } else if (kind == 2u) {
+                if (target_val == y0) {
+                    return real_f32(max(x0, bound));
+                }
+                return real_f32(x1);
+            } else {
+                let x = curve_seg_invert(x0, y0, x1, y1, kind, scale, inv_rate, target_val);
                 if (x >= bound) {
                     return real_f32(x);
                 }
-            } else if (y0 == target_val && x0 >= bound) {
-                return real_f32(x0);
             }
         }
         return nan_f32();
@@ -659,19 +775,38 @@ fn sample_curve_crossing(curve_idx: u32, target_val: f32, bound: f32, is_last: b
             let y0 = bitcast<f32>(static_data[p0 + 1u]);
             let x1 = bitcast<f32>(static_data[p1]);
             let y1 = bitcast<f32>(static_data[p1 + 1u]);
-            if (x0 > bound) {
+            if (x0 > bound || target_val == y0) {
                 continue;
             }
             let lo = min(y0, y1);
             let hi = max(y0, y1);
-            if (target_val >= lo && target_val <= hi && y0 != y1) {
-                let x = x0 + (target_val - y0) * (x1 - x0) / (y1 - y0);
+            if (!(target_val >= lo && target_val <= hi)) {
+                continue;
+            }
+            let sb = show.off_curve_segments + (segs_start + i) * 4u;
+            let kind = static_data[sb];
+            let scale = bitcast<f32>(static_data[sb + 2u]);
+            let inv_rate = bitcast<f32>(static_data[sb + 3u]);
+            if (kind == 1u) {
+                if (target_val == y1 && x0 <= bound) {
+                    return real_f32(x0);
+                }
+            } else if (kind == 2u) {
+                if (target_val == y1 && x1 <= bound) {
+                    return real_f32(x1);
+                }
+            } else {
+                let x = curve_seg_invert(x0, y0, x1, y1, kind, scale, inv_rate, target_val);
                 if (x <= bound) {
                     return real_f32(x);
                 }
-            } else if (y1 == target_val && x1 <= bound) {
-                return real_f32(x1);
             }
+        }
+        let p0 = show.off_curve_points + pts_start * 2u;
+        let x0 = bitcast<f32>(static_data[p0]);
+        let y0 = bitcast<f32>(static_data[p0 + 1u]);
+        if (target_val == y0 && x0 <= bound) {
+            return real_f32(x0);
         }
         return nan_f32();
     }

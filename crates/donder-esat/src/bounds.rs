@@ -268,6 +268,17 @@ impl Band {
     pub fn exp(self) -> Self {
         self.map(|x| x.monotonic(f64::exp))
     }
+    pub fn log(self) -> Self {
+        self.map(|x| {
+            if x.max <= 0.0 {
+                Interval::ANY
+            } else if x.min >= f64::from(f32::MIN_POSITIVE) {
+                Interval::new(x.min.ln(), x.max.ln(), x.missing)
+            } else {
+                Interval::new(f64::from(f32::MIN_POSITIVE).ln(), x.max.ln(), true)
+            }
+        })
+    }
     pub fn sqrt(self) -> Self {
         self.map(|x| {
             Interval::new(

@@ -97,6 +97,7 @@ pub struct ProgramDemand<'a> {
     pub spatial: bool,
     pub structure: bool,
     pub stencil: bool,
+    pub curve_integrals: bool,
     pub inputs: usize,
     pub resources: &'a [Value],
     pub enums: &'a [Identifier],
@@ -109,6 +110,7 @@ pub struct GpuProgramMeta<'a> {
     pub reads_target: bool,
     pub uses_spatial: bool,
     pub uses_structure: bool,
+    pub uses_curve_integral: bool,
     pub resources: &'a [Value],
     pub enums: &'a [Identifier],
 }
@@ -289,6 +291,10 @@ fn flags(shared: &Program) -> u32 {
         (stencil, format::PROGRAM_HAS_STENCIL),
         (program.uses_structure(), format::PROGRAM_USES_STRUCTURE),
         (query_bypass(shared), format::PROGRAM_QUERY_BYPASS),
+        (
+            program.uses_curve_integral(),
+            format::PROGRAM_USES_CURVE_INTEGRAL,
+        ),
     ]
     .iter()
     .filter(|(set, _)| *set)
@@ -463,6 +469,9 @@ impl<'id> ShowBuilder<'id> {
             if meta.uses_structure {
                 flags |= format::PROGRAM_USES_STRUCTURE;
             }
+            if meta.uses_curve_integral {
+                flags |= format::PROGRAM_USES_CURVE_INTEGRAL;
+            }
             self.w.programs.push(format::Program {
                 code: Range::EMPTY,
                 query_end: 0,
@@ -509,6 +518,7 @@ impl<'id> ShowBuilder<'id> {
                 assert_eq!(b.uses_spatial_context(), demand.spatial);
                 assert_eq!(b.uses_structure(), demand.structure);
                 assert_eq!(b.has_stencil(), demand.stencil);
+                assert_eq!(b.uses_curve_integral(), demand.curve_integrals);
                 self.install(&program)
             };
             self.definitions.insert(key, index);
@@ -886,7 +896,19 @@ impl<'id> ShowBuilder<'id> {
     }
 
     fn layout(mut self, root: Option<SignalHandle<'id>>) -> SectionsWriter {
-        core::mem::take(&mut self.interner).write(&mut self.w);
+        let mut needs_curve_areas = false;
+        for clip in &self.w.clips {
+            let flags = self.w.programs[clip.program as usize].flags;
+            needs_curve_areas |= flags & format::PROGRAM_USES_CURVE_INTEGRAL != 0;
+        }
+        for node in &self.nodes {
+            if node.kind != format::NODE_OPERATOR {
+                continue;
+            }
+            let flags = self.w.programs[node.program as usize].flags;
+            needs_curve_areas |= flags & format::PROGRAM_USES_CURVE_INTEGRAL != 0;
+        }
+        core::mem::take(&mut self.interner).write(&mut self.w, needs_curve_areas);
         let full = self.target(&TargetGeometry::new(
             self.geometry.iter().enumerate(),
             TargetScope::PerFixture,

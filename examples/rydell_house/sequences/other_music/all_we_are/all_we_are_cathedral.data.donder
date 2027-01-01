@@ -1063,10 +1063,7 @@ Sequence all_we_are_cathedral {
         effect: std.Strobe,
         params: {
           colors: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          intensity_curve: Curve {
-            points: [(0.0, 1.0), (0.62, 1.0), (1.0, 1.0), (1.0, 0.0)],
-            tensions: [0.0, 0.0, 0.0],
-          },
+          intensity_curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [1.0] },
           cycle_time_ms: 80.0,
           duty_cycle: 0.8,
         },

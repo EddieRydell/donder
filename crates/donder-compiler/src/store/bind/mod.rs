@@ -521,6 +521,7 @@ pub(super) struct CapturePlan {
     pub(super) runtime_slots: Box<[(u32, ParamKey)]>,
     pub(super) candidates: Box<[CaptureCandidate]>,
     pub(super) has_curve_sample: bool,
+    pub(super) has_curve_integral: bool,
     pub(super) has_curve_crossing: bool,
 }
 

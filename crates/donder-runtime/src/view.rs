@@ -6,7 +6,7 @@ use donder_language::vm::Scratch;
 use donder_language::{time::SampleDuration, time::SampleTime, vm::InstructionWord};
 
 /// Current show format accepted by this runtime.
-pub const FORMAT_VERSION: u32 = 100;
+pub const FORMAT_VERSION: u32 = 101;
 
 /// Show format accepted by [`crate::GpuShowData`]: identical section layout
 /// without CPU VM bytecode, so CPU playback and firmware reject GPU images.

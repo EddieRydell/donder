@@ -10485,13 +10485,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -10512,13 +10506,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -10539,13 +10527,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -10776,13 +10758,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -11002,13 +10978,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -11029,13 +10999,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -11056,13 +11020,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -11083,13 +11041,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -11110,13 +11062,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -11137,13 +11083,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -11164,13 +11104,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -11191,13 +11125,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -11218,13 +11146,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -11245,13 +11167,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -11272,13 +11188,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -11299,13 +11209,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -11326,13 +11230,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -11353,13 +11251,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -11380,13 +11272,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -11617,13 +11503,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -17028,13 +16908,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -17055,13 +16929,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -17180,13 +17048,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -17417,13 +17279,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -17486,13 +17342,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -17513,13 +17363,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -17540,13 +17384,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -17567,13 +17405,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -17594,13 +17426,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -17621,13 +17447,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -17732,13 +17552,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -17759,13 +17573,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -17786,13 +17594,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -17813,13 +17615,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -18008,13 +17804,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -18035,13 +17825,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -18062,13 +17846,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -18089,13 +17867,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -18116,13 +17888,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },
@@ -18143,13 +17909,7 @@ Sequence children_go_2026 {
           reverse: false,
           extend_to_start: true,
           extend_to_end: true,
-          pulse_shape: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
         },
       },
     },

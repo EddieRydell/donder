@@ -7940,13 +7940,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8318,13 +8312,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 16.414,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8351,13 +8339,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 49.896,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8384,13 +8366,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 16.414,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8417,13 +8393,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 15.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8450,13 +8420,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 16.91,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8483,13 +8447,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 63.601,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8516,13 +8474,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 16.414,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8549,13 +8501,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 16.414,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8582,13 +8528,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 16.414,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8615,13 +8555,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 49.896,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8648,13 +8582,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 16.414,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8681,13 +8609,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 15.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8714,13 +8636,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 16.414,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8747,13 +8663,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 63.601,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8780,13 +8690,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 16.414,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8813,13 +8717,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 16.414,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8866,13 +8764,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 16.414,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8899,13 +8791,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 49.896,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8932,13 +8818,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 16.414,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8965,13 +8845,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 16.414,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8998,13 +8872,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 63.601,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9031,13 +8899,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 15.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9064,13 +8926,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 16.414,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9097,13 +8953,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 16.414,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9130,13 +8980,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 16.414,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9163,13 +9007,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 49.896,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9196,13 +9034,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 16.414,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9229,13 +9061,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 16.414,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9262,13 +9088,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 63.601,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9295,13 +9115,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 15.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9328,13 +9142,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 16.414,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9361,13 +9169,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 16.414,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9499,13 +9301,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9847,13 +9643,7 @@ Sequence frosty_the_snowman {
           },
           gradient_mode: AcrossItems,
           pulse_overlap: 1.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,

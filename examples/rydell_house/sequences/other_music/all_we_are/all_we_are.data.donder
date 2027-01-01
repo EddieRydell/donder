@@ -3258,13 +3258,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 29.222,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -3292,13 +3286,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 44.994,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -3326,13 +3314,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -3360,13 +3342,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -3394,13 +3370,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -3428,13 +3398,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -3462,13 +3426,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -3496,13 +3454,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -3530,13 +3482,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -3564,13 +3510,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -3598,13 +3538,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -3632,13 +3566,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -3666,13 +3594,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -3700,13 +3622,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -3734,13 +3650,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -3768,13 +3678,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -3802,13 +3706,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -3836,13 +3734,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 83.177,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -3870,13 +3762,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 83.177,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -3904,13 +3790,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 83.177,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -3938,13 +3818,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 83.177,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -3972,13 +3846,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 38.353,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4006,13 +3874,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 29.222,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4040,13 +3902,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 25.072,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4074,13 +3930,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4108,13 +3958,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4142,13 +3986,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4176,13 +4014,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4210,13 +4042,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4244,13 +4070,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4278,13 +4098,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4312,13 +4126,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4346,13 +4154,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4380,13 +4182,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4414,13 +4210,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4448,13 +4238,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4482,13 +4266,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4516,13 +4294,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4550,13 +4322,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 28.392,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4584,13 +4350,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 44.994,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4618,13 +4378,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4652,13 +4406,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4686,13 +4434,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4720,13 +4462,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4754,13 +4490,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4788,13 +4518,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4822,13 +4546,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4856,13 +4574,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4890,13 +4602,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4924,13 +4630,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4958,13 +4658,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -4992,13 +4686,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5026,13 +4714,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5060,13 +4742,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5094,13 +4770,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5128,13 +4798,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5162,13 +4826,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5196,13 +4854,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5230,13 +4882,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5264,13 +4910,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5298,13 +4938,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5332,13 +4966,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5366,13 +4994,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5400,13 +5022,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5434,13 +5050,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5468,13 +5078,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5502,13 +5106,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 79.027,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5536,13 +5134,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 32.543,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5570,13 +5162,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 10.961,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5604,13 +5190,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 10.961,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5638,13 +5218,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 10.961,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5672,13 +5246,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 69.066,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5706,13 +5274,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 69.066,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5740,13 +5302,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5774,13 +5330,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5808,13 +5358,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5842,13 +5386,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 56.615,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5876,13 +5414,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 39.183,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5910,13 +5442,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 21.752,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5944,13 +5470,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 21.752,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -5978,13 +5498,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 21.752,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6012,13 +5526,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 29.222,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6046,13 +5554,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 44.994,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6080,13 +5582,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6114,13 +5610,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6148,13 +5638,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6182,13 +5666,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6216,13 +5694,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6250,13 +5722,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6284,13 +5750,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6318,13 +5778,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6352,13 +5806,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6386,13 +5834,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6420,13 +5862,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6454,13 +5890,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6488,13 +5918,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6522,13 +5946,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6556,13 +5974,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6590,13 +6002,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 83.177,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6624,13 +6030,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 83.177,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6658,13 +6058,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 83.177,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6692,13 +6086,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 83.177,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6726,13 +6114,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 38.353,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6760,13 +6142,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 29.222,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6794,13 +6170,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 25.072,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6828,13 +6198,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6862,13 +6226,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6896,13 +6254,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6930,13 +6282,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6964,13 +6310,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -6998,13 +6338,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7032,13 +6366,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7066,13 +6394,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7100,13 +6422,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7134,13 +6450,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7168,13 +6478,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7202,13 +6506,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7236,13 +6534,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7270,13 +6562,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7304,13 +6590,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 28.392,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7338,13 +6618,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 44.994,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7372,13 +6646,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7406,13 +6674,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7440,13 +6702,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7474,13 +6730,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7508,13 +6758,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7542,13 +6786,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7576,13 +6814,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7610,13 +6842,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7644,13 +6870,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7678,13 +6898,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7712,13 +6926,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7746,13 +6954,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7780,13 +6982,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7814,13 +7010,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7848,13 +7038,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7882,13 +7066,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 8.471,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7916,13 +7094,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7950,13 +7122,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -7984,13 +7150,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8018,13 +7178,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8052,13 +7206,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8086,13 +7234,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8120,13 +7262,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8154,13 +7290,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8188,13 +7318,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8222,13 +7346,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8256,13 +7374,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 79.027,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8290,13 +7402,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 32.543,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8324,13 +7430,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 10.961,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8358,13 +7458,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 10.961,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8392,13 +7486,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 10.961,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8426,13 +7514,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 69.066,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8460,13 +7542,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 69.066,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8494,13 +7570,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8528,13 +7598,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8562,13 +7626,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 100.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8596,13 +7654,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 56.615,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8630,13 +7682,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 39.183,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8664,13 +7710,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 21.752,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8698,13 +7738,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 21.752,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -8732,13 +7766,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 21.752,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9275,13 +8303,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9309,13 +8331,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9343,13 +8359,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9377,13 +8387,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9411,13 +8415,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9445,13 +8443,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9479,13 +8471,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9513,13 +8499,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.01), (0.2, 0.04), (0.3, 0.09), (0.4, 0.16), (0.5, 0.25),
-              (0.6, 0.36), (0.7, 0.49), (0.8, 0.64), (0.9, 0.81), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9547,13 +8527,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9581,13 +8555,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9615,13 +8583,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9649,13 +8611,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9683,13 +8639,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9717,13 +8667,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9751,13 +8695,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9785,13 +8723,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9819,13 +8751,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9853,13 +8779,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9887,13 +8807,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9921,13 +8835,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9955,13 +8863,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -9989,13 +8891,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -10023,13 +8919,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -10057,13 +8947,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -10091,13 +8975,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -10125,13 +9003,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -10159,13 +9031,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -10193,13 +9059,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -10227,13 +9087,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -10261,13 +9115,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -10295,13 +9143,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -10329,13 +9171,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 41.673,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.99), (0.2, 0.96), (0.3, 0.91), (0.4, 0.84), (0.5, 0.75),
-              (0.6, 0.64), (0.7, 0.51), (0.8, 0.36), (0.9, 0.19), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -10354,10 +9190,7 @@ Sequence all_we_are {
         effect: effects.Strobe,
         params: {
           colors: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          intensity_curve: Curve {
-            points: [(0.0, 1.0), (0.62, 1.0), (1.0, 1.0), (1.0, 0.0)],
-            tensions: [0.0, 0.0, 0.0],
-          },
+          intensity_curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [1.0] },
           cycle_time_ms: 80.0,
           duty_cycle: 0.8,
         },
@@ -11955,13 +10788,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 13.278,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -11985,13 +10812,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 13.278,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12015,13 +10836,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 13.278,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12045,13 +10860,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 13.278,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12075,13 +10884,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 47.449,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12105,13 +10908,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 47.449,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12135,13 +10932,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 13.199,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12165,13 +10956,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 13.199,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12195,13 +10980,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 13.199,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12225,13 +11004,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 13.199,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12255,13 +11028,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 22.113,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12285,13 +11052,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 22.113,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12315,13 +11076,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 7.144,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12345,13 +11100,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.99,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12375,13 +11124,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.99,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12405,13 +11148,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.99,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12435,13 +11172,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.99,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12465,13 +11196,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.99,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12495,13 +11220,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.99,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12525,13 +11244,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.99,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12555,13 +11268,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.99,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12585,13 +11292,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.99,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12615,13 +11316,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.99,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12645,13 +11340,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 14.137,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12675,13 +11364,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 14.137,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12705,13 +11388,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 14.137,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12735,13 +11412,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 14.137,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12765,13 +11436,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 16.952,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12795,13 +11460,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 16.952,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12825,13 +11484,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 16.952,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12855,13 +11508,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 16.952,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12885,13 +11532,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 18.829,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12915,13 +11556,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 18.829,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12945,13 +11580,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 12.255,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -12975,13 +11604,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 12.255,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -13005,13 +11628,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 12.255,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -13035,13 +11652,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 12.255,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -13065,13 +11676,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 39.473,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -13095,13 +11700,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 39.473,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -13125,13 +11724,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 11.791,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -13155,13 +11748,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 11.791,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -13185,13 +11772,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.052,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -13215,13 +11796,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.052,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -13245,13 +11820,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 10.384,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -13275,13 +11844,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 10.384,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -13305,13 +11868,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 22.582,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -13335,13 +11892,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 22.582,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -13365,13 +11916,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.99,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -13509,13 +12054,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 7.144,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14041,13 +12580,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 47.449,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14074,13 +12607,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 47.449,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14151,13 +12678,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 13.199,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14184,13 +12705,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 13.199,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14217,13 +12732,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 13.199,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14250,13 +12759,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 13.199,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14283,13 +12786,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 22.113,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14316,13 +12813,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 22.113,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14398,13 +12889,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.99,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14431,13 +12916,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.99,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14464,13 +12943,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.99,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14497,13 +12970,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.99,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14530,13 +12997,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.99,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14563,13 +13024,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.99,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14596,13 +13051,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.99,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14629,13 +13078,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.99,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14662,13 +13105,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.99,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14695,13 +13132,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.99,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14804,13 +13235,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 14.137,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14837,13 +13262,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 14.137,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14870,13 +13289,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 14.137,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14903,13 +13316,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 14.137,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14936,13 +13343,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 16.952,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -14969,13 +13370,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 16.952,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -15002,13 +13397,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 16.952,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -15035,13 +13424,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 16.952,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -15068,13 +13451,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 18.829,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -15101,13 +13478,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 18.829,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -15227,13 +13598,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 39.473,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -15260,13 +13625,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 39.473,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -15293,13 +13652,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 11.791,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -15326,13 +13679,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 11.791,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -15359,13 +13706,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.052,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -15392,13 +13733,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.052,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -15425,13 +13760,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 10.384,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -15458,13 +13787,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 10.384,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -15513,13 +13836,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 22.582,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -15546,13 +13863,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 22.582,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -15579,13 +13890,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 23.99,
-          chase_position: Curve {
-            points: [
-              (0.0, 0.0), (0.1, 0.19), (0.2, 0.36), (0.3, 0.51), (0.4, 0.64), (0.5, 0.75),
-              (0.6, 0.84), (0.7, 0.91), (0.8, 0.96), (0.9, 0.99), (1.0, 1.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -19978,13 +18283,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 30.0,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -20092,13 +18391,7 @@ Sequence all_we_are {
           },
           gradient_mode: PerPulse,
           pulse_overlap: 34.451,
-          chase_position: Curve {
-            points: [
-              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
-              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
-            ],
-            tensions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-          },
+          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.13] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,

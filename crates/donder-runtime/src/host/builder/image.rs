@@ -120,6 +120,7 @@ struct Definition {
     spatial: bool,
     structure: bool,
     stencil: bool,
+    curve_integrals: bool,
     resources: Vec<Item>,
 }
 
@@ -214,6 +215,7 @@ impl<'id> ImageCost<'_, 'id> {
                 spatial: p.spatial,
                 structure: p.structure,
                 stencil: p.stencil,
+                curve_integrals: p.curve_integrals,
                 resources: p
                     .resources
                     .iter()
@@ -258,6 +260,7 @@ impl<'id> ImageCost<'_, 'id> {
         let mut definitions = vec![false; self.definitions.len()];
         let mut sets = vec![false; self.sets.len()];
         let mut used = self.interner.usage();
+        let mut uses_curve_integral = false;
         for BindingCost {
             program,
             params,
@@ -270,6 +273,7 @@ impl<'id> ImageCost<'_, 'id> {
             t.active = true;
             t.spatial |= p.spatial;
             t.structure |= p.structure;
+            uses_curve_integral |= p.curve_integrals;
             if !core::mem::replace(&mut definitions[program], true) {
                 c.programs += 1;
                 c.code += p.words;
@@ -289,6 +293,11 @@ impl<'id> ImageCost<'_, 'id> {
                 used.charge(item, c);
             }
         }
+        c.curve_areas = if uses_curve_integral {
+            c.curve_points
+        } else {
+            0
+        };
         let mut spatial = vec![false; d.fixture_sizes.len()];
         let mut written = vec![false; d.targets.len()];
         for (i, t) in targets.iter().enumerate() {

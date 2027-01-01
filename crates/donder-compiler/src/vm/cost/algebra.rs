@@ -241,7 +241,8 @@ impl InstructionSet for Measure {
     fn recolor(&mut self, _shift: bool, dst: Slot, color: Slot, hue: Slot) {
         self.simple(Color, dst, &[(Color, color), (Float, hue)], Kind::Normal);
     }
-    fn curve(&mut self, _op: CurveOp, dst: Slot, curve: Slot, value: Slot, before: Slot) {
+    fn curve(&mut self, op: CurveOp, dst: Slot, curve: Slot, value: Slot, before: Slot) {
+        self.curve_integrals |= op == CurveOp::Integral;
         self.simple(
             Float,
             dst,
@@ -796,6 +797,7 @@ pub(crate) struct Measure {
     pub(crate) spatial: bool,
     pub(crate) structure: bool,
     pub(crate) stencil: bool,
+    pub(crate) curve_integrals: bool,
     size: usize,
     open: bool,
 }
@@ -950,6 +952,7 @@ impl Measure {
         self.spatial |= other.spatial;
         self.structure |= other.structure;
         self.stencil |= other.stencil;
+        self.curve_integrals |= other.curve_integrals;
         self.size += other.size;
         self.open = false;
     }

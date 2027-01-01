@@ -44,6 +44,7 @@ pub(crate) struct BuiltGpuProgram {
     pub(crate) reads_target: bool,
     pub(crate) uses_spatial: bool,
     pub(crate) uses_structure: bool,
+    pub(crate) uses_curve_integral: bool,
     pub(crate) resources: Box<[Value]>,
     pub(crate) enums: Box<[Identifier]>,
 }
@@ -196,6 +197,7 @@ pub(crate) fn emit_gpu_program(slots: &Slots) -> BuiltGpuProgram {
     let mut reads_target = false;
     let mut uses_spatial = false;
     let mut uses_structure = false;
+    let mut uses_curve_integral = false;
     let mut enums: Vec<Identifier> = Vec::new();
     let mut group_nodes: Vec<VReg> = Vec::new();
     let mut scan_nodes: Vec<VReg> = Vec::new();
@@ -245,6 +247,9 @@ pub(crate) fn emit_gpu_program(slots: &Slots) -> BuiltGpuProgram {
             },
             Name::Unary if matches!(graph.tag(v), Name::GroupMin | Name::GroupMax) => {
                 group_nodes.push(v);
+            }
+            Name::Binary if graph.tag(v) == Name::CurveIntegral => {
+                uses_curve_integral = true;
             }
             Name::Scan => {
                 scan_nodes.push(v);
@@ -381,6 +386,7 @@ pub(crate) fn emit_gpu_program(slots: &Slots) -> BuiltGpuProgram {
         reads_target,
         uses_spatial,
         uses_structure,
+        uses_curve_integral,
         resources: resources.into_boxed_slice(),
         enums: enums.into_boxed_slice(),
     }

@@ -109,11 +109,31 @@ pub(crate) enum CoeffRef {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum CurveShape {
+    Empty,
+    Flat {
+        value: CoeffRef,
+    },
+    Linear {
+        sample: Option<[CoeffRef; 4]>,
+        integral: Option<[CoeffRef; 6]>,
+        crossing: Option<[CoeffRef; 4]>,
+    },
+    Step {
+        step: Option<[CoeffRef; 4]>,
+        crossing: Option<(bool, [CoeffRef; 6])>,
+    },
+    Exp {
+        sample: Option<[CoeffRef; 5]>,
+        integral: Option<[CoeffRef; 6]>,
+        crossing: Option<[CoeffRef; 8]>,
+    },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct CurveInfo {
     pub(crate) profile: TableProfile,
-    pub(crate) slot0: CoeffRef,
-    pub(crate) segment: Option<[CoeffRef; 4]>,
-    pub(crate) crossing: Option<[CoeffRef; 4]>,
+    pub(crate) shape: CurveShape,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
