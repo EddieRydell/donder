@@ -183,9 +183,12 @@ impl PreviewHostApplication {
                 .create_window(attributes)
                 .map_err(|error| format!("Cannot create Preview window: {error}"))?,
         );
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_with_display_handle(
-            Box::new(event_loop.owned_display_handle()),
-        ));
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+            backends: donder_gpu::preferred_backends(),
+            ..wgpu::InstanceDescriptor::new_with_display_handle(Box::new(
+                event_loop.owned_display_handle(),
+            ))
+        });
         let surface = instance
             .create_surface(window.clone())
             .map_err(|error| format!("Cannot create Preview GPU surface: {error}"))?;

@@ -2,17 +2,21 @@ import type { SequenceCurve, SequenceCurvePoint } from "../../../types";
 
 import { clamp, automationOf, roundToNanosecond } from "../shared";
 import {
+  curvePointToViewport,
+  curveTensionHandles,
   flattenCurveForDisplay,
-  hasTensionHandle,
+  hitCurvePoint,
+  hitCurveTensionHandle,
   insertCurvePoint,
   linearCurve,
   moveCurvePointOrdered,
   normalizeCurve,
   removeCurvePoint,
-  segmentMidpoint,
   setCurveTension,
   snapTensionDetent,
-  tensionFromVerticalDrag
+  tensionFromVerticalDrag,
+  type CurveTensionHandle,
+  type CurveViewport
 } from "../curveMath";
 import { THEME_COLORS, THEME_METRICS, THEME_TYPOGRAPHY } from "../../../theme";
 import type { SequenceClipLayout } from "./sequenceSelection";
@@ -62,54 +66,35 @@ function automationCurveGraphRect(rect: CanvasRect) {
   };
 }
 
-function pointsToCanvas(points: SequenceCurvePoint[], curveRect: CanvasRect) {
+function automationCurveViewport(curveRect: CanvasRect): CurveViewport {
   const graph = automationCurveGraphRect(curveRect);
-  return points.map((point) => ({ x: graph.x + clamp(point.time, 0, 1) * graph.width, y: graph.y + (1 - clamp(point.value, 0, 1)) * graph.height }));
+  return { ...graph, minValue: 0, maxValue: 1 };
 }
 
-type TensionHandle = { segmentIndex: number; x: number; y: number; tension: number };
+function pointsToCanvas(points: SequenceCurvePoint[], curveRect: CanvasRect) {
+  const viewport = automationCurveViewport(curveRect);
+  return points.map((point) => curvePointToViewport(point, viewport));
+}
 
 /** Draggable midpoint handles for segments wide enough to show one without crowding endpoints. */
-function automationTensionHandles(curve: SequenceCurve, clipRect: CanvasRect, curveRect: CanvasRect): TensionHandle[] {
-  const graph = automationCurveGraphRect(curveRect);
-  const handles: TensionHandle[] = [];
-  for (let i = 0; i < curve.points.length - 1; i += 1) {
-    const a = curve.points[i];
-    const b = curve.points[i + 1];
-    if (a === undefined || b === undefined || !hasTensionHandle(a, b)) continue;
-    const dxPx = (b.time - a.time) * graph.width;
-    const dyPx = (b.value - a.value) * graph.height;
-    if (Math.hypot(dxPx, dyPx) < THEME_METRICS.automationTensionMinSpanPx) continue;
-    const tension = curve.tensions[i] ?? 0;
-    const mid = segmentMidpoint(a, b, tension);
-    const x = graph.x + clamp(mid.time, 0, 1) * graph.width;
-    const y = graph.y + (1 - clamp(mid.value, 0, 1)) * graph.height;
-    if (x < clipRect.x || x > clipRect.x + clipRect.width) continue;
-    handles.push({ segmentIndex: i, x, y, tension });
-  }
-  return handles;
+function automationTensionHandles(curve: SequenceCurve, clipRect: CanvasRect, curveRect: CanvasRect): CurveTensionHandle[] {
+  return curveTensionHandles(
+    curve,
+    automationCurveViewport(curveRect),
+    THEME_METRICS.automationTensionMinSpanPx,
+    { min: clipRect.x, max: clipRect.x + clipRect.width }
+  );
 }
 
 export function hitAutomationCurvePoint(clip: SequenceClipLayout, x: number, y: number): number | null {
   if (automationOf(clip.clip)?.audio) return null;
-  const points = pointsToCanvas(curveOf(clip).points, clip.curveRect);
-  for (let index = points.length - 1; index >= 0; index -= 1) {
-    const point = points[index];
-    if (point !== undefined && Math.hypot(point.x - x, point.y - y) <= THEME_METRICS.automationHitRadius) return index;
-  }
-  return null;
+  return hitCurvePoint(curveOf(clip).points, automationCurveViewport(clip.curveRect), x, y, THEME_METRICS.automationHitRadius);
 }
 
 export function hitAutomationTensionHandle(clip: SequenceClipLayout, x: number, y: number): number | null {
   if (automationOf(clip.clip)?.audio) return null;
   const handles = automationTensionHandles(curveOf(clip), clip.rect, clip.curveRect);
-  for (let i = handles.length - 1; i >= 0; i -= 1) {
-    const handle = handles[i];
-    if (handle !== undefined && Math.hypot(handle.x - x, handle.y - y) <= THEME_METRICS.automationHitRadius) {
-      return handle.segmentIndex;
-    }
-  }
-  return null;
+  return hitCurveTensionHandle(handles, x, y, THEME_METRICS.automationHitRadius);
 }
 
 /** The curve point under the cursor in any automation, found before the automations themselves so a point on a clip's edge is grabbed, not the edge. */
@@ -289,12 +274,12 @@ export function drawAutomation(
       const highlightedTension = state.activeTensionIndex ?? state.hoveredTensionIndex;
       for (const handle of handles) {
         const active = highlightedTension === handle.segmentIndex;
-        if (!active) continue;
         const dragging = state.activeTensionIndex === handle.segmentIndex;
+        const r = active ? THEME_METRICS.automationTensionRadius + 0.4 : THEME_METRICS.automationTensionRadius;
         ctx.beginPath();
-        ctx.arc(handle.x, handle.y, THEME_METRICS.automationTensionRadius, 0, Math.PI * 2);
-        ctx.strokeStyle = dragging ? THEME_COLORS.textSoft : THEME_COLORS.accent;
-        ctx.lineWidth = dragging ? 1.4 : 1.25;
+        ctx.arc(handle.x, handle.y, r, 0, Math.PI * 2);
+        ctx.strokeStyle = dragging || active ? THEME_COLORS.textStrong : THEME_COLORS.automation;
+        ctx.lineWidth = dragging || active ? 1.1 : 0.9;
         ctx.stroke();
       }
 

@@ -945,13 +945,16 @@
 
 .float-curve-tension-outline {
   fill: none;
-  stroke: var(--donder-accent);
-  stroke-width: 1.25;
+  stroke: var(--donder-automation);
+  stroke-opacity: 0.82;
+  stroke-width: 0.9;
 }
 
+.float-curve-tension-group.active .float-curve-tension-outline,
 .float-curve-tension-group.dragging .float-curve-tension-outline {
-  stroke: var(--donder-text-soft);
-  stroke-width: 1.4;
+  stroke: var(--donder-text-strong);
+  stroke-opacity: 1;
+  stroke-width: 1.1;
 }
 
 .float-curve-tension-group:focus-visible .float-curve-tension-outline {

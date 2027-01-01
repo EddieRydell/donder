@@ -1,5 +1,4 @@
 import { AudioWindow, AudioCurveEditor, defaultAudioCurve } from "./params/AudioCurveEditor";
-import { CurveParam } from "./params/TypedParamInput";
 import { commands } from "../../../api";
 import { runGuiEditCommand } from "../../../store";
 import { useMemo, useState } from "react";
@@ -121,7 +120,7 @@ function ClipInspectorPanel({ document }: { document: SequenceGuiDocument }) {
         <AutomationFields clip={clip} />
         {clip.content.audio === null
           ? <Button icon={AudioWaveform} onClick={() => void put(site({ type: "clip", id: clip.id }, { type: "points" }), { type: "audioCurve", settings: defaultAudioCurve() })}>Follow audio</Button>
-          : <AudioCurveEditor name="Curve" settings={clip.content.audio} range={null} hold={null} responseEditor={CurveParam}
+          : <AudioCurveEditor name="Curve" settings={clip.content.audio} range={null} hold={null}
             commit={async (settings) => { await put(site({ type: "clip", id: clip.id }, { type: "points" }), { type: "audioCurve", settings }); }}
             bake={async (curve) => { await put(site({ type: "clip", id: clip.id }, { type: "points" }), { type: "curve", curve }); }} />}
       </> : <ClipFields clips={clips} details={details} adapter={adapter} />}

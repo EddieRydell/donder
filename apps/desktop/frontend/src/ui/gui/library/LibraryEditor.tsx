@@ -12,12 +12,9 @@ import { countOf } from "../../count";
 import { Badge, Button, Select, TextField, Tip } from "../../kit";
 import { put } from "../edits";
 import { OBJECT, useFieldProblem } from "../problems";
-import {
-  CurveParam,
-  GRADIENT_SPACES,
-  GradientParam,
-  ParamProblem
-} from "../sequence/params/TypedParamInput";
+import { CurveEditor } from "../CurveEditor";
+import { GRADIENT_SPACES, GradientEditor } from "../GradientEditor";
+import { ParamProblem } from "../ParamProblem";
 
 export type LibraryDraft = {
   baseKey: string;
@@ -118,7 +115,7 @@ export function LibraryTile(props: (
       />
       <div className="library-tile-control">
         {props.kind === "curve" ? (
-          <CurveParam
+          <CurveEditor
             name={props.name}
             showName={false}
             curve={props.curve}
@@ -128,7 +125,7 @@ export function LibraryTile(props: (
             }}
           />
         ) : (
-          <GradientParam
+          <GradientEditor
             name={props.name}
             showName={false}
             showSpace={false}
@@ -230,7 +227,7 @@ function StandaloneLibraryEditorInner({ gui }: { gui: Extract<GuiDocument, { typ
         <div className="library-draft-editor">
           <ParamProblem problem={problem}>
             {gui.type === "curve" ? (
-              <CurveParam
+              <CurveEditor
                 name={gui.document.objectKey}
                 showName={false}
                 curve={draftCurve}
@@ -240,7 +237,7 @@ function StandaloneLibraryEditorInner({ gui }: { gui: Extract<GuiDocument, { typ
                 }}
               />
             ) : (
-              <GradientParam
+              <GradientEditor
                 name={gui.document.objectKey}
                 showName={false}
                 space={draftGradient.space}

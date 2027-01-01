@@ -29,8 +29,17 @@ export async function navigateToText(path: string, target: TextNavigation["targe
 }
 
 /** Opens a `.donder` script file without leaving the GUI shell, optionally revealing a declaration symbol or diagnostic range. */
-export async function navigateToScript(path: string, target: TextNavigation["target"] = null): Promise<void> {
-  useGuiHub.getState().setCategory("scripts");
+export async function navigateToScript(
+  path: string,
+  target: TextNavigation["target"] = null,
+  options?: { pushReturn?: boolean }
+): Promise<void> {
+  const guiShell = isGuiShell(useAppStore.getState().snapshot);
+  if (guiShell && options?.pushReturn === true) {
+    useGuiHub.getState().setReturnStack(pushCurrentReturnStep());
+  } else {
+    useGuiHub.getState().setCategory("scripts");
+  }
   await runSnapshotCommand(() => commands.openFile(path));
   if (target !== null) {
     window.requestAnimationFrame(() => {
@@ -83,6 +92,17 @@ function sameReturnStep(left: GuiReturnStep, right: GuiReturnStep): boolean {
     && left.ref.path === right.ref.path && left.ref.objectKey === right.ref.objectKey;
 }
 
+function pushCurrentReturnStep(target?: Pick<GuiObjectRef, "path" | "objectKey">): GuiReturnStep[] {
+  const existing = useGuiHub.getState().returnStack;
+  const caller = currentReturnStep();
+  if (caller === null) return existing;
+  if (target !== undefined && caller.type === "object" && caller.ref.path === target.path && caller.ref.objectKey === target.objectKey) {
+    return existing;
+  }
+  const idx = existing.findIndex((step) => sameReturnStep(step, caller));
+  return idx >= 0 ? existing.slice(0, idx + 1) : [...existing, caller];
+}
+
 export async function navigateToGuiObject(
   reference: Pick<GuiObjectRef, "path" | "objectKey">,
   options?: { pushReturn?: boolean; returnStack?: GuiReturnStep[] }
@@ -90,19 +110,13 @@ export async function navigateToGuiObject(
   try {
     const initialState = useAppStore.getState();
     const guiShell = isGuiShell(initialState.snapshot);
-    const nextStack = (() => {
-      if (!guiShell) return null;
-      if (options?.returnStack !== undefined) return options.returnStack;
-      if (options?.pushReturn !== true) return [];
-      const caller = currentReturnStep();
-      if (caller === null) return useGuiHub.getState().returnStack;
-      if (caller.type === "object" && caller.ref.path === reference.path && caller.ref.objectKey === reference.objectKey) {
-        return useGuiHub.getState().returnStack;
-      }
-      const existing = useGuiHub.getState().returnStack;
-      const idx = existing.findIndex((step) => sameReturnStep(step, caller));
-      return idx >= 0 ? existing.slice(0, idx + 1) : [...existing, caller];
-    })();
+    const nextStack = !guiShell
+      ? null
+      : options?.returnStack !== undefined
+        ? options.returnStack
+        : options?.pushReturn === true
+          ? pushCurrentReturnStep(reference)
+          : [];
 
     const target = await commands.resolveGuiSource(reference.path, reference.objectKey);
     const selection = { path: target.path, objectKey: reference.objectKey };

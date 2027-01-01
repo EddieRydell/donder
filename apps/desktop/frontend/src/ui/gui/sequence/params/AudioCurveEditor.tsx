@@ -1,10 +1,11 @@
-import { createContext, useContext, useEffect, useRef, useState, type ComponentType } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { AudioWaveform, Minus } from "lucide-react";
 import { commands, errorMessage } from "../../../../api";
 import { useAppStore } from "../../../../store";
 import { THEME_METRICS } from "../../../../theme";
 import type { AudioCurveSettings, GuiClip, SequenceCurve, SequenceCurveLibraryItem, SequenceCurvePoint, SequenceParamRange } from "../../../../types";
 import { linearCurve } from "../../curveMath";
+import { CurveEditor } from "../../CurveEditor";
 import { Button, Field, IconButton, NumberField, Section, Select, Toggle } from "../../../kit";
 
 /** Sequence clip, full-sequence operator (null), or outside a song (undefined). */
@@ -27,7 +28,6 @@ type Props = {
   commit: (settings: Settings) => Promise<void>;
   bake: (curve: SequenceCurve) => Promise<void>;
   hold: ((level: number) => Promise<void>) | null;
-  responseEditor: ComponentType<{ name: string; curve: SequenceCurve; range: SequenceParamRange; commit: (curve: SequenceCurve) => Promise<void> }>;
   declarations?: SequenceCurveLibraryItem[];
   link?: (curve: SequenceCurveLibraryItem) => Promise<void>;
 };
@@ -60,7 +60,7 @@ function Envelope({ points, start, duration, range }: { points: Point[]; start: 
   </div>;
 }
 
-export function AudioCurveEditor({ name, settings, range, commit, bake, hold, declarations = [], link, responseEditor: Response }: Props) {
+export function AudioCurveEditor({ name, settings, range, commit, bake, hold, declarations = [], link }: Props) {
   const clip = useContext(AudioWindow);
   const request = useAppStore((s) => s.guiRequest);
   const song = useAppStore((s) => s.guiDocument?.type === "sequence" ? s.guiDocument.document : null);
@@ -124,7 +124,7 @@ export function AudioCurveEditor({ name, settings, range, commit, bake, hold, de
       <div className="audio-curve-pair">{number("gain", "Gain", "x", 0.05)}{number("floor", "Floor", "%", 1, 100, 0, 99.99)}</div>
       <Field label="Timing" tip="Positive offsets delay the lights.">{number("offset", "Offset", "ms", 1, 1000)}</Field>
       <Field label="Invert"><Toggle name="Invert" checked={settings.invert} onChange={(invert) => void commit({ ...settings, invert })} /></Field>
-      <Response name="Response" range={{ min: 0, max: 1 }} curve={settings.response} commit={(response) => commit({ ...settings, response })} />
+      <CurveEditor name="Response" range={{ min: 0, max: 1 }} curve={settings.response} commit={(response) => commit({ ...settings, response })} />
     </Section>
     <Button disabled={!ready} tip={error ?? "Replace the audio settings with editable points"} onClick={() => void bake(linearCurve(points))}>Bake to Custom</Button>
   </div>;

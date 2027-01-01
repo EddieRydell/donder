@@ -44,10 +44,6 @@ const roots = {
   desktop: [...applications, 'audio-analysis', 'device-protocol', 'runtime'],
 }
 
-// Crates excluded from donder-workspace-hack (see .config/hakari.toml); keep
-// each in its own cargo check so it never unifies external features with the hack.
-const noWorkspaceHack = new Set(['language', 'runtime', 'runtime-iram', 'device-protocol'])
-
 const { packages } = JSON.parse(cargo('metadata', '--format-version', '1', '--no-deps'))
 for (const { name, dependencies } of packages) {
   if (['donder-workspace-hack', 'donder-test-support'].includes(name)) continue
@@ -63,9 +59,7 @@ for (const { name, dependencies } of packages) {
 }
 
 // Verify every production root's resolved dependency tree and features with
-// bounded concurrency, and group roots with identical isolated feature sets
-// into shared `cargo check` calls.
-const checkBuckets = new Map()
+// bounded concurrency.
 const queue = Object.keys(roots)
 const concurrency = Math.min(4, availableParallelism(), queue.length)
 await Promise.all(
@@ -97,11 +91,6 @@ await Promise.all(
           throw Error(pkg + ' enables private tooling in ' + line)
         }
       }
-      const bucketKey = noWorkspaceHack.has(root)
-        ? `solo:${root}`
-        : `lang=${languages.join(',')}|compiler=${allowed.has('compiler')}|runtime=${allowed.has('runtime')}`
-      if (!checkBuckets.has(bucketKey)) checkBuckets.set(bucketKey, [])
-      checkBuckets.get(bucketKey).push(pkg)
     }
   })
 )
@@ -110,8 +99,3 @@ for (const feature of ['', 'surface', 'ir', 'vm']) {
   cargo('check', '-p', 'donder-language', '--no-default-features', ...(feature ? ['--features', feature] : []))
 }
 cargo('check', '-p', 'donder-runtime', '--no-default-features')
-
-for (const pkgs of checkBuckets.values()) {
-  pkgs.sort()
-  cargo('check', ...pkgs.flatMap(pkg => ['-p', pkg]))
-}

@@ -194,7 +194,10 @@ impl PreviewFrameRenderer {
     const BYTES_PER_PIXEL: u32 = 4;
 
     pub(crate) fn new(size: PreviewSize) -> Result<Self, PreviewRendererError> {
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+            backends: donder_gpu::preferred_backends(),
+            ..wgpu::InstanceDescriptor::new_without_display_handle()
+        });
         let (adapter, device, queue) = futures_executor::block_on(request_device(
             &instance,
             None,

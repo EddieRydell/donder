@@ -61,6 +61,114 @@ export function segmentMidpoint(a: SequenceCurvePoint, b: SequenceCurvePoint, te
   };
 }
 
+/** Pixel-space rectangle and value range onto which a curve is projected. */
+export type CurveViewport = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  minValue: number;
+  maxValue: number;
+};
+
+/** A draggable segment midpoint handle in viewport coordinates. */
+export type CurveTensionHandle = {
+  segmentIndex: number;
+  x: number;
+  y: number;
+  tension: number;
+};
+
+/** The point or tension handle under a pointer in a curve editor. */
+export type CurveHandleHit =
+  | { kind: "point"; index: number }
+  | { kind: "tension"; segmentIndex: number };
+
+/** Project a curve point into viewport coordinates. */
+export function curvePointToViewport(point: SequenceCurvePoint, viewport: CurveViewport): { x: number; y: number } {
+  const span = viewport.maxValue - viewport.minValue;
+  const normalizedValue = span === 0 ? 0 : (point.value - viewport.minValue) / span;
+  return {
+    x: viewport.x + clamp(point.time, 0, 1) * viewport.width,
+    y: viewport.y + (1 - normalizedValue) * viewport.height
+  };
+}
+
+/** Draggable midpoint tension handles for segments wide enough to show one without crowding endpoints. */
+export function curveTensionHandles(
+  curve: SequenceCurve,
+  viewport: CurveViewport,
+  minSpanPx: number,
+  clipX?: { min: number; max: number }
+): CurveTensionHandle[] {
+  const span = viewport.maxValue - viewport.minValue;
+  if (span === 0) return [];
+  const handles: CurveTensionHandle[] = [];
+  for (let i = 0; i < curve.points.length - 1; i += 1) {
+    const start = curve.points[i];
+    const finish = curve.points[i + 1];
+    if (start === undefined || finish === undefined || !hasTensionHandle(start, finish)) continue;
+    const dxPx = (finish.time - start.time) * viewport.width;
+    const dyPx = ((finish.value - start.value) / span) * viewport.height;
+    if (Math.hypot(dxPx, dyPx) < minSpanPx) continue;
+    const tension = curve.tensions[i] ?? 0;
+    const mid = segmentMidpoint(start, finish, tension);
+    const pos = curvePointToViewport(mid, viewport);
+    if (clipX !== undefined && (pos.x < clipX.min || pos.x > clipX.max)) continue;
+    handles.push({ segmentIndex: i, x: pos.x, y: pos.y, tension });
+  }
+  return handles;
+}
+
+/** Index of the topmost curve point within `radius` of `(x, y)`, or `null`. */
+export function hitCurvePoint(
+  points: SequenceCurvePoint[],
+  viewport: CurveViewport,
+  x: number,
+  y: number,
+  radius: number
+): number | null {
+  for (let index = points.length - 1; index >= 0; index -= 1) {
+    const pt = points[index];
+    if (pt === undefined) continue;
+    const pos = curvePointToViewport(pt, viewport);
+    if (Math.hypot(pos.x - x, pos.y - y) <= radius) return index;
+  }
+  return null;
+}
+
+/** Segment index of the topmost tension handle within `radius` of `(x, y)`, or `null`. */
+export function hitCurveTensionHandle(
+  handles: CurveTensionHandle[],
+  x: number,
+  y: number,
+  radius: number
+): number | null {
+  for (let index = handles.length - 1; index >= 0; index -= 1) {
+    const handle = handles[index];
+    if (handle !== undefined && Math.hypot(handle.x - x, handle.y - y) <= radius) {
+      return handle.segmentIndex;
+    }
+  }
+  return null;
+}
+
+/** Hit-test curve points first, then midpoint tension handles. */
+export function hitCurveHandle(
+  curve: SequenceCurve,
+  viewport: CurveViewport,
+  x: number,
+  y: number,
+  options: { pointRadius: number; tensionRadius: number; minTensionSpanPx: number; clipX?: { min: number; max: number } }
+): CurveHandleHit | null {
+  const pointIndex = hitCurvePoint(curve.points, viewport, x, y, options.pointRadius);
+  if (pointIndex !== null) return { kind: "point", index: pointIndex };
+  const handles = curveTensionHandles(curve, viewport, options.minTensionSpanPx, options.clipX);
+  const segmentIndex = hitCurveTensionHandle(handles, x, y, options.tensionRadius);
+  if (segmentIndex !== null) return { kind: "tension", segmentIndex };
+  return null;
+}
+
 /** Ensure `tensions` has exact length `max(0, points.length - 1)` with finite values in `-1..=1`. */
 export function normalizeCurve(curve: SequenceCurve): SequenceCurve {
   const expected = Math.max(0, curve.points.length - 1);

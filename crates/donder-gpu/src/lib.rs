@@ -140,10 +140,30 @@ pub struct GpuContext {
     pipelines: HashMap<u128, CachedProgramPipelines>,
 }
 
+/// The single native GPU backend for this platform, avoiding multi-backend
+/// probing (DX12 + Vulkan + GLES) during `wgpu::Instance` initialization.
+pub fn preferred_backends() -> wgpu::Backends {
+    #[cfg(target_os = "windows")]
+    {
+        wgpu::Backends::DX12
+    }
+    #[cfg(target_os = "macos")]
+    {
+        wgpu::Backends::METAL
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        wgpu::Backends::VULKAN
+    }
+}
+
 impl GpuContext {
     /// Initialize a headless high-performance `wgpu` compute context.
     pub fn new() -> Result<Self, GpuError> {
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+            backends: preferred_backends(),
+            ..wgpu::InstanceDescriptor::new_without_display_handle()
+        });
         let (adapter, device, queue) =
             futures_executor::block_on(request_compute_device(&instance))?;
         let raw_info = adapter.get_info();

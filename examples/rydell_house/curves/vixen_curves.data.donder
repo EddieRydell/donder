@@ -94,5 +94,5 @@ Curve fade_down_50 {
 Curve sine_top {
   description: "From Vixen's curve library.",
   points: [(0.0, 0.0), (0.5, 1.0), (1.0, 0.0)],
-  tensions: [0.103, 0.103],
+  tensions: [0.251, 0.291],
 }
