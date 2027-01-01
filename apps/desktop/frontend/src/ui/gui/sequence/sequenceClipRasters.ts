@@ -98,10 +98,17 @@ export function useSequenceClipRasters(document: SequenceGuiDocument, visibleCli
     const isDisposed = () => lifecycle.disposed;
     let pollTimeout: number | null = null;
     let polling = false;
+    let pollQueued = false;
     let throttleTimeout: number | null = null;
     let lastRequestAt = 0;
     let requestInFlight = false;
     let requestQueued = false;
+
+    const takeQueuedPoll = () => {
+      if (!pollQueued) return false;
+      pollQueued = false;
+      return true;
+    };
 
     const schedulePoll = () => {
       if (isDisposed() || polling || pollTimeout !== null) return;
@@ -112,8 +119,18 @@ export function useSequenceClipRasters(document: SequenceGuiDocument, visibleCli
     };
 
     const poll = async () => {
-      if (isDisposed() || polling) return;
+      if (isDisposed()) return;
+      if (polling) {
+        pollQueued = true;
+        return;
+      }
+      if (pollTimeout !== null) {
+        window.clearTimeout(pollTimeout);
+        pollTimeout = null;
+      }
       polling = true;
+      pollQueued = false;
+      let hasPending = false;
       try {
         const batch = await commands.takeSequenceClipRasterResults(request, cache.since);
         if (isDisposed()) return;
@@ -130,9 +147,13 @@ export function useSequenceClipRasters(document: SequenceGuiDocument, visibleCli
         }
         if (changed) cache.onPublished?.();
         scheduleDecode(cache);
-        if (batch.pending > 0) schedulePoll();
+        hasPending = batch.pending > 0;
       } finally {
         polling = false;
+        if (!isDisposed()) {
+          if (takeQueuedPoll()) void poll();
+          else if (hasPending) schedulePoll();
+        }
       }
     };
 

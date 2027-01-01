@@ -46,9 +46,9 @@ const canCloseEditor = () => {
   if (state.guiDocument?.type === "project") return false;
   return snapshot.activeFile !== null;
 };
-/** An undo or redo replaced the document: what the editor selected or was drawing goes. */
+/** An undo or redo replaced the document: what the editor was drawing or choosing goes. */
 function guiHistoryChanged() {
-  setDocumentUi({ focus: null, selection: null });
+  setDocumentUi({ bindingChooser: null });
   useAppStore.getState().bumpGuiHistory();
 }
 

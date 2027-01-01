@@ -54,7 +54,7 @@ ignore = "0.4.33"
 indexmap = "2.14.2"
 lsp-server = "0.10.0"
 lsp-types = "0.97.0"
-kira = "0.12.4"
+kira = { git = "https://github.com/EddieRydell/kira.git", rev = "7dae1e095c3653d88dad25d5b69913339fa822b6" }
 libm = "0.2.16"
 mdns-sd = { version = "0.21.4", default-features = false }
 midir = "0.11.1"
@@ -107,3 +107,7 @@ opt-level = 2
 # while retaining the dev profile's debug assertions and overflow checks.
 [profile.dev.package.donder-runtime]
 opt-level = 3
+
+[patch.crates-io]
+# Temporary fork for WASAPI callback COM apartment fix (RustAudio/cpal#1402 / PR #1490).
+cpal = { git = "https://github.com/EddieRydell/cpal.git", rev = "36bdeaf9cf5082b7ad23dfe0cf35fc75fc8f371b" }

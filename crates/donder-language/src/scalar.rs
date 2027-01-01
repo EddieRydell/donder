@@ -419,18 +419,8 @@ fn hash_value<H: Hasher>(value: &Value, state: &mut H) {
         Value::Track(value) => value.hash(state),
         Value::Font(value) => value.hash(state),
         Value::Image(value) => value.hash(state),
-        Value::Curve(value) => {
-            for point in &value.points {
-                point.position.to_bits().hash(state);
-                point.value.to_bits().hash(state);
-            }
-        }
-        Value::Gradient(value) => {
-            for stop in &value.stops {
-                stop.position.to_bits().hash(state);
-                stop.color.hash(state);
-            }
-        }
+        Value::Curve(value) => value.hash_same(state),
+        Value::Gradient(value) => value.hash_same(state),
         Value::Array(items) => {
             items.len().hash(state);
             for item in items.iter() {

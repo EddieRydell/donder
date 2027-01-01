@@ -314,7 +314,7 @@ fn attach_resource_shapes(
         };
 
         match &val {
-            Value::Curve(_) => {
+            Value::Curve(c) => {
                 if profile.len == 0 {
                     curves.push((
                         slot as u32,
@@ -343,6 +343,7 @@ fn attach_resource_shapes(
                     ));
                 } else if profile.len == 2
                     && profile.ordered
+                    && c.segment_tension(0) == 0.0
                     && (need_curve_sample || need_curve_crossing)
                 {
                     let mut coeffs: Vec<Value> = Vec::with_capacity(9);

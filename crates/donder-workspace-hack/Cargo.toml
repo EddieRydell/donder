@@ -23,7 +23,6 @@ erased-serde = { version = "0.4" }
 fastrand = { version = "2" }
 foldhash = { version = "0.2" }
 futures-util = { version = "0.3", default-features = false, features = ["io", "sink"] }
-glam = { version = "0.33", features = ["mint"] }
 half = { version = "2", features = ["num-traits"] }
 hashbrown-9067fe90e8c1f593 = { package = "hashbrown", version = "0.17", default-features = false, features = ["default-hasher", "inline-more"] }
 icu_properties = { version = "2" }
@@ -65,7 +64,6 @@ erased-serde = { version = "0.4" }
 fastrand = { version = "2" }
 foldhash = { version = "0.2" }
 futures-util = { version = "0.3", default-features = false, features = ["io", "sink"] }
-glam = { version = "0.33", features = ["mint"] }
 half = { version = "2", features = ["num-traits"] }
 hashbrown-9067fe90e8c1f593 = { package = "hashbrown", version = "0.17", default-features = false, features = ["default-hasher", "inline-more"] }
 icu_properties = { version = "2" }

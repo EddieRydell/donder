@@ -443,7 +443,6 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
     if (store.guiHistoryRevision === previous.guiHistoryRevision) return;
     drag.current = null;
     gestureRequest.current = null;
-    sequenceSelectionRef.current = null;
     setGroupDraft([]);
     setAutomationCurveDraft(null);
     setMarkDrafts(new Map());

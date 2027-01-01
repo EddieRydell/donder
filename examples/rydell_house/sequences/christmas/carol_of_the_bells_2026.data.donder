@@ -84204,10 +84204,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           group_level: 2,
           random_dissolve: true,
@@ -84320,10 +84319,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve {
             points: [
               (0.0, 0.60944), (0.142, 0.17979999), (0.483, 0.58727), (0.741, 0.21472),
@@ -84358,10 +84356,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           group_level: 2,
           random_dissolve: true,
@@ -84390,10 +84387,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           group_level: 5,
           random_dissolve: true,
@@ -85147,10 +85143,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           group_level: 5,
           random_dissolve: true,
@@ -85179,10 +85174,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve {
             points: [
               (0.0, 0.60944), (0.142, 0.17979999), (0.483, 0.58727), (0.741, 0.21472),
@@ -85217,10 +85211,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           group_level: 2,
           random_dissolve: true,
@@ -85249,10 +85242,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           group_level: 5,
           random_dissolve: true,
@@ -85281,10 +85273,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           group_level: 5,
           random_dissolve: true,
@@ -118584,10 +118575,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve {
             points: [
               (0.0, 0.60944), (0.142, 0.17979999), (0.483, 0.58727), (0.741, 0.21472),
@@ -118623,10 +118613,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           group_level: 5,
           random_dissolve: true,
@@ -118760,10 +118749,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           group_level: 2,
           random_dissolve: true,
@@ -118793,10 +118781,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve {
             points: [
               (0.0, 0.60944), (0.142, 0.17979999), (0.483, 0.58727), (0.741, 0.21472),
@@ -118832,10 +118819,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           group_level: 5,
           random_dissolve: true,
@@ -118865,10 +118851,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve {
             points: [
               (0.0, 0.60944), (0.142, 0.17979999), (0.483, 0.58727), (0.741, 0.21472),
@@ -119504,10 +119489,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6636, 0.73943), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6636, 0.73943), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           group_level: 1,
           random_dissolve: true,
@@ -119537,10 +119521,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6636, 0.73943), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6636, 0.73943), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           group_level: 1,
           random_dissolve: true,
@@ -119732,10 +119715,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6636, 0.73943), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6636, 0.73943), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           group_level: 1,
           random_dissolve: true,
@@ -119765,10 +119747,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6636, 0.73943), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6636, 0.73943), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           group_level: 1,
           random_dissolve: true,
@@ -119799,7 +119780,7 @@ Sequence carol_of_the_bells_2026 {
           gradient_mode: PerPulse,
           pulse_width: 0.34,
           direction_angle: 90.0,
-          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          wipe_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.252] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -119828,7 +119809,7 @@ Sequence carol_of_the_bells_2026 {
           gradient_mode: PerPulse,
           pulse_width: 0.34,
           direction_angle: 90.0,
-          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          wipe_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.252] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -119857,7 +119838,7 @@ Sequence carol_of_the_bells_2026 {
           gradient_mode: PerPulse,
           pulse_width: 0.34,
           direction_angle: 90.0,
-          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          wipe_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.252] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -119886,7 +119867,7 @@ Sequence carol_of_the_bells_2026 {
           gradient_mode: PerPulse,
           pulse_width: 0.34,
           direction_angle: 90.0,
-          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          wipe_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.252] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -120003,7 +119984,7 @@ Sequence carol_of_the_bells_2026 {
           gradient_mode: PerPulse,
           pulse_width: 0.34,
           direction_angle: 90.0,
-          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          wipe_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.252] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -120032,7 +120013,7 @@ Sequence carol_of_the_bells_2026 {
           gradient_mode: PerPulse,
           pulse_width: 0.34,
           direction_angle: 90.0,
-          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          wipe_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.252] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -120061,7 +120042,7 @@ Sequence carol_of_the_bells_2026 {
           gradient_mode: PerPulse,
           pulse_width: 0.34,
           direction_angle: 90.0,
-          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          wipe_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.252] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -120090,7 +120071,7 @@ Sequence carol_of_the_bells_2026 {
           gradient_mode: PerPulse,
           pulse_width: 0.34,
           direction_angle: 90.0,
-          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          wipe_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.252] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -120179,7 +120160,7 @@ Sequence carol_of_the_bells_2026 {
           gradient_mode: PerPulse,
           pulse_width: 0.34,
           direction_angle: 90.0,
-          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          wipe_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.252] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -120208,7 +120189,7 @@ Sequence carol_of_the_bells_2026 {
           gradient_mode: PerPulse,
           pulse_width: 0.34,
           direction_angle: 90.0,
-          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          wipe_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.252] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -120237,7 +120218,7 @@ Sequence carol_of_the_bells_2026 {
           gradient_mode: PerPulse,
           pulse_width: 0.34,
           direction_angle: 90.0,
-          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          wipe_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.252] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -120266,7 +120247,7 @@ Sequence carol_of_the_bells_2026 {
           gradient_mode: PerPulse,
           pulse_width: 0.34,
           direction_angle: 90.0,
-          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          wipe_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.252] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -261772,10 +261753,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           group_level: 5,
           random_dissolve: true,
@@ -261804,10 +261784,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           group_level: 5,
           random_dissolve: true,
@@ -261836,10 +261815,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve {
             points: [
               (0.0, 0.60944), (0.142, 0.17979999), (0.483, 0.58727), (0.741, 0.21472),
@@ -261874,10 +261852,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6931, 0.85291), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve {
             points: [
               (0.0, 0.60944), (0.142, 0.17979999), (0.483, 0.58727), (0.741, 0.21472),
@@ -264449,10 +264426,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6636, 0.73943), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6636, 0.73943), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           group_level: 1,
           random_dissolve: true,
@@ -264482,10 +264458,9 @@ Sequence carol_of_the_bells_2026 {
               ],
             },
           ],
-          levels: [Curve {
-            points: [(0.0, 1.0), (0.6636, 0.73943), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          }],
+          levels: [
+            Curve { points: [(0.0, 1.0), (0.6636, 0.73943), (1.0, 0.0)], tensions: [0.0, 0.0] },
+          ],
           dissolve_curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
           group_level: 1,
           random_dissolve: true,
@@ -264516,7 +264491,7 @@ Sequence carol_of_the_bells_2026 {
           gradient_mode: PerPulse,
           pulse_width: 0.34,
           direction_angle: 90.0,
-          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          wipe_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.252] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -264545,7 +264520,7 @@ Sequence carol_of_the_bells_2026 {
           gradient_mode: PerPulse,
           pulse_width: 0.34,
           direction_angle: 90.0,
-          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          wipe_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.252] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -264618,7 +264593,7 @@ Sequence carol_of_the_bells_2026 {
           gradient_mode: PerPulse,
           pulse_width: 0.34,
           direction_angle: 90.0,
-          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          wipe_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.252] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -264647,7 +264622,7 @@ Sequence carol_of_the_bells_2026 {
           gradient_mode: PerPulse,
           pulse_width: 0.34,
           direction_angle: 90.0,
-          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          wipe_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.252] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -264676,7 +264651,7 @@ Sequence carol_of_the_bells_2026 {
           gradient_mode: PerPulse,
           pulse_width: 0.34,
           direction_angle: 90.0,
-          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          wipe_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.252] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
@@ -264705,7 +264680,7 @@ Sequence carol_of_the_bells_2026 {
           gradient_mode: PerPulse,
           pulse_width: 0.34,
           direction_angle: 90.0,
-          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+          wipe_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.252] },
           reverse: false,
           extend_to_start: false,
           extend_to_end: false,
