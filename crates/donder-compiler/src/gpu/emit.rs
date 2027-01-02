@@ -69,12 +69,8 @@ fn assemble_wgsl(body_src: &str) -> String {
     let need_math = need_image
         || body_src.contains("donder_frem(")
         || body_src.contains("donder_pow(")
-        || body_src.contains("donder_atan2(")
-        || body_src.contains("donder_exp(")
         || body_src.contains("donder_log(")
         || body_src.contains("donder_sqrt(")
-        || body_src.contains("donder_round(")
-        || body_src.contains("donder_smoothstep(")
         || body_src.contains("donder_rand(")
         || body_src.contains("donder_idiv(")
         || body_src.contains("donder_irem(")
@@ -667,13 +663,8 @@ impl ShaderEmitter<'_> {
             self.ensure_emitted(src, &empty_loops);
             let sv = Self::vname(src);
             let high = self.graph.tag(gn) == Name::GroupMax;
-            if self.graph.ty(gn) == Type::Int {
-                let fn_name = if high { "max" } else { "min" };
-                self.line(&format!("g_acc_{gi} = {fn_name}(g_acc_{gi}, {sv});"));
-            } else {
-                let fn_name = if high { "max_f32" } else { "min_f32" };
-                self.line(&format!("g_acc_{gi} = {fn_name}(g_acc_{gi}, {sv});"));
-            }
+            let fn_name = if high { "max" } else { "min" };
+            self.line(&format!("g_acc_{gi} = {fn_name}(g_acc_{gi}, {sv});"));
         }
         self.emitted = saved_emitted;
         self.indent -= 1;
@@ -682,34 +673,23 @@ impl ShaderEmitter<'_> {
         // Parallel 64-lane workgroup tree reduction for each group output.
         for (gi, &gn) in group_nodes.iter().enumerate() {
             let high = self.graph.tag(gn) == Name::GroupMax;
-            let is_int = self.graph.ty(gn) == Type::Int;
-            if is_int {
-                let fn_name = if high { "max" } else { "min" };
-                self.line(&format!("wg_i[lid] = g_acc_{gi};"));
-                self.line("workgroupBarrier();");
-                for stride in [32u32, 16, 8, 4, 2, 1] {
-                    self.line(&format!(
-                        "if (lid < {stride}u) {{ wg_i[lid] = {fn_name}(wg_i[lid], wg_i[lid + {stride}u]); }}"
-                    ));
-                    self.line("workgroupBarrier();");
-                }
-                self.line(&format!(
-                    "if (lid == 0u) {{ group_buffers[d.group_base + {gi}u] = bitcast<u32>(wg_i[0]); }}"
-                ));
+            let fn_name = if high { "max" } else { "min" };
+            let wg = if self.graph.ty(gn) == Type::Int {
+                "wg_i"
             } else {
-                let fn_name = if high { "max_f32" } else { "min_f32" };
-                self.line(&format!("wg_f[lid] = g_acc_{gi};"));
-                self.line("workgroupBarrier();");
-                for stride in [32u32, 16, 8, 4, 2, 1] {
-                    self.line(&format!(
-                        "if (lid < {stride}u) {{ wg_f[lid] = {fn_name}(wg_f[lid], wg_f[lid + {stride}u]); }}"
-                    ));
-                    self.line("workgroupBarrier();");
-                }
+                "wg_f"
+            };
+            self.line(&format!("{wg}[lid] = g_acc_{gi};"));
+            self.line("workgroupBarrier();");
+            for stride in [32u32, 16, 8, 4, 2, 1] {
                 self.line(&format!(
-                    "if (lid == 0u) {{ group_buffers[d.group_base + {gi}u] = bitcast<u32>(wg_f[0]); }}"
+                    "if (lid < {stride}u) {{ {wg}[lid] = {fn_name}({wg}[lid], {wg}[lid + {stride}u]); }}"
                 ));
+                self.line("workgroupBarrier();");
             }
+            self.line(&format!(
+                "if (lid == 0u) {{ group_buffers[d.group_base + {gi}u] = bitcast<u32>({wg}[0]); }}"
+            ));
         }
         self.out.push_str("}\n");
     }
@@ -781,7 +761,7 @@ impl ShaderEmitter<'_> {
             self.emitted = saved_emitted;
 
             self.line(&format!(
-                "s_acc_{si} = vec3<f32>(real_f32(s_acc_{si}.x * {decay_v} + {contrib_v}.x), real_f32(s_acc_{si}.y * {decay_v} + {contrib_v}.y), real_f32(s_acc_{si}.z * {decay_v} + {contrib_v}.z));"
+                "s_acc_{si} = s_acc_{si} * {decay_v} + {contrib_v};"
             ));
             self.line(&format!(
                 "let sb_{si} = {si}u * show.buffer_stride + d.scan_base + plan_pixel * 3u;"
@@ -889,7 +869,7 @@ impl ShaderEmitter<'_> {
                     );
                     match ty {
                         Type::Int | Type::Enum(_) => format!("bitcast<i32>({raw})"),
-                        Type::Float => format!("real_f32(bitcast<f32>({raw}))"),
+                        Type::Float => format!("bitcast<f32>({raw})"),
                         Type::Bool => format!("({raw} != 0u)"),
                         Type::Color => format!("read_color_table({raw})"),
                         _ => raw,
@@ -1015,24 +995,22 @@ impl ShaderEmitter<'_> {
             Unary::Red => format!("{av}.x"),
             Unary::Green => format!("{av}.y"),
             Unary::Blue => format!("{av}.z"),
-            Unary::Invert => format!(
-                "vec3<f32>(real_f32(1.0 - {av}.x), real_f32(1.0 - {av}.y), real_f32(1.0 - {av}.z))"
-            ),
+            Unary::Invert => format!("(vec3<f32>(1.0) - {av})"),
             Unary::Not => format!("(!{av})"),
             Unary::Negate if in_ty == Type::Int => format!("(0 - {av})"),
-            Unary::Negate => format!("real_f32(-{av})"),
+            Unary::Negate => format!("(-{av})"),
             Unary::Abs if in_ty == Type::Int => format!("select({av}, 0 - {av}, {av} < 0)"),
-            Unary::Abs => format!("real_f32(abs({av}))"),
-            Unary::Sin => format!("real_f32(sin({av}))"),
-            Unary::Cos => format!("real_f32(cos({av}))"),
-            Unary::Tan => format!("real_f32(tan({av}))"),
-            Unary::Exp => format!("donder_exp({av})"),
+            Unary::Abs => format!("abs({av})"),
+            Unary::Sin => format!("sin({av})"),
+            Unary::Cos => format!("cos({av})"),
+            Unary::Tan => format!("tan({av})"),
+            Unary::Exp => format!("exp({av})"),
             Unary::Log => format!("donder_log({av})"),
-            Unary::Floor => format!("real_f32(floor({av}))"),
-            Unary::Ceil => format!("real_f32(ceil({av}))"),
-            Unary::Round => format!("donder_round({av})"),
+            Unary::Floor => format!("floor({av})"),
+            Unary::Ceil => format!("ceil({av})"),
+            Unary::Round => format!("round({av})"),
             Unary::Sqrt => format!("donder_sqrt({av})"),
-            Unary::Smoothstep => format!("donder_smoothstep({av})"),
+            Unary::Smoothstep => format!("smoothstep(0.0, 1.0, {av})"),
             Unary::Rand => format!("donder_rand({av})"),
             Unary::IntToFloat => format!("f32({av})"),
             Unary::FloatToInt => format!("donder_ftoi({av})"),
@@ -1110,7 +1088,7 @@ impl ShaderEmitter<'_> {
                 "let ar_w_{id} = static_data[show.off_values + ar_s_{id} + ar_i_{id}];"
             ));
             let val_expr = match out_ty {
-                Type::Float => format!("real_f32(bitcast<f32>(ar_w_{id}))"),
+                Type::Float => format!("bitcast<f32>(ar_w_{id})"),
                 Type::Int | Type::Enum(_) => format!("bitcast<i32>(ar_w_{id})"),
                 Type::Bool => format!("(ar_w_{id} != 0u)"),
                 Type::Color => format!("read_color_table(ar_w_{id})"),
@@ -1197,15 +1175,15 @@ impl ShaderEmitter<'_> {
         ) {
             let scalar_op = |x: &str, y: &str| -> String {
                 match op {
-                    Binary::Add => format!("real_f32({x} + {y})"),
-                    Binary::Subtract => format!("real_f32({x} - {y})"),
-                    Binary::Multiply => format!("real_f32({x} * {y})"),
-                    Binary::Divide => format!("real_f32({x} / {y})"),
+                    Binary::Add => format!("({x} + {y})"),
+                    Binary::Subtract => format!("({x} - {y})"),
+                    Binary::Multiply => format!("({x} * {y})"),
+                    Binary::Divide => format!("({x} / {y})"),
                     Binary::Remainder => format!("donder_frem({x}, {y})"),
-                    Binary::Min => format!("min_f32({x}, {y})"),
-                    Binary::Max => format!("max_f32({x}, {y})"),
+                    Binary::Min => format!("min({x}, {y})"),
+                    Binary::Max => format!("max({x}, {y})"),
                     Binary::ValueOr => format!("value_or_f32({x}, {y})"),
-                    Binary::Atan2 => format!("donder_atan2({x}, {y})"),
+                    Binary::Atan2 => format!("atan2({x}, {y})"),
                     Binary::Power => format!("donder_pow({x}, {y})"),
                     _ => unreachable!(),
                 }
@@ -1254,18 +1232,10 @@ impl ShaderEmitter<'_> {
         let wty = wgsl_ty(&out_ty);
         match op {
             Ternary::Clamp => {
-                self.line(&format!("let {vn}: f32 = clamp_f32({av}, {bv}, {cv});"));
+                self.line(&format!("let {vn}: f32 = clamp({av}, {bv}, {cv});"));
             }
             Ternary::Mix => {
-                if out_ty == Type::Color {
-                    self.line(&format!(
-                        "let {vn}: vec3<f32> = vec3<f32>(real_f32({av}.x + ({bv}.x - {av}.x) * {cv}), real_f32({av}.y + ({bv}.y - {av}.y) * {cv}), real_f32({av}.z + ({bv}.z - {av}.z) * {cv}));"
-                    ));
-                } else {
-                    self.line(&format!(
-                        "let {vn}: f32 = real_f32({av} + ({bv} - {av}) * {cv});"
-                    ));
-                }
+                self.line(&format!("let {vn}: {wty} = mix({av}, {bv}, {cv});"));
             }
             Ternary::Rgb => {
                 self.line(&format!(
@@ -1744,7 +1714,7 @@ impl ShaderEmitter<'_> {
             self.ensure_emitted(lp.body, &inner_loops);
             let bv = Self::vname(lp.body);
             if is_running {
-                self.line(&format!("run_{id} = real_f32(run_{id} + {bv});"));
+                self.line(&format!("run_{id} = run_{id} + {bv};"));
                 self.line(&format!(
                     "if (arr_len_{id} < {cap}) {{ arr_{id}[arr_len_{id}] = run_{id}; arr_len_{id} = arr_len_{id} + 1; }}"
                 ));
@@ -1805,16 +1775,12 @@ impl ShaderEmitter<'_> {
             };
             let p_expr = pixel_v.map_or_else(|| "1.0".to_string(), Self::vname);
             self.line(&format!(
-                "let tap_f_{id} = real_f32(real_f32({w_expr} * {s_expr}) * {p_expr});"
+                "let tap_f_{id} = ({w_expr} * {s_expr}) * {p_expr};"
             ));
             if lp.reducer == Reducer::Max {
-                self.line(&format!(
-                    "{vn} = vec3<f32>(max_f32({vn}.x, real_f32(tap_col_{id}.x * tap_f_{id})), max_f32({vn}.y, real_f32(tap_col_{id}.y * tap_f_{id})), max_f32({vn}.z, real_f32(tap_col_{id}.z * tap_f_{id})));"
-                ));
+                self.line(&format!("{vn} = max({vn}, tap_col_{id} * tap_f_{id});"));
             } else {
-                self.line(&format!(
-                    "{vn} = vec3<f32>(real_f32({vn}.x + real_f32(tap_col_{id}.x * tap_f_{id})), real_f32({vn}.y + real_f32(tap_col_{id}.y * tap_f_{id})), real_f32({vn}.z + real_f32(tap_col_{id}.z * tap_f_{id})));"
-                ));
+                self.line(&format!("{vn} = {vn} + tap_col_{id} * tap_f_{id};"));
             }
             self.emitted = saved;
             self.indent -= 1;
@@ -1857,27 +1823,9 @@ impl ShaderEmitter<'_> {
         let bv = Self::vname(lp.body);
 
         match lp.reducer {
-            Reducer::Sum => match ty {
-                Type::Int => self.line(&format!("{vn} = {vn} + {bv};")),
-                Type::Color => self.line(&format!(
-                    "{vn} = vec3<f32>(real_f32({vn}.x + {bv}.x), real_f32({vn}.y + {bv}.y), real_f32({vn}.z + {bv}.z));"
-                )),
-                _ => self.line(&format!("{vn} = real_f32({vn} + {bv});")),
-            },
-            Reducer::Min => match ty {
-                Type::Int => self.line(&format!("{vn} = min({vn}, {bv});")),
-                Type::Color => self.line(&format!(
-                    "{vn} = vec3<f32>(min_f32({vn}.x, {bv}.x), min_f32({vn}.y, {bv}.y), min_f32({vn}.z, {bv}.z));"
-                )),
-                _ => self.line(&format!("{vn} = min_f32({vn}, {bv});")),
-            },
-            Reducer::Max => match ty {
-                Type::Int => self.line(&format!("{vn} = max({vn}, {bv});")),
-                Type::Color => self.line(&format!(
-                    "{vn} = vec3<f32>(max_f32({vn}.x, {bv}.x), max_f32({vn}.y, {bv}.y), max_f32({vn}.z, {bv}.z));"
-                )),
-                _ => self.line(&format!("{vn} = max_f32({vn}, {bv});")),
-            },
+            Reducer::Sum => self.line(&format!("{vn} = {vn} + {bv};")),
+            Reducer::Min => self.line(&format!("{vn} = min({vn}, {bv});")),
+            Reducer::Max => self.line(&format!("{vn} = max({vn}, {bv});")),
             Reducer::Any => {
                 self.line(&format!("if ({bv}) {{ {vn} = true; break; }}"));
             }

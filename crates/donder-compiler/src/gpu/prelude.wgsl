@@ -209,105 +209,42 @@ fn read_u8(word_base: u32, byte_idx: u32) -> u32 {
 
 // @SECTION:core2
 fn value_or_f32(a: f32, b: f32) -> f32 {
-    return select(real_f32(b), a, is_finite_f32(a));
-}
-
-fn min_f32(a: f32, b: f32) -> f32 {
-    if (is_nan_f32(a) || is_nan_f32(b)) {
-        return nan_f32();
-    }
-    return min(a, b);
-}
-
-fn max_f32(a: f32, b: f32) -> f32 {
-    if (is_nan_f32(a) || is_nan_f32(b)) {
-        return nan_f32();
-    }
-    return max(a, b);
-}
-
-fn clamp_f32(v: f32, lo: f32, hi: f32) -> f32 {
-    return min_f32(max_f32(v, lo), hi);
+    return select(b, a, is_finite_f32(a));
 }
 
 // @SECTION:math
 fn donder_frem(a: f32, b: f32) -> f32 {
-    if (!is_finite_f32(a) || !is_finite_f32(b) || b == 0.0) {
-        return nan_f32();
-    }
     var r = a - trunc(a / b) * b;
     if (r != 0.0 && ((r < 0.0) != (b < 0.0))) {
         r = r + b;
     }
-    return real_f32(r);
+    return r;
 }
 
 fn donder_pow(base: f32, exponent: f32) -> f32 {
-    if (is_nan_f32(base) || is_nan_f32(exponent)) {
-        return nan_f32();
-    }
     if (exponent == 0.0) {
         return 1.0;
+    }
+    if (base > 0.0) {
+        return pow(base, exponent);
     }
     if (base == 0.0) {
         return select(nan_f32(), 0.0, exponent > 0.0);
     }
-    if (base > 0.0) {
-        return real_f32(pow(base, exponent));
-    }
     if (trunc(exponent) == exponent) {
-        let p = real_f32(pow(-base, exponent));
+        let p = pow(-base, exponent);
         let odd = (i32(clamp(exponent, -2147483520.0, 2147483520.0)) & 1) != 0;
         return select(p, -p, odd);
     }
     return nan_f32();
 }
 
-fn donder_atan2(y: f32, x: f32) -> f32 {
-    if ((y == 0.0 && x == 0.0) || is_nan_f32(y) || is_nan_f32(x)) {
-        return nan_f32();
-    }
-    return real_f32(atan2(y, x));
-}
-
-fn donder_exp(x: f32) -> f32 {
-    if (is_nan_f32(x) || x > 88.72284) {
-        return nan_f32();
-    }
-    if (x <= -104.0) {
-        return 0.0;
-    }
-    return real_f32(exp(x));
-}
-
 fn donder_log(x: f32) -> f32 {
-    if (is_nan_f32(x) || x <= 0.0) {
-        return nan_f32();
-    }
-    return real_f32(log(x));
+    return select(nan_f32(), log(x), x > 0.0);
 }
 
 fn donder_sqrt(x: f32) -> f32 {
-    if (is_nan_f32(x) || x < 0.0) {
-        return nan_f32();
-    }
-    return real_f32(sqrt(x));
-}
-
-fn donder_round(x: f32) -> f32 {
-    if (!is_finite_f32(x)) {
-        return nan_f32();
-    }
-    let w = trunc(x);
-    if (abs(x - w) >= 0.5) {
-        return w + select(1.0, -1.0, x < 0.0);
-    }
-    return w;
-}
-
-fn donder_smoothstep(x: f32) -> f32 {
-    let t = clamp_f32(x, 0.0, 1.0);
-    return real_f32(t * t * (3.0 - 2.0 * t));
+    return select(nan_f32(), sqrt(x), x >= 0.0);
 }
 
 fn donder_rand(seed: f32) -> f32 {
@@ -361,15 +298,12 @@ fn donder_ftoi(x: f32) -> i32 {
 
 // @SECTION:color
 fn color_intensity(c: vec3<f32>) -> f32 {
-    return real_f32(max_f32(max_f32(c.x, c.y), c.z));
+    return max(max(c.x, c.y), c.z);
 }
 
 fn color_hue(c: vec3<f32>) -> f32 {
-    let hi = max_f32(max_f32(c.x, c.y), c.z);
-    let lo = min_f32(min_f32(c.x, c.y), c.z);
-    if (is_nan_f32(hi) || is_nan_f32(lo)) {
-        return nan_f32();
-    }
+    let hi = max(max(c.x, c.y), c.z);
+    let lo = min(min(c.x, c.y), c.z);
     if (hi == lo) {
         return 0.0;
     }
@@ -386,27 +320,21 @@ fn color_hue(c: vec3<f32>) -> f32 {
     if (h < 0.0) {
         h = h + 1.0;
     }
-    return real_f32(h);
+    return h;
 }
 
 fn color_sat(c: vec3<f32>) -> f32 {
-    let hi = max_f32(max_f32(c.x, c.y), c.z);
-    let lo = min_f32(min_f32(c.x, c.y), c.z);
-    if (is_nan_f32(hi) || is_nan_f32(lo)) {
-        return nan_f32();
-    }
+    let hi = max(max(c.x, c.y), c.z);
+    let lo = min(min(c.x, c.y), c.z);
     if (hi == 0.0) {
         return 0.0;
     }
-    return real_f32((hi - lo) / hi);
+    return (hi - lo) / hi;
 }
 
 fn hue_color(hue: f32, chroma: f32, base: f32) -> vec3<f32> {
     if (chroma == 0.0) {
         return vec3<f32>(base, base, base);
-    }
-    if (!is_finite_f32(hue) || !is_finite_f32(chroma) || !is_finite_f32(base)) {
-        return vec3<f32>(nan_f32(), nan_f32(), nan_f32());
     }
     let sector = (hue - floor(hue)) * 6.0;
     let whole = i32(sector);
@@ -422,7 +350,7 @@ fn hue_color(hue: f32, chroma: f32, base: f32) -> vec3<f32> {
         case 4: { rgb = vec3<f32>(up, 0.0, chroma); }
         default: { rgb = vec3<f32>(chroma, 0.0, down); }
     }
-    return vec3<f32>(real_f32(rgb.x + base), real_f32(rgb.y + base), real_f32(rgb.z + base));
+    return rgb + vec3<f32>(base);
 }
 
 fn donder_hsv(h: f32, s: f32, v: f32) -> vec3<f32> {
@@ -431,8 +359,8 @@ fn donder_hsv(h: f32, s: f32, v: f32) -> vec3<f32> {
 }
 
 fn donder_recolor(c: vec3<f32>, hue: f32, shift: bool) -> vec3<f32> {
-    let hi = max_f32(max_f32(c.x, c.y), c.z);
-    let lo = min_f32(min_f32(c.x, c.y), c.z);
+    let hi = max(max(c.x, c.y), c.z);
+    let lo = min(min(c.x, c.y), c.z);
     if (hi == 0.0) {
         return vec3<f32>(0.0, 0.0, 0.0);
     }
@@ -521,10 +449,9 @@ fn sample_gradient(grad_idx: u32, pos: f32, has_scale: bool, scale: f32) -> vec3
         }
     }
     if (has_scale) {
-        let sc = clamp_f32(scale, 0.0, 1.0);
-        return vec3<f32>(real_f32(col.x * sc), real_f32(col.y * sc), real_f32(col.z * sc));
+        return col * clamp(scale, 0.0, 1.0);
     }
-    return vec3<f32>(real_f32(col.x), real_f32(col.y), real_f32(col.z));
+    return col;
 }
 
 // @SECTION:curve
@@ -589,7 +516,7 @@ fn sample_curve(curve_idx: u32, pos: f32) -> f32 {
     let kind = static_data[sb];
     let rate = bitcast<f32>(static_data[sb + 1u]);
     let scale = bitcast<f32>(static_data[sb + 2u]);
-    return real_f32(curve_seg_sample(x0, y0, x1, y1, kind, rate, scale, pos));
+    return curve_seg_sample(x0, y0, x1, y1, kind, rate, scale, pos);
 }
 
 fn curve_area_at(
@@ -666,10 +593,8 @@ fn sample_curve_integral(curve_idx: u32, pos: f32) -> f32 {
     if (pts_len == 0u || !is_finite_f32(pos)) {
         return nan_f32();
     }
-    return real_f32(
-        curve_area_at(pts_start, pts_len, areas_start, segs_start, pos)
-            - curve_area_at(pts_start, pts_len, areas_start, segs_start, 0.0)
-    );
+    return curve_area_at(pts_start, pts_len, areas_start, segs_start, pos)
+        - curve_area_at(pts_start, pts_len, areas_start, segs_start, 0.0);
 }
 
 fn curve_seg_invert(
@@ -717,9 +642,9 @@ fn sample_curve_crossing(curve_idx: u32, target_val: f32, bound: f32, is_last: b
             return nan_f32();
         }
         if (!is_last) {
-            return real_f32(max(x0, bound));
+            return max(x0, bound);
         }
-        return select(nan_f32(), real_f32(x0), x0 <= bound);
+        return select(nan_f32(), x0, x0 <= bound);
     }
     if (!is_last) {
         for (var i = 0u; i + 1u < pts_len; i = i + 1u) {
@@ -742,22 +667,22 @@ fn sample_curve_crossing(curve_idx: u32, target_val: f32, bound: f32, is_last: b
             let scale = bitcast<f32>(static_data[sb + 2u]);
             let inv_rate = bitcast<f32>(static_data[sb + 3u]);
             if (kind == 0u && y0 == y1) {
-                return real_f32(max(x0, bound));
+                return max(x0, bound);
             } else if (kind == 1u) {
                 if (x0 >= bound) {
-                    return real_f32(x0);
+                    return x0;
                 } else if (target_val == y1) {
-                    return real_f32(bound);
+                    return bound;
                 }
             } else if (kind == 2u) {
                 if (target_val == y0) {
-                    return real_f32(max(x0, bound));
+                    return max(x0, bound);
                 }
-                return real_f32(x1);
+                return x1;
             } else {
                 let x = curve_seg_invert(x0, y0, x1, y1, kind, scale, inv_rate, target_val);
                 if (x >= bound) {
-                    return real_f32(x);
+                    return x;
                 }
             }
         }
@@ -789,16 +714,16 @@ fn sample_curve_crossing(curve_idx: u32, target_val: f32, bound: f32, is_last: b
             let inv_rate = bitcast<f32>(static_data[sb + 3u]);
             if (kind == 1u) {
                 if (target_val == y1 && x0 <= bound) {
-                    return real_f32(x0);
+                    return x0;
                 }
             } else if (kind == 2u) {
                 if (target_val == y1 && x1 <= bound) {
-                    return real_f32(x1);
+                    return x1;
                 }
             } else {
                 let x = curve_seg_invert(x0, y0, x1, y1, kind, scale, inv_rate, target_val);
                 if (x <= bound) {
-                    return real_f32(x);
+                    return x;
                 }
             }
         }
@@ -806,7 +731,7 @@ fn sample_curve_crossing(curve_idx: u32, target_val: f32, bound: f32, is_last: b
         let x0 = bitcast<f32>(static_data[p0]);
         let y0 = bitcast<f32>(static_data[p0 + 1u]);
         if (target_val == y0 && x0 <= bound) {
-            return real_f32(x0);
+            return x0;
         }
         return nan_f32();
     }
@@ -991,7 +916,7 @@ fn sample_track(track_idx: u32, channel: i32, seconds: f32) -> f32 {
     let b1 = f32(read_u8(show.off_audio_samples, samples_start + idx1 * channels + u32(channel)));
     let a = select(b0 / 255.0, b0 / 127.5 - 1.0, signed_flag != 0u);
     let b = select(b1 / 255.0, b1 / 127.5 - 1.0, signed_flag != 0u);
-    return real_f32(a + (b - a) * frac);
+    return mix(a, b, frac);
 }
 
 // @SECTION:glyph

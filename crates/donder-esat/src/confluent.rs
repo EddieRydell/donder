@@ -157,12 +157,10 @@ pub fn simplify_binary_const(
 ) -> Option<ConstResult> {
     match op {
         Binary::Multiply => {
-            if (a.special == SpecialConst::Black && b.defined)
-                || (b.special == SpecialConst::Black && a.defined)
-            {
+            if a.special == SpecialConst::Black || b.special == SpecialConst::Black {
                 return Some(ConstResult::Black);
             }
-            if b.special == SpecialConst::FloatZero && a.defined {
+            if b.special == SpecialConst::FloatZero {
                 if a.kind == ScalarKind::Color {
                     return Some(ConstResult::Black);
                 }
@@ -170,7 +168,7 @@ pub fn simplify_binary_const(
                     return Some(ConstResult::Zero);
                 }
             }
-            if a.special == SpecialConst::FloatZero && b.defined {
+            if a.special == SpecialConst::FloatZero {
                 if b.kind == ScalarKind::Color {
                     return Some(ConstResult::Black);
                 }
@@ -179,7 +177,7 @@ pub fn simplify_binary_const(
                 }
             }
         }
-        Binary::Power if b.special == SpecialConst::FloatZero && a.bounds.is_finite() => {
+        Binary::Power if b.special == SpecialConst::FloatZero => {
             return Some(ConstResult::One);
         }
         Binary::Equal | Binary::NotEqual
@@ -222,13 +220,10 @@ pub fn simplify_ternary_term(
         }
     }
     if op == Ternary::Mix {
-        if same_ab && a.defined && c.defined {
+        if same_ab || c.special == SpecialConst::FloatZero {
             return Some(ChooseArg::First);
         }
-        if c.special == SpecialConst::FloatZero && b.defined {
-            return Some(ChooseArg::First);
-        }
-        if c.special == SpecialConst::FloatOne && a.defined {
+        if c.special == SpecialConst::FloatOne {
             return Some(ChooseArg::Second);
         }
     }
@@ -239,11 +234,11 @@ pub fn simplify_ternary_term(
 #[inline]
 pub fn simplify_ternary_const(
     op: Ternary,
-    a: OperandInfo,
-    b: OperandInfo,
+    _a: OperandInfo,
+    _b: OperandInfo,
     c: OperandInfo,
 ) -> Option<ConstResult> {
-    if op == Ternary::Hsv && c.special == SpecialConst::FloatZero && a.defined && b.defined {
+    if op == Ternary::Hsv && c.special == SpecialConst::FloatZero {
         return Some(ConstResult::Black);
     }
     None

@@ -25,6 +25,8 @@ Donder is pre-release with no users or compatibility obligations; the current pr
 ### Rules
 
 - Never reinvent a solved problem. Use dependencies (after asking the user) rather than the wheel. Before adding one, use its latest compatible release and record any reason for an older one beside it. Change only that dependency's lockfile entries (`cargo update -p <crate>`), never a bare `cargo update`; freshness updates are one deliberate pass, because each lockfile change to a widely used crate rebuilds nearly everything. Dependency inspection procedure: `docs/development.md`.
+- Do not write defensive code. Avoid speculative fallbacks, redundant guards, silent clamping, or extra runtime branches for hypothetical edge cases. Keep only checks that prevent memory/index bugs, crashes, or malformed/corrupted persisted data.
+- This is Christmas lights, not banking software. Do not add precision gates, float-diff tolerances, cross-platform bit-matching, or math dependency pins to keep rounding identical across CPU, ESP32, GPU, or optimizations. Fast math, approximate trig, FMA, reassociation, and platform-dependent `f32`/`rand` differences are all fine.
 - Avoid strings in internal logic; prefer enums or structured data.
 - Single way of doing things; SSOT; minimize clutter.
 - Desktop GUI look, wording and behavior follow `BRAND_GUIDE.md`; compose controls from `ui/kit` instead of raw HTML controls.

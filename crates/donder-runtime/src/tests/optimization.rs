@@ -335,12 +335,7 @@ fn smoothstep_keeps_varying_edge_semantics() {
         let t = ((0.25 - edge) / (0.5 - edge)).clamp(0.0, 1.0);
         let expected = crate::sampling::rgb(t * t * (3.0 - 2.0 * t), 0.25, 0.5);
         let actual = effect.evaluate(&context, &SPATIAL, &mut workspace);
-        if edge == 0.5 {
-            assert!(actual.red.is_nan());
-            assert_eq!((actual.green, actual.blue), (0.25, 0.5));
-        } else {
-            assert_eq!(actual, expected);
-        }
+        assert_eq!(actual, expected);
     }
 }
 
@@ -427,7 +422,7 @@ fn nonfinite_divisors_are_missing() {
         }
     }",
     );
-    for (value, expected) in [(2.0, 255), (f32::INFINITY, 64)] {
+    for (value, expected) in [(2.0, 255), (f32::NAN, 64), (f32::INFINITY, 0)] {
         let invocation = runtime_effect(&effect, &[], &[("divisor", Value::Float(value))]);
         assert_eq!(
             invocation

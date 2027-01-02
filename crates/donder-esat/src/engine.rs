@@ -2889,17 +2889,13 @@ oatlog::compile_egraph_strict!(
         (rule ((CheckAffine orig dist pref) (!= orig dist))
               ((Candidate orig dist pref)) :ruleset validate)
 
-        // Validate sqrt-comparison squaring only when `r * r` stays finite.
-        (rule ((CheckSqCmp n op a b sq) (= ms (term-meta sq)) (is-finite-meta ms))
+        (rule ((CheckSqCmp n op a b _))
               ((let r (Binary op a b)) (Candidate n r 0)) :ruleset validate)
 
-        // Validate ring-to-disk outer bound only when `(c + w)^2` stays finite.
-        (rule ((CheckDiskBound n hi2 r) (= mh (term-meta hi2)) (is-finite-meta mh))
+        (rule ((CheckDiskBound n _ r))
               ((Candidate n r 1)) :ruleset validate)
 
-        // Validate exponential splitting only when both split factors stay finite.
-        (rule ((CheckExpSplit n ea eb) (= ma (term-meta ea)) (is-finite-meta ma)
-               (= mb (term-meta eb)) (is-finite-meta mb))
+        (rule ((CheckExpSplit n ea eb))
               ((let r (Binary $Multiply ea eb)) (Candidate n r 2)) :ruleset validate)
 
         // x +/- z equals x if z is always zero whenever x is present.
@@ -2908,13 +2904,13 @@ oatlog::compile_egraph_strict!(
               ((Candidate n x 7)) :ruleset validate)
 
         // A color operand always comes first in a well-typed product.
-        (rule ((CheckScale n x k) (= mk (term-meta k)) (is-finite-meta mk) (= mx (term-meta x)) (is-color mx))
+        (rule ((CheckScale n x k) (= mx (term-meta x)) (is-color mx))
               ((let r (Binary $Multiply x k)) (Candidate n r 8)) :ruleset validate)
-        (rule ((CheckScale n x k) (= mk (term-meta k)) (is-finite-meta mk) (is-float mk) (= mx (term-meta x)) (is-float mx))
+        (rule ((CheckScale n x k) (= mk (term-meta k)) (is-float mk) (= mx (term-meta x)) (is-float mx))
               ((let r (Binary $Multiply x k)) (Candidate n r 8)) :ruleset validate)
-        (rule ((CheckScale n x k) (= mk (term-meta k)) (is-finite-meta mk) (is-color mk) (= mx (term-meta x)) (is-float mx))
+        (rule ((CheckScale n x k) (= mk (term-meta k)) (is-color mk) (= mx (term-meta x)) (is-float mx))
               ((let r (Binary $Multiply k x)) (Candidate n r 8)) :ruleset validate)
-        (rule ((CheckProduct n x k) (= mk (term-meta k)) (is-finite-meta mk))
+        (rule ((CheckProduct n x k))
               ((let r (Binary $Multiply x k)) (Candidate n r 9)) :ruleset validate)
 
         // Integral powers by squaring (positive and negative integer exponents).
@@ -2938,13 +2934,13 @@ oatlog::compile_egraph_strict!(
         (rule ((= n (Binary $Power x y)) (= mx (term-meta x)) (is-float mx)
                (= my (term-meta y)) (= exponent (meta-float-lit my)) (= k (int-exponent exponent)))
               ((Raise n x k 0)) :ruleset explore)
-        (rule ((= n (Binary $Power x y)) (= mx (term-meta x)) (is-float mx) (is-finite-meta mx)
+        (rule ((= n (Binary $Power x y)) (= mx (term-meta x)) (is-float mx)
                (= my (term-meta y)) (= exponent (meta-float-lit my)) (= k (neg-int-exponent exponent)))
               ((RaiseNeg n x k 0)) :ruleset explore)
-        (rule ((= n (Binary $Power x y)) (= mx (term-meta x)) (is-float mx) (is-finite-meta mx) (is-nonnegative-meta mx)
+        (rule ((= n (Binary $Power x y)) (= mx (term-meta x)) (is-float mx) (is-nonnegative-meta mx)
                (= my (term-meta y)) (is-half-lit my))
               ((let r (Unary $Sqrt x)) (Candidate n r 0)) :ruleset explore)
-        (rule ((= n (Binary $Power x y)) (= mx (term-meta x)) (is-float mx) (is-finite-meta mx)
+        (rule ((= n (Binary $Power x y)) (= mx (term-meta x)) (is-float mx)
                (= my (term-meta y)) (is-neg-one-lit my))
               ((let r (Binary $Divide $one x)) (Candidate n r 0)) :ruleset explore)
         (rule ((= n (Binary $Multiply (Unary $Sqrt x) (Unary $Sqrt x)))
@@ -2960,8 +2956,8 @@ oatlog::compile_egraph_strict!(
                (Candidate n r 1)) :ruleset explore)
         (rule ((any-of ((= n (Unary $Exp (Binary $Add a b))))
                        ((= n (Unary $Exp (Binary $Add b a)))))
-               (= ma (term-meta a)) (is-float ma) (is-finite-meta ma)
-               (= mb (term-meta b)) (is-float mb) (is-finite-meta mb)
+               (= ma (term-meta a)) (is-float ma)
+               (= mb (term-meta b)) (is-float mb)
                (stage-lt mb ma))
               ((let ea (Unary $Exp a)) (let eb (Unary $Exp b))
                (CheckExpSplit n ea eb)) :ruleset explore)
@@ -2970,8 +2966,7 @@ oatlog::compile_egraph_strict!(
         (rule ((= n (Ternary $Mix a b t)) (= ma (term-meta a)) (is-zero-lit ma))
               ((let r (Binary $Multiply b t)) (Candidate n r 1)) :ruleset explore)
         (rule ((= n (Ternary $Mix a b t)) (= mt (term-meta t)) (is-half-lit mt)
-               (= ma (term-meta a)) (is-real ma) (is-finite-meta ma)
-               (= mb (term-meta b)) (is-finite-meta mb))
+               (= ma (term-meta a)) (is-real ma))
               ((let s (Binary $Add a b)) (CheckScale n s t)) :ruleset explore)
 
         // Evaluate a tail expression under a strict comparison at the clamp boundary.

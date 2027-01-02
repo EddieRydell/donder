@@ -101,7 +101,7 @@ fn curve_items_sample_at_integer_and_float_positions() {
                 // A NaN channel is written as zero.
                 Color {
                     red: channel(integer as f32),
-                    green: channel(crate::sampling::real(fraction)),
+                    green: channel(fraction),
                     blue: 0.0,
                 }
                 .to_bytes(),

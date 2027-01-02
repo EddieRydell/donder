@@ -32,16 +32,15 @@ Rewrite and lowering rules must preserve these contracts (the executable
 definitions live in [`semantics.rs`](../crates/donder-compiler/src/semantics.rs)
 and [`sampling.rs`](../crates/donder-language/src/sampling.rs)):
 
-- **Missing vs. skipped:** Floats are `Present(finite f32)` or `Missing`
-  (encoded as `NaN` in VM slots; no source infinities). A false `guard` skips
-  an iteration or produces black at a `sample` boundary and is distinct from
-  `Missing` (a skipped term leaves a sum unchanged; a missing term makes it
-  missing).
-- **Presence preconditions:** Real-algebraic rewrites like `x * 0 → 0` require
-  a proof that `x` is present/finite (via `TermMeta` bounds/flags), because
-  `value_or(missing * 0, 1)` is `1`, not `0`. Floating-point reassociation can
-  change rounding, hashes, and boundary decisions; memory/index safety proofs
-  must hold on the actual chosen representation.
+- **Missing vs. skipped:** Failable queries (such as `curve_first_crossing` or
+  `mark_at` out of bounds) return `NaN` (`Missing`), which `value_or` and
+  `is_present` check. A false `guard` skips an iteration or produces black at a
+  `sample` boundary and is distinct from `NaN`.
+- **Fast-math float rewrites:** Float arithmetic uses plain `f32` operations on
+  each target without bit-exactness or cross-platform rounding parity. Algebraic
+  simplifications (`x * 0 → 0`, reassociation, FMA, reciprocal multiply) are
+  allowed freely; memory/index and domain-sign proofs (such as `r >= 0` for
+  squaring `sqrt(u) <= r`) still hold on the chosen representation.
 - **Integer arithmetic:** 32-bit signed wrapping; integer `//` and `%` by zero
   yield `0`. Array/table indices clamp; empty tables return their element
   default; out-of-bounds fixture signal reads return black.

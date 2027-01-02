@@ -1102,11 +1102,11 @@ pub fn float_unary(op: crate::FloatUnary, value: f32) -> f32 {
         FloatUnary::Negate => -value,
         FloatUnary::Smoothstep => smoothstep(value),
         FloatUnary::Rand => deterministic_random_seed(value),
-        FloatUnary::Sin => real(micromath::F32Ext::sin(value)),
-        FloatUnary::Cos => real(micromath::F32Ext::cos(value)),
-        FloatUnary::Tan => real(tan(value)),
+        FloatUnary::Sin => micromath::F32Ext::sin(value),
+        FloatUnary::Cos => micromath::F32Ext::cos(value),
+        FloatUnary::Tan => tan(value),
         FloatUnary::Exp => exp(value),
-        FloatUnary::Log => real(log(value)),
+        FloatUnary::Log => log(value),
         FloatUnary::Abs => f32::abs(value),
         FloatUnary::Floor => libm::floorf(value),
         FloatUnary::Fract => value - libm::floorf(value),
@@ -1130,7 +1130,7 @@ pub fn round(value: f32) -> f32 {
 
 pub fn float_binary(op: crate::FloatBinary, left: f32, right: f32) -> f32 {
     use crate::FloatBinary;
-    real(match op {
+    match op {
         FloatBinary::Add => left + right,
         FloatBinary::Subtract => left - right,
         FloatBinary::Multiply => left * right,
@@ -1143,7 +1143,7 @@ pub fn float_binary(op: crate::FloatBinary, left: f32, right: f32) -> f32 {
         FloatBinary::Atan2 => libm::atan2f(left, right),
         FloatBinary::Power if left.is_nan() || right.is_nan() => f32::NAN,
         FloatBinary::Power => power(left, right),
-    })
+    }
 }
 
 // Large math routines stay out of line, so firmware keeps them in flash
@@ -1179,13 +1179,13 @@ fn exp(value: f32) -> f32 {
                 + r * (1.0 / 6.0 + r * (1.0 / 24.0 + r * (1.0 / 120.0 + r * (1.0 / 720.0))))));
     if (-126..=127).contains(&k) {
         let scale = f32::from_bits(((k + 127) as u32) << 23);
-        real(p * scale)
+        p * scale
     } else {
         let k1 = k / 2;
         let k2 = k - k1;
         let s1 = f32::from_bits(((k1 + 127) as u32) << 23);
         let s2 = f32::from_bits(((k2 + 127) as u32) << 23);
-        real((p * s1) * s2)
+        (p * s1) * s2
     }
 }
 
@@ -1213,7 +1213,7 @@ fn log(value: f32) -> f32 {
     let poly =
         2.0 * z * (1.0 + z2 * (1.0 / 3.0 + z2 * (1.0 / 5.0 + z2 * (1.0 / 7.0 + z2 * (1.0 / 9.0)))));
     let ef = e as f32;
-    real(ef * LN2_HI + (poly + ef * LN2_LO))
+    ef * LN2_HI + (poly + ef * LN2_LO)
 }
 
 #[inline(never)]

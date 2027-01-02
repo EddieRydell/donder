@@ -285,11 +285,7 @@ fn divisors_with_no_lower_magnitude_bound_divide_directly() {
                 // A nonzero divisor can have an unrepresentable reciprocal.
                 let quotient = fraction / current;
                 let expected = crate::sampling::rgb(
-                    if !current.is_finite() || !quotient.is_finite() {
-                        0.7
-                    } else {
-                        quotient
-                    },
+                    if !quotient.is_finite() { 0.7 } else { quotient },
                     0.0,
                     0.0,
                 );

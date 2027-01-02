@@ -29,7 +29,7 @@ use crate::sampling::{
 use crate::trace::{Event, record};
 use crate::view::{ProgramView, Show};
 use core::cell::Cell;
-use donder_language::sampling::{CurveView, TILE, gap, real, real_color};
+use donder_language::sampling::{CurveView, TILE, gap, real};
 use donder_language::{
     Direction, Edges, FloatBinary, IntBinary, IntUnary, SignalPixel, vm::Bank, vm::ColorComponent,
     vm::CompareOp, vm::ContextRead, vm::CurveOp, vm::Input, vm::Instruction, vm::MarkOp,
@@ -466,13 +466,13 @@ fn color_at(color: ColorSrc<'_>, index: usize) -> Color {
 pub(super) fn pick_color(sel: Sel<'_>, dst: ColorDst<'_>, value: impl Fn(usize) -> Color) {
     match dst {
         [Dst::Many(red), Dst::Many(green), Dst::Many(blue)] => each(sel, |i| {
-            let color = real_color(value(i));
+            let color = value(i);
             red[i].set(color.red);
             green[i].set(color.green);
             blue[i].set(color.blue);
         }),
         [red, green, blue] => {
-            let color = real_color(value(0));
+            let color = value(0);
             for (dst, channel) in [(red, color.red), (green, color.green), (blue, color.blue)] {
                 if let Dst::One(dst) = dst {
                     dst.set(channel);
@@ -613,7 +613,7 @@ pub(super) fn apply3<A: Element, B: Element, C: Element, D: Element>(
 fn squared_distance(x: f32, y: f32, a: f32, b: f32) -> f32 {
     let dx = x - a;
     let dy = y - b;
-    real(dx * dx + dy * dy)
+    dx * dx + dy * dy
 }
 
 /// Costly per-pixel operations, called rather than inlined into every loop.
@@ -639,11 +639,11 @@ fn int(op: IntBinary, a: i32, b: i32) -> i32 {
 #[inline(never)]
 #[iram]
 fn component(op: ColorComponent, color: Color) -> f32 {
-    real(match op {
+    match op {
         ColorComponent::Hue => color_hue(color),
         ColorComponent::Saturation => color_saturation(color),
         ColorComponent::Intensity => color_intensity(color),
-    })
+    }
 }
 
 #[inline(never)]
@@ -1167,7 +1167,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                             |j| {
                                 let row = j % k;
                                 let d = offset + j / k;
-                                (real(xs.at(row) + dx.at(d)), real(ys.at(row) + dy.at(d)))
+                                (xs.at(row) + dx.at(d), ys.at(row) + dy.at(d))
                             },
                             inverse,
                             tx,
@@ -1416,7 +1416,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                         let i = start + offset;
                         let dx = x.at(i) - cx;
                         let dy = y.at(i) - cy;
-                        let d = real(dx * dx + dy * dy);
+                        let d = dx * dx + dy * dy;
                         if !test || d < end || (inclusive && d == end) {
                             #[cfg(feature = "work-trace")]
                             {
@@ -2226,7 +2226,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
         if let Dst::Many(row) = self.float_dst(dst) {
             let shift = usize::from(prefix);
             let sum = if prefix { row[k].get() } else { 0.0 };
-            row[k + shift].set(real(sum + self.float(value).at(0)));
+            row[k + shift].set(sum + self.float(value).at(0));
         }
     }
 
@@ -2314,7 +2314,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                     match reducer {
                         Reducer::Max => map2(sel, dst, a, b, max_float),
                         Reducer::Min => map2(sel, dst, a, b, min_float),
-                        _ => map2(sel, dst, a, b, |a, b| real(a + b)),
+                        _ => map2(sel, dst, a, b, |a, b| a + b),
                     }
                 }
             }
@@ -2388,7 +2388,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                         let combined = match reducer {
                             Reducer::Max => max_float(a, b),
                             Reducer::Min => min_float(a, b),
-                            _ => real(a + b),
+                            _ => a + b,
                         };
                         choose(mask.at(i), combined, a)
                     });
@@ -2589,9 +2589,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
             I::Param { bank, dst, index } => {
                 let word = || params.words[usize::from(index)];
                 match bank {
-                    Bank::Float => {
-                        Self::set_scalar(self.float_dst(dst), real(f32::from_bits(word())))
-                    }
+                    Bank::Float => Self::set_scalar(self.float_dst(dst), f32::from_bits(word())),
                     Bank::Int => Self::set_scalar(self.int_dst(dst), word() as i32),
                     Bank::Bool => Self::set_scalar(self.bool_dst(dst), word() != 0),
                     Bank::Color => {
@@ -2631,7 +2629,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                     U::Abs => map1(sel, dst, a, |v| float_unary(U::Abs, v)),
                     // Instruction RAM has no room for a loop of each of
                     // these; a host has, and its compiler vectorizes their
-                    // row forms, which give `float_unary`'s bits.
+                    // inline row forms.
                     #[cfg(not(feature = "iram"))]
                     U::Floor => map1(sel, dst, a, row::floor),
                     #[cfg(not(feature = "iram"))]
@@ -2669,16 +2667,12 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                 let b = self.float(table).at(offset as usize);
                 let (dst, a) = (self.float_dst(dst), self.float(a));
                 match op {
-                    FloatBinary::Add => map1(sel, dst, a, |x| real(x + b)),
-                    FloatBinary::Subtract => map1(sel, dst, a, |x| real(x - b)),
-                    FloatBinary::Multiply => map1(sel, dst, a, |x| real(x * b)),
+                    FloatBinary::Add => map1(sel, dst, a, |x| x + b),
+                    FloatBinary::Subtract => map1(sel, dst, a, |x| x - b),
+                    FloatBinary::Multiply => map1(sel, dst, a, |x| x * b),
                     FloatBinary::Divide => {
-                        if b.is_finite() && b.abs() >= f32::MIN_POSITIVE {
-                            let inv = 1.0 / b;
-                            map1(sel, dst, a, |x| real(x * inv));
-                        } else {
-                            map1(sel, dst, a, |x| real(x / b));
-                        }
+                        let inv = 1.0 / b;
+                        map1(sel, dst, a, |x| x * inv);
                     }
                     _ => apply1(sel, dst, a, |x| binary(op, x, b)),
                 }
@@ -2698,20 +2692,15 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                         self.float(colors.operand(b, 1, channel)),
                     );
                     match op {
-                        B::Add => map2(sel, dst, a, b, |a, b| real(a + b)),
-                        B::Subtract => map2(sel, dst, a, b, |a, b| real(a - b)),
-                        B::Multiply => map2(sel, dst, a, b, |a, b| real(a * b)),
+                        B::Add => map2(sel, dst, a, b, |a, b| a + b),
+                        B::Subtract => map2(sel, dst, a, b, |a, b| a - b),
+                        B::Multiply => map2(sel, dst, a, b, |a, b| a * b),
                         B::Divide => {
                             if b.is_scalar() {
-                                let d = b.at(0);
-                                if d.is_finite() && d.abs() >= f32::MIN_POSITIVE {
-                                    let inv = 1.0 / d;
-                                    map1(sel, dst, a, |a| real(a * inv));
-                                } else {
-                                    map1(sel, dst, a, |a| real(a / d));
-                                }
+                                let inv = 1.0 / b.at(0);
+                                map1(sel, dst, a, |a| a * inv);
                             } else {
-                                map2(sel, dst, a, b, |a, b| real(a / b));
+                                map2(sel, dst, a, b, |a, b| a / b);
                             }
                         }
                         B::Min => map2(sel, dst, a, b, min_float),
@@ -2748,7 +2737,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                         self.float(colors.operand(a, 0, channel)),
                         self.float(colors.operand(b, 1, channel)),
                         self.float(colors.operand(amount, 2, channel)),
-                        |a, b, t| real(a + (b - a) * t),
+                        |a, b, t| a + (b - a) * t,
                     );
                 }
             }
@@ -2778,16 +2767,15 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
             } => {
                 let [x, a, y, b] = [x, a, y, b].map(|s| self.float(s));
                 let dst = self.float_dst(dst);
-                // Any overflowing intermediate forces a nonfinite sum.
                 if a.is_scalar() && b.is_scalar() {
                     let (a, b) = (a.at(0), b.at(0));
                     if distance {
                         map2(sel, dst, x, y, |x, y| squared_distance(x, y, a, b));
                     } else if y.is_scalar() {
                         let y = y.at(0) * b;
-                        map1(sel, dst, x, |x| real(x * a + y));
+                        map1(sel, dst, x, |x| x * a + y);
                     } else {
-                        map2(sel, dst, x, y, |x, y| real(x * a + y * b));
+                        map2(sel, dst, x, y, |x, y| x * a + y * b);
                     }
                 } else if distance {
                     match dst {
@@ -2799,7 +2787,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                         }),
                     }
                 } else {
-                    pick_each(sel, dst, |i| real(x.at(i) * a.at(i) + y.at(i) * b.at(i)));
+                    pick_each(sel, dst, |i| x.at(i) * a.at(i) + y.at(i) * b.at(i));
                 }
             }
             I::IntToFloat { dst, a } => map1(sel, self.float_dst(dst), self.int(a), |v| v as f32),
@@ -2861,15 +2849,15 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                     (CurveOp::Sample, 0) => {
                         let view = self.curve(curve.at(0));
                         if view.is_linear() {
-                            map1(sel, dst, value, |value| real(view.sample_linear(value)));
+                            map1(sel, dst, value, |value| view.sample_linear(value));
                         } else {
-                            map1(sel, dst, value, |value| real(view.sample(value)));
+                            map1(sel, dst, value, |value| view.sample(value));
                         }
                     }
                     (CurveOp::Crossing, 0) => {
                         let view = self.curve(curve.at(0));
                         map2(sel, dst, value, self.float(before), |value, after| {
-                            real(view.crossing(value, after))
+                            view.crossing(value, after)
                         });
                     }
                     (CurveOp::Crossing | CurveOp::LastCrossing, _) => apply3(
@@ -2878,10 +2866,10 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                         curve,
                         value,
                         self.float(before),
-                        |curve, value, before| real(self.curve_query(op, curve, value, before)),
+                        |curve, value, before| self.curve_query(op, curve, value, before),
                     ),
                     _ => apply2(sel, dst, curve, value, |curve, value| {
-                        real(self.curve_query(op, curve, value, 0.0))
+                        self.curve_query(op, curve, value, 0.0)
                     }),
                 }
             }
@@ -3187,7 +3175,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
             Bank::Float => {
                 let default = self.float(default);
                 pick_each(sel, self.float_dst(dst), |i| {
-                    item(i).map_or(default.at(i), |word| real(f32::from_bits(word)))
+                    item(i).map_or(default.at(i), f32::from_bits)
                 });
             }
             Bank::Int => {
@@ -3237,7 +3225,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
             unreachable!("the compiler keeps samples in rows")
         };
         each(sel, |i| {
-            let color = real_color(signals.read_pixel(input, i, address.map(|index| index.at(i))));
+            let color = signals.read_pixel(input, i, address.map(|index| index.at(i)));
             red[i].set(color.red);
             green[i].set(color.green);
             blue[i].set(color.blue);
@@ -3320,12 +3308,12 @@ fn extend(segments: &mut [Segment], count: &mut usize, at: i32, key: i32) {
 #[iram]
 fn combine_term(acc: [&Row<f32>; 3], i: usize, color: Color, factor: f32, max: bool) {
     for (acc, channel) in acc.iter().zip([color.red, color.green, color.blue]) {
-        let term = real(channel * factor);
+        let term = channel * factor;
         let current = acc[i].get();
         acc[i].set(if max {
             max_float(current, term)
         } else {
-            real(current + term)
+            current + term
         });
     }
 }

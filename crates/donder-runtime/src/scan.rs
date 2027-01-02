@@ -72,7 +72,7 @@ pub(crate) fn scan_frame(
             }
             let Color { red, green, blue } = output[start + at];
             for (value, channel) in running.iter_mut().zip([red, green, blue]) {
-                *value = crate::sampling::real(*value * decay + channel);
+                *value = *value * decay + channel;
             }
             let [red, green, blue] = running;
             output[start + at] = Color { red, green, blue };

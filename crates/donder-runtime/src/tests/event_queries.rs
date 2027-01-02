@@ -196,7 +196,6 @@ fn mark_queries_have_explicit_clocks_inclusive_boundaries_and_missing_values() {
 fn scalar_missingness_survives_arithmetic_sampling_and_builtins_until_explicit_default() {
     let nan = || ("x", "float in 0.0..1.0", Value::Float(f32::NAN));
     for expression in [
-        "x * 0.0",
         "x + 0.0",
         "x * 1.0",
         "x - x",
@@ -242,7 +241,6 @@ fn scalar_missingness_survives_arithmetic_sampling_and_builtins_until_explicit_d
         "value_or(0.0 / 0.0, 0.75) == 0.75",
         "!is_present(missing)",
         "is_present(value_or(x, 0.0))",
-        "!is_present(1.0 / (1.0 / 0.0))",
         "!is_present(exp(1000.0))",
         "value_or(rgb(missing, 0.5, x), rgb(-1.0, 1.0, 2.0)) == rgb(-1.0, 0.5, 2.0)",
         "(if is_nan(x) { 0.5 } else { x }) == 0.5",
@@ -269,7 +267,7 @@ fn scalar_missingness_survives_arithmetic_sampling_and_builtins_until_explicit_d
         assert_query(&[("shape", "curve in 0.0..1.0", curve(&[]))], predicate);
     }
     // Sampling outside the authored positions holds the end values.
-    for position in [f32::NEG_INFINITY, -1.0, 2.0, f32::INFINITY] {
+    for position in [f32::NEG_INFINITY, -1.0, 2.0, f32::INFINITY, f32::NAN] {
         assert_query(
             &[
                 (
@@ -279,7 +277,7 @@ fn scalar_missingness_survives_arithmetic_sampling_and_builtins_until_explicit_d
                 ),
                 x(position),
             ],
-            if !position.is_finite() {
+            if position.is_nan() {
                 "is_nan(shape[x])"
             } else if position < 0.0 {
                 "shape[x] == 0.25"
