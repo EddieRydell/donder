@@ -10,7 +10,7 @@ use crate::{
         NO_DATUM, SearchInterner, ShapeEnode, TY_INT, Term, TermEnode, TermListEnode, TermMeta,
         Theory, collect_term_list_shapes, expand_term_list, lift_shape_enode, make_term_list,
     },
-    runtime::{Applied, EclassProvider, Relation, Slot, SlotMapId, TimeStamp},
+    runtime::{Applied, EclassProvider, Relation, Slot, SlotMapId},
 };
 use donder_language::{ir::Constant, scalar, values::Value};
 use std::collections::HashMap;
@@ -513,11 +513,7 @@ fn tighten_loops(
 }
 
 /// Custom `oatlog` rule entrypoint for the `loops` ruleset.
-pub(crate) fn run_loops_rule(
-    theory: &mut Theory,
-    _since: TimeStamp,
-    interner: &mut SearchInterner,
-) {
+pub(crate) fn run_loops_rule(theory: &mut Theory, interner: &mut SearchInterner) {
     if theory.fold_.len() == 0 {
         return;
     }
@@ -537,11 +533,7 @@ pub(crate) fn run_loops_rule(
 /// Eliminates any `ScanSig($sig_black, dir, decay, body)` rows by substituting
 /// `Neighbor -> $black` along `:best` via `subst_best_term`, unioning with
 /// `black * decay + body'`, and subsuming the black `ScanSig`.
-pub(crate) fn run_black_scans_rule(
-    theory: &mut Theory,
-    _since: TimeStamp,
-    _interner: &mut SearchInterner,
-) {
+pub(crate) fn run_black_scans_rule(theory: &mut Theory, _interner: &mut SearchInterner) {
     let sig_black = theory.uf.signal_.find_imm(theory.global_sig_black());
     let mut black_scans = Vec::new();
     for (sig, dir, decay, body, out) in theory.scan_sig_.iter_all() {

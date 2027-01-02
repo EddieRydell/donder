@@ -9,11 +9,11 @@
 use crate::{
     Band, Name,
     engine::{
-        NO_FLOAT_LIT, SearchInterner, ShapeEnode, TY_FLOAT, Term, TermEnode, TermListEnode,
-        TermMeta, Theory, binary_range_impl, collect_term_list_shapes, for_each_term_list_elem,
-        lift_shape_enode, unary_range_impl,
+        NO_FLOAT_LIT, SearchInterner, ShapeEnode, TY_COLOR, TY_FLOAT, Term, TermEnode,
+        TermListEnode, TermMeta, Theory, binary_range_impl, collect_term_list_shapes,
+        for_each_term_list_elem, lift_shape_enode, unary_range_impl,
     },
-    runtime::{Applied, EclassProvider, Relation, SlotMapId, TimeStamp},
+    runtime::{Applied, EclassProvider, Relation, SlotMapId},
 };
 use std::collections::HashSet;
 
@@ -28,8 +28,19 @@ fn is_float(meta: &[TermMeta], t: Term) -> bool {
 }
 
 #[inline]
-fn is_finite(meta: &[TermMeta], t: Term) -> bool {
-    meta.get(t.0 as usize).is_some_and(|m| m.bounds.is_finite())
+fn is_real(meta: &[TermMeta], t: Term) -> bool {
+    meta.get(t.0 as usize)
+        .is_some_and(|m| m.ty == TY_FLOAT || m.ty == TY_COLOR)
+}
+
+#[inline]
+fn same_ty(meta: &[TermMeta], a: Term, b: Term) -> bool {
+    meta.get(a.0 as usize).map(|m| m.ty) == meta.get(b.0 as usize).map(|m| m.ty)
+}
+
+#[inline]
+fn is_color(meta: &[TermMeta], t: Term) -> bool {
+    meta.get(t.0 as usize).is_some_and(|m| m.ty == TY_COLOR)
 }
 
 #[inline]
@@ -438,7 +449,7 @@ fn collect_affine_candidates(
                     let (key, piece_scale, piece_b) = if is_per_pixel(self.meta, t.id) {
                         (Some(t), scale, scale_b)
                     } else {
-                        if !scale_ok || !is_finite(self.meta, t.id) {
+                        if !scale_ok {
                             *self.unsafe_rewrite = true;
                             return;
                         }
@@ -455,19 +466,9 @@ fn collect_affine_candidates(
                     };
 
                     if let Some(entry) = self.coeffs.iter_mut().find(|(k, _, _)| *k == key) {
-                        if let Some(atom) = key
-                            && !is_finite(self.meta, atom.id)
-                        {
-                            *self.unsafe_rewrite = true;
-                            return;
-                        }
                         let op = if neg { Name::Subtract } else { Name::Add };
                         let combined_b =
                             binary_range_impl(op, entry.2, piece_b, TY_FLOAT, TY_FLOAT);
-                        if key.is_some() && !combined_b.is_finite() {
-                            *self.unsafe_rewrite = true;
-                            return;
-                        }
                         let combined = self.theory.make_binary(op, entry.1, piece_scale);
                         entry.1 = combined;
                         entry.2 = combined_b;
@@ -515,6 +516,10 @@ fn collect_affine_candidates(
                 continue;
             }
 
+            // Canonical ordering of linear terms so algebraically identical
+            // affine forms hash-cons to the same e-class and auto-union.
+            coeffs.sort_unstable_by_key(|&(k, _, _)| (k.is_none(), k.map(|t| (t.id, t.map))));
+
             let mut acc = zero;
             let mut scalar_offset = None;
             for &(key, coeff, _) in &coeffs {
@@ -536,10 +541,173 @@ fn collect_affine_candidates(
                 acc = theory.make_binary(Name::Add, acc, offset);
             }
 
-            let d = i64::from(region_root.map != SlotMapId::EMPTY);
-            let pref = -2 - d;
-            theory.insert_check_affine((region_root, acc, pref));
-            any_affine = true;
+            let rr = theory.find(region_root);
+            let ra = theory.find(acc);
+            if rr != ra {
+                theory.union(rr, ra);
+                any_affine = true;
+            }
+        }
+
+        // Canonical stage-grouped multiplicative & shared-additive hoisting in
+        // one O(N) pass (replaces `Product` and `StageShift` Datalog rules).
+        for &ct in &order {
+            let Some(shape) = enodes[ct.0 as usize] else {
+                continue;
+            };
+            if shape.val_map != SlotMapId::EMPTY {
+                continue;
+            }
+            let root_t = Applied::closed(ct);
+            match shape.node {
+                // Group low-stage float multipliers: `((x * k1) * k2) -> x * (k1 * k2)`.
+                TermEnode::Binary(Name::Multiply, a, b)
+                    if (is_color(&meta, ct)
+                        || (is_float(&meta, ct) && is_per_pixel(&meta, ct)))
+                        && seen_regions.insert((ct, shape.node)) =>
+                {
+                    let mut base = root_t;
+                    let mut low_factors: Vec<Applied<Term>> = Vec::new();
+                    let mut cur = (a, b);
+                    loop {
+                        let (ca, cb) = (
+                            theory.uf.term_.find_root_imm(cur.0.id),
+                            theory.uf.term_.find_root_imm(cur.1.id),
+                        );
+                        let next_pair = if is_float(&meta, cb)
+                            && !is_per_pixel(&meta, cb)
+                            && (is_color(&meta, ca)
+                                || (is_float(&meta, ca) && is_per_pixel(&meta, ca)))
+                        {
+                            low_factors.push(cur.1);
+                            base = cur.0;
+                            Some(ca)
+                        } else if is_float(&meta, ca)
+                            && !is_per_pixel(&meta, ca)
+                            && (is_color(&meta, cb)
+                                || (is_float(&meta, cb) && is_per_pixel(&meta, cb)))
+                        {
+                            low_factors.push(cur.0);
+                            base = cur.1;
+                            Some(cb)
+                        } else {
+                            None
+                        };
+                        let Some(next_id) = next_pair else {
+                            break;
+                        };
+                        if let Some(ShapeEnode {
+                            val_map,
+                            node: TermEnode::Binary(Name::Multiply, na, nb),
+                        }) = enodes[next_id.0 as usize]
+                            && val_map == SlotMapId::EMPTY
+                        {
+                            cur = (na, nb);
+                        } else {
+                            break;
+                        }
+                    }
+                    if low_factors.len() >= 2 {
+                        low_factors.sort_unstable_by_key(|t| (t.id, t.map));
+                        let mut low_prod = low_factors[0];
+                        for &k in &low_factors[1..] {
+                            low_prod = theory.make_binary(Name::Multiply, low_prod, k);
+                        }
+                        let hoisted = theory.make_binary(Name::Multiply, base, low_prod);
+                        let rr = theory.find(root_t);
+                        let rh = theory.find(hoisted);
+                        if rr != rh {
+                            theory.union(rr, rh);
+                            any_affine = true;
+                        }
+                    }
+                }
+                // Shared-node additive stage-shift: `(high ± low1) ± low2 -> high ± (low1 ± low2)`.
+                TermEnode::Binary(op @ (Name::Add | Name::Subtract), a, b)
+                    if is_real(&meta, ct)
+                        && is_per_pixel(&meta, ct)
+                        && same_ty(&meta, a.id, b.id)
+                        && seen_regions.insert((ct, shape.node)) =>
+                {
+                    let ca = theory.uf.term_.find_root_imm(a.id);
+                    let cb = theory.uf.term_.find_root_imm(b.id);
+                    // Identify `(p, low2, outer_kind)`:
+                    //   0: p + low2, 1: p - low2, 2: low2 - p
+                    let outer = if is_per_pixel(&meta, ca) && !is_per_pixel(&meta, cb) {
+                        Some((a, b, if op == Name::Add { 0u8 } else { 1u8 }))
+                    } else if !is_per_pixel(&meta, ca) && is_per_pixel(&meta, cb) {
+                        Some((b, a, if op == Name::Add { 0u8 } else { 2u8 }))
+                    } else {
+                        None
+                    };
+                    if let Some((p, low2, ok)) = outer
+                        && let Some(ShapeEnode {
+                            val_map,
+                            node: TermEnode::Binary(pop @ (Name::Add | Name::Subtract), pa, pb),
+                        }) = enodes[theory.uf.term_.find_root_imm(p.id).0 as usize]
+                        && val_map == SlotMapId::EMPTY
+                        && same_ty(&meta, pa.id, pb.id)
+                    {
+                        let pca = theory.uf.term_.find_root_imm(pa.id);
+                        let pcb = theory.uf.term_.find_root_imm(pb.id);
+                        let inner = if is_per_pixel(&meta, pca) && !is_per_pixel(&meta, pcb) {
+                            Some((pa, pb, if pop == Name::Add { 0u8 } else { 1u8 }))
+                        } else if !is_per_pixel(&meta, pca) && is_per_pixel(&meta, pcb) {
+                            Some((pb, pa, if pop == Name::Add { 0u8 } else { 2u8 }))
+                        } else {
+                            None
+                        };
+                        if let Some((high, low1, ik)) = inner {
+                            // Combine `(ik, ok)` into `high ± combined` or `combined - high`.
+                            let hoisted = match (ik, ok) {
+                                (0, 0) => {
+                                    let c = theory.make_binary(Name::Add, low1, low2);
+                                    theory.make_binary(Name::Add, high, c)
+                                }
+                                (0, 1) => {
+                                    let c = theory.make_binary(Name::Subtract, low1, low2);
+                                    theory.make_binary(Name::Add, high, c)
+                                }
+                                (0, 2) => {
+                                    let c = theory.make_binary(Name::Subtract, low2, low1);
+                                    theory.make_binary(Name::Subtract, c, high)
+                                }
+                                (1, 0) => {
+                                    let c = theory.make_binary(Name::Subtract, low2, low1);
+                                    theory.make_binary(Name::Add, high, c)
+                                }
+                                (1, 1) => {
+                                    let c = theory.make_binary(Name::Add, low1, low2);
+                                    theory.make_binary(Name::Subtract, high, c)
+                                }
+                                (1, 2) => {
+                                    let c = theory.make_binary(Name::Add, low2, low1);
+                                    theory.make_binary(Name::Subtract, c, high)
+                                }
+                                (2, 0) => {
+                                    let c = theory.make_binary(Name::Add, low1, low2);
+                                    theory.make_binary(Name::Subtract, c, high)
+                                }
+                                (2, 1) => {
+                                    let c = theory.make_binary(Name::Subtract, low1, low2);
+                                    theory.make_binary(Name::Subtract, c, high)
+                                }
+                                _ => {
+                                    let c = theory.make_binary(Name::Subtract, low2, low1);
+                                    theory.make_binary(Name::Add, high, c)
+                                }
+                            };
+                            let rr = theory.find(root_t);
+                            let rh = theory.find(hoisted);
+                            if rr != rh {
+                                theory.union(rr, rh);
+                                any_affine = true;
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
         }
     }
 
@@ -550,14 +718,10 @@ fn collect_affine_candidates(
 ///
 /// Inspects every `ActiveRoot(r)` whose `:best` cost has changed since the last
 /// affine check and emits `(CheckAffine orig dist pref)` candidates directly.
-pub(crate) fn run_affine_rule(
-    theory: &mut Theory,
-    _since: TimeStamp,
-    interner: &mut SearchInterner,
-) {
+pub(crate) fn run_affine_rule(theory: &mut Theory, interner: &mut SearchInterner) -> bool {
     let raw_active: Vec<Applied<Term>> = theory.active_root_.iter_all().map(|(r,)| r).collect();
     if raw_active.is_empty() {
-        return;
+        return false;
     }
     let mut dirty = Vec::new();
     for raw_r in raw_active {
@@ -568,6 +732,8 @@ pub(crate) fn run_affine_rule(
         }
     }
     if !dirty.is_empty() {
-        collect_affine_candidates(theory, &dirty, interner.seen_affine_mut());
+        collect_affine_candidates(theory, &dirty, interner.seen_affine_mut())
+    } else {
+        false
     }
 }

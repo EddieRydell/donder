@@ -37,14 +37,19 @@ fn op_weight_for(profile: TargetProfile, op: Name) -> u128 {
     }
 }
 
-fn enode_head_cost(profile: TargetProfile, node: TermEnode, stage: i64) -> u128 {
+fn fold_head_cost(trips: u16, w: u128) -> u128 {
+    let base = u128::from(trips.clamp(1, 32)).saturating_mul(128);
+    base.saturating_add(w)
+}
+
+fn enode_head_cost(profile: TargetProfile, node: TermEnode, stage: i64, fold_trips: u16) -> u128 {
     let w = donder_esat::stage_weight(stage.clamp(0, 4) as u8);
     match node {
         TermEnode::Absent() | TermEnode::Index(..) | TermEnode::Tap(..) | TermEnode::TapSig(..) => {
             0
         }
         TermEnode::Fold(..) | TermEnode::GuardedFold(..) | TermEnode::PackedFold(..) => {
-            4096u128.saturating_add(w)
+            fold_head_cost(fold_trips, w)
         }
         TermEnode::Unary(op, _) | TermEnode::Binary(op, _, _) | TermEnode::Ternary(op, _, _, _) => {
             w * op_weight_for(profile, op)
@@ -58,6 +63,7 @@ fn enode_head_cost_with_fuse(
     theory: &Theory,
     node: TermEnode,
     stage: i64,
+    fold_trips: u16,
     none_term: Term,
     fuse_targets: &HashSet<Signal>,
 ) -> u128 {
@@ -68,7 +74,7 @@ fn enode_head_cost_with_fuse(
     {
         return FUSE_READ_SIG_PENALTY;
     }
-    enode_head_cost(profile, node, stage)
+    enode_head_cost(profile, node, stage, fold_trips)
 }
 
 pub(super) fn for_each_enode_child(
@@ -229,6 +235,7 @@ pub(crate) struct ExtractionState {
     pub(crate) best: Vec<Option<(u128, ShapeEnode)>>,
     pub(crate) list_shapes: Vec<Option<(SlotMapId, TermListEnode)>>,
     min_stage: Vec<i64>,
+    fold_trips: Vec<u16>,
     is_float: Vec<bool>,
     candidates: Vec<Vec<ShapeEnode>>,
     guarded_folds: Vec<Vec<ShapeEnode>>,
@@ -395,8 +402,8 @@ impl ExtractionState {
                         scratch.credited[lt.id.0 as usize] = true;
                         scratch.credited[rt.id.0 as usize] = true;
                         credit = credit
-                            .saturating_add(enode_head_cost(self.profile, ln, 4))
-                            .saturating_add(enode_head_cost(self.profile, rn, 4));
+                            .saturating_add(enode_head_cost(self.profile, ln, 4, 32))
+                            .saturating_add(enode_head_cost(self.profile, rn, 4, 32));
                         if xt == a
                             && yt == b
                             && xt.id != yt.id
@@ -425,8 +432,8 @@ impl ExtractionState {
                             scratch.credited[xt.id.0 as usize] = true;
                             scratch.credited[yt.id.0 as usize] = true;
                             credit = credit
-                                .saturating_add(enode_head_cost(self.profile, xn, 4))
-                                .saturating_add(enode_head_cost(self.profile, yn, 4));
+                                .saturating_add(enode_head_cost(self.profile, xn, 4, 32))
+                                .saturating_add(enode_head_cost(self.profile, yn, 4, 32));
                         }
                         continue;
                     }
@@ -437,14 +444,14 @@ impl ExtractionState {
                         && uniform_mul(ln)
                     {
                         scratch.credited[lt.id.0 as usize] = true;
-                        credit = credit.saturating_add(enode_head_cost(self.profile, ln, 4));
+                        credit = credit.saturating_add(enode_head_cost(self.profile, ln, 4, 32));
                     } else if op == Name::Add
                         && can_absorb(scratch, rt.id, 4)
                         && let Some(rn) = scratch.chosen[rt.id.0 as usize].map(|s| s.node)
                         && uniform_mul(rn)
                     {
                         scratch.credited[rt.id.0 as usize] = true;
-                        credit = credit.saturating_add(enode_head_cost(self.profile, rn, 4));
+                        credit = credit.saturating_add(enode_head_cost(self.profile, rn, 4, 32));
                     }
                 }
                 TermEnode::Binary(Name::Multiply, st_t, wt) => {
@@ -462,8 +469,8 @@ impl ExtractionState {
                         scratch.credited[st_t.id.0 as usize] = true;
                         scratch.credited[wt.id.0 as usize] = true;
                         credit = credit
-                            .saturating_add(enode_head_cost(self.profile, sn, st))
-                            .saturating_add(enode_head_cost(self.profile, wn, st));
+                            .saturating_add(enode_head_cost(self.profile, sn, st, 32))
+                            .saturating_add(enode_head_cost(self.profile, wn, st, 32));
                     }
                 }
                 TermEnode::Ternary(Name::Hsv, ht, st_t, vt) => {
@@ -501,8 +508,8 @@ impl ExtractionState {
                         scratch.credited[st_t.id.0 as usize] = true;
                         scratch.credited[vt.id.0 as usize] = true;
                         credit = credit
-                            .saturating_add(enode_head_cost(self.profile, sn, st))
-                            .saturating_add(enode_head_cost(self.profile, vn, st));
+                            .saturating_add(enode_head_cost(self.profile, sn, st, 32))
+                            .saturating_add(enode_head_cost(self.profile, vn, st, 32));
                         if can_absorb(scratch, ht.id, st)
                             && let Some(
                                 h_sh @ ShapeEnode {
@@ -527,8 +534,8 @@ impl ExtractionState {
                                     scratch.credited[ht.id.0 as usize] = true;
                                     scratch.credited[side.id.0 as usize] = true;
                                     credit = credit
-                                        .saturating_add(enode_head_cost(self.profile, hn, st))
-                                        .saturating_add(enode_head_cost(self.profile, on, st));
+                                        .saturating_add(enode_head_cost(self.profile, hn, st, 32))
+                                        .saturating_add(enode_head_cost(self.profile, on, st, 32));
                                     break;
                                 }
                             }
@@ -545,7 +552,8 @@ impl ExtractionState {
                             && g == bl
                         {
                             scratch.credited[side.id.0 as usize] = true;
-                            credit = credit.saturating_add(enode_head_cost(self.profile, rn, st));
+                            credit =
+                                credit.saturating_add(enode_head_cost(self.profile, rn, st, 32));
                             break;
                         }
                     }
@@ -614,6 +622,7 @@ impl ExtractionState {
                 theory,
                 shape.node,
                 self.min_stage[idx],
+                self.fold_trips[idx],
                 self.none_term,
                 &self.fuse_targets,
             ));
@@ -977,11 +986,15 @@ pub(crate) fn prepare_extraction_with_fuse(
     let num_terms = theory.uf.term_.len();
     let none_term = theory.uf.term_.find_root_imm(theory.global_none().id);
     let mut min_stage = vec![0i64; num_terms];
+    let mut fold_trips = vec![32u16; num_terms];
     let mut is_float = vec![false; num_terms];
     for (t, meta) in theory.term_meta_.iter_all() {
         let idx = theory.uf.term_.find_root_imm(t.id).0 as usize;
         if idx < num_terms {
             min_stage[idx] = i64::from(meta.min_stage);
+            if meta.iter_count.max >= 0.0 && meta.iter_count.max < 32.0 {
+                fold_trips[idx] = (meta.iter_count.max.ceil() as u16).max(1);
+            }
             is_float[idx] = meta.ty == esat_engine::TY_FLOAT;
         }
     }
@@ -1079,6 +1092,7 @@ pub(crate) fn prepare_extraction_with_fuse(
             theory,
             shape.node,
             min_stage[t.0 as usize],
+            fold_trips[t.0 as usize],
             none_term,
             &fuse_targets,
         );
@@ -1106,6 +1120,7 @@ pub(crate) fn prepare_extraction_with_fuse(
         best,
         list_shapes,
         min_stage,
+        fold_trips,
         is_float,
         candidates,
         guarded_folds,

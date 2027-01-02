@@ -1162,25 +1162,32 @@ pub(crate) fn saturate_roots(
             }
         }
 
-        // 5. Incremental affine distribution over single-use linear float regions
-        //    (only visits `ActiveRoot`s whose `:best` cost changed).
-        if !best_paused && theory.step_affine(interner) {
-            changed = true;
-        }
+        // 5. Incremental affine distribution & canonical stage-grouped hoisting
+        //    (reads `:best` while unpaused, then pauses `:best` before canonicalizing
+        //    so bulk unions don't trigger redundant incremental `best_term` propagation).
+        let affine_emitted = if !best_paused {
+            theory.run_affine_unions(interner)
+        } else {
+            false
+        };
 
         // Pause incremental `best_term` maintenance across step 6's internal
-        // `canonicalize()` calls (`analyze`/`shapes`/`explore`/`derive`/
+        // `canonicalize()` calls (`clean`/`analyze`/`shapes`/`explore`/`derive`/
         // `settle`/`validate`/`admit`), since none of those rulesets read `:best`.
         if !best_paused {
             theory.pause_best_term();
             best_paused = true;
         }
+        if affine_emitted && theory.canonicalize(interner) {
+            changed = true;
+        }
 
         let early_changed = changed;
 
-        // 6. Equality-saturation rulesets (`analyze`, `shapes`, capped `explore`,
+        // 6. Equality-saturation rulesets (`clean`, `analyze`, `shapes`, capped `explore`,
         //    `derive`, `validate`, `admit_candidates`, `settle`).
         let fuel_before = fuel;
+        changed |= theory.step_clean(interner);
         theory.step_analyze(interner);
         theory.step_shapes(interner);
         let (explored, _hit_cap) = theory.step_explore_capped(explore_cap, interner);

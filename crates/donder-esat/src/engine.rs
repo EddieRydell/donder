@@ -8,7 +8,7 @@
 #![allow(clippy::unused_unit, clippy::unit_return_expecting_ord)]
 use crate::{
     Band, Interval, Name,
-    confluent::{self, ChooseArg, ConstResult, OperandInfo, ScalarKind, SpecialConst},
+    confluent::{self, ConstResult, OperandInfo, ScalarKind, SpecialConst},
     stage,
 };
 use donder_language::{
@@ -275,6 +275,52 @@ impl TermMeta {
             bounds: self.bounds,
             defined: self.is_defined(),
             nonneg: self.is_nonneg(),
+        }
+    }
+}
+
+#[inline]
+fn meta_from_const_datum(ctx: &mut SearchInterner, d: DatumId) -> TermMeta {
+    let (ty_val, bounds, float_lit_bits) = {
+        let c = ctx.get_datum(d);
+        let fl = match c.value {
+            Lit::Float(f) if f.is_finite() => f64::from(f).to_bits(),
+            _ => NO_FLOAT_LIT,
+        };
+        (c.ty.clone(), Band::datum(&c.value), fl)
+    };
+    let ty = ctx.intern_ty_owned(ty_val);
+    let mut m = TermMeta::new(ty, 0, bounds);
+    m.float_lit_bits = float_lit_bits;
+    m.const_datum = d;
+    m.min_depth = 1;
+    m
+}
+
+/// Eager `:modify` hook on `(analysis term-meta ...)` for O(1) constant and
+/// point-interval folding inside `canonicalize()`.
+fn modify_term_meta(
+    theory: &mut Theory,
+    e: Applied<Term>,
+    meta: TermMeta,
+    interner: &mut SearchInterner,
+) {
+    if meta.min_depth == 0 {
+        return;
+    }
+    if meta.const_datum != NO_DATUM {
+        let c = theory.make_const(meta.const_datum);
+        if theory.find(e) != theory.find(c) {
+            theory.union(e, c);
+        }
+        return;
+    }
+    if let Some(val) = confluent::exact_scalar_value(meta.operand_info().kind, meta.bounds) {
+        let ty = scalar::value_type(&val);
+        let d = interner.intern_datum_owned(Constant { ty, value: val });
+        let c = theory.make_const(d);
+        if theory.find(e) != theory.find(c) {
+            theory.union(e, c);
         }
     }
 }
@@ -752,7 +798,6 @@ pub fn ternary_range_impl(op: Name, x: Band, y: Band, z: Band) -> Band {
 
 oatlog::compile_egraph_strict!(
     (
-        (no-budget)
         (extern-context "SearchInterner")
         (extern-sort Band "crate::Band")
         (extern-sort TermMeta "TermMeta")
@@ -792,6 +837,8 @@ oatlog::compile_egraph_strict!(
         (extern-const $Floor Name "Name::Floor")
         (extern-const $Exp Name "Name::Exp")
         (extern-const $Log Name "Name::Log")
+        (extern-const $Sin Name "Name::Sin")
+        (extern-const $Cos Name "Name::Cos")
         (extern-const $Add Name "Name::Add")
         (extern-const $Subtract Name "Name::Subtract")
         (extern-const $Multiply Name "Name::Multiply")
@@ -1157,6 +1204,20 @@ oatlog::compile_egraph_strict!(
         fn prim_meta_unary(ctx: &mut SearchInterner, op: Name, a: TermMeta) -> TermMeta {
             let u = Unary::from(op);
             let ty = ctx.resolve_output_ty(u.output(), a.ty);
+            if a.const_datum != NO_DATUM {
+                let res = {
+                    let val = &ctx.get_datum(a.const_datum).value;
+                    let ty_ref = ctx.get_ty(ty);
+                    scalar::unary(u, val).map(|x| Constant {
+                        ty: ty_ref.clone(),
+                        value: scalar::numeric(x),
+                    })
+                };
+                if let Some(c) = res {
+                    let d = ctx.intern_datum_owned(c);
+                    return meta_from_const_datum(ctx, d);
+                }
+            }
             let st = match u {
                 Unary::GroupMin | Unary::GroupMax => 3,
                 Unary::Live => a.min_stage.max(1),
@@ -1238,6 +1299,29 @@ oatlog::compile_egraph_strict!(
         ) -> TermMeta {
             let bin = Binary::from(op);
             let ty = ctx.resolve_output_ty(bin.output(), a.ty);
+            if a.const_datum != NO_DATUM && b.const_datum != NO_DATUM {
+                let res = {
+                    let va = &ctx.get_datum(a.const_datum).value;
+                    let vb = &ctx.get_datum(b.const_datum).value;
+                    let ty_ref = ctx.get_ty(ty);
+                    scalar::binary(bin, va, vb, ty_ref).map(|x| Constant {
+                        ty: ty_ref.clone(),
+                        value: scalar::numeric(x),
+                    })
+                };
+                if let Some(c) = res {
+                    let d = ctx.intern_datum_owned(c);
+                    return meta_from_const_datum(ctx, d);
+                }
+            }
+            if let Some(res) = confluent::simplify_binary_const(
+                bin,
+                a_id == b_id,
+                a.operand_info(),
+                b.operand_info(),
+            ) {
+                return meta_from_const_datum(ctx, const_result_datum(res));
+            }
             let st = a.min_stage.max(b.min_stage);
             let mut bounds = binary_range_impl(op, a.bounds, b.bounds, a.ty, ty);
             if op == Name::Multiply && a_id == b_id && a.ty != TY_INT {
@@ -1305,6 +1389,33 @@ oatlog::compile_egraph_strict!(
         ) -> TermMeta {
             let tern = Ternary::from(op);
             let ty = ctx.resolve_output_ty(tern.output(), a.ty);
+            if a.const_datum != NO_DATUM
+                && b.const_datum != NO_DATUM
+                && c.const_datum != NO_DATUM
+            {
+                let res = {
+                    let va = &ctx.get_datum(a.const_datum).value;
+                    let vb = &ctx.get_datum(b.const_datum).value;
+                    let vc = &ctx.get_datum(c.const_datum).value;
+                    let ty_ref = ctx.get_ty(ty);
+                    scalar::ternary(tern, va, vb, vc).map(|x| Constant {
+                        ty: ty_ref.clone(),
+                        value: scalar::numeric(x),
+                    })
+                };
+                if let Some(val) = res {
+                    let d = ctx.intern_datum_owned(val);
+                    return meta_from_const_datum(ctx, d);
+                }
+            }
+            if let Some(res) = confluent::simplify_ternary_const(
+                tern,
+                a.operand_info(),
+                b.operand_info(),
+                c.operand_info(),
+            ) {
+                return meta_from_const_datum(ctx, const_result_datum(res));
+            }
             let st = a.min_stage.max(b.min_stage).max(c.min_stage);
             let bounds = ternary_range_impl(op, a.bounds, b.bounds, c.bounds);
             let mut flags = (a.flags | b.flags | c.flags) & (META_HAS_ORDERED | META_HAS_VARYING);
@@ -1817,212 +1928,34 @@ oatlog::compile_egraph_strict!(
             !matches!(op, Name::Table | Name::RunningSum)
         }
 
-        // --- Confluent single-pass simplifiers (O(1) match dispatch using TermMeta) ---
+        // --- Targeted confluent helpers (bounds-only; constants fold in `:modify`) ---
         #[prim_func(name = "is-const-meta")]
         fn prim_is_const_meta(m: TermMeta) -> bool {
             m.const_datum != NO_DATUM
         }
 
-        #[inline(never)]
-        #[prim_func(name = "simplify-unary-const")]
-        fn prim_simplify_unary_const(
-            ctx: &mut SearchInterner,
-            op: Name,
-            ma: TermMeta,
-            mt: TermMeta,
-        ) -> Option<DatumId> {
-            if ma.const_datum != NO_DATUM {
-                let res = {
-                    let val = &ctx.get_datum(ma.const_datum).value;
-                    let ty = ctx.get_ty(mt.ty);
-                    scalar::unary(Unary::from(op), val).map(|x| Constant {
-                        ty: ty.clone(),
-                        value: scalar::numeric(x),
-                    })
-                };
-                if let Some(c) = res {
-                    return Some(ctx.intern_datum_owned(c));
-                }
-            }
-            if mt.const_datum == NO_DATUM
-                && let Some(val) = confluent::exact_scalar_value(mt.operand_info().kind, mt.bounds)
-            {
-                let ty = scalar::value_type(&val);
-                return Some(ctx.intern_datum_owned(Constant { ty, value: val }));
-            }
-            None
-        }
-
-        #[prim_func(name = "simplify-binary-term")]
-        fn prim_simplify_binary_term(
+        #[prim_func(name = "decide-int-minmax-term")]
+        fn prim_decide_int_minmax_term(
             op: Name,
             a: Applied<Term>,
             ma: TermMeta,
             b: Applied<Term>,
             mb: TermMeta,
         ) -> Option<Applied<Term>> {
-            confluent::simplify_binary_term(
-                Binary::from(op),
-                a == b,
-                ma.operand_info(),
-                mb.operand_info(),
-            )
-            .map(|arg| match arg {
-                ChooseArg::First => a,
-                ChooseArg::Second | ChooseArg::Third => b,
-            })
+            ma.bounds
+                .decide_int_minmax(Binary::from(op), mb.bounds)
+                .map(|left| if left { a } else { b })
         }
 
-        #[inline(never)]
-        #[prim_func(name = "simplify-binary-const")]
-        fn prim_simplify_binary_const(
-            ctx: &mut SearchInterner,
-            op: Name,
-            a: Applied<Term>,
-            ma: TermMeta,
-            b: Applied<Term>,
-            mb: TermMeta,
-            mt: TermMeta,
-        ) -> Option<DatumId> {
-            let bin = Binary::from(op);
-            if ma.const_datum != NO_DATUM && mb.const_datum != NO_DATUM {
-                let res = {
-                    let va = &ctx.get_datum(ma.const_datum).value;
-                    let vb = &ctx.get_datum(mb.const_datum).value;
-                    let ty = ctx.get_ty(mt.ty);
-                    scalar::binary(bin, va, vb, ty).map(|x| Constant {
-                        ty: ty.clone(),
-                        value: scalar::numeric(x),
-                    })
-                };
-                if let Some(c) = res {
-                    return Some(ctx.intern_datum_owned(c));
-                }
+        #[prim_func(name = "is-clamp-noop")]
+        fn prim_is_clamp_noop(ma: TermMeta, mb: TermMeta, mc: TermMeta) -> bool {
+            if !mb.bounds.is_finite() || !mc.bounds.is_finite() {
+                return false;
             }
-            if let Some(res) = confluent::simplify_binary_const(
-                bin,
-                a == b,
-                ma.operand_info(),
-                mb.operand_info(),
-            ) {
-                return Some(const_result_datum(res));
-            }
-            if mt.const_datum == NO_DATUM
-                && let Some(val) = confluent::exact_scalar_value(mt.operand_info().kind, mt.bounds)
-            {
-                let ty = scalar::value_type(&val);
-                return Some(ctx.intern_datum_owned(Constant { ty, value: val }));
-            }
-            None
-        }
-
-        #[prim_func(name = "simplify-ternary-term")]
-        fn prim_simplify_ternary_term(
-            op: Name,
-            a: Applied<Term>,
-            ma: TermMeta,
-            b: Applied<Term>,
-            mb: TermMeta,
-            c: Applied<Term>,
-            mc: TermMeta,
-        ) -> Option<Applied<Term>> {
-            confluent::simplify_ternary_term(
-                Ternary::from(op),
-                a == b,
-                ma.operand_info(),
-                mb.operand_info(),
-                mc.operand_info(),
-            )
-            .map(|arg| match arg {
-                ChooseArg::First => a,
-                ChooseArg::Second => b,
-                ChooseArg::Third => c,
-            })
-        }
-
-        #[inline(never)]
-        #[prim_func(name = "simplify-ternary-const")]
-        fn prim_simplify_ternary_const(
-            ctx: &mut SearchInterner,
-            op: Name,
-            ma: TermMeta,
-            mb: TermMeta,
-            mc: TermMeta,
-            mt: TermMeta,
-        ) -> Option<DatumId> {
-            let tern = Ternary::from(op);
-            if ma.const_datum != NO_DATUM
-                && mb.const_datum != NO_DATUM
-                && mc.const_datum != NO_DATUM
-            {
-                let res = {
-                    let va = &ctx.get_datum(ma.const_datum).value;
-                    let vb = &ctx.get_datum(mb.const_datum).value;
-                    let vc = &ctx.get_datum(mc.const_datum).value;
-                    let ty = ctx.get_ty(mt.ty);
-                    scalar::ternary(tern, va, vb, vc).map(|x| Constant {
-                        ty: ty.clone(),
-                        value: scalar::numeric(x),
-                    })
-                };
-                if let Some(c) = res {
-                    return Some(ctx.intern_datum_owned(c));
-                }
-            }
-            if let Some(res) = confluent::simplify_ternary_const(
-                tern,
-                ma.operand_info(),
-                mb.operand_info(),
-                mc.operand_info(),
-            ) {
-                return Some(const_result_datum(res));
-            }
-            if mt.const_datum == NO_DATUM
-                && let Some(val) = confluent::exact_scalar_value(mt.operand_info().kind, mt.bounds)
-            {
-                let ty = scalar::value_type(&val);
-                return Some(ctx.intern_datum_owned(Constant { ty, value: val }));
-            }
-            None
-        }
-
-        #[prim_func(name = "simplify-choose-term")]
-        fn prim_simplify_choose_term(
-            c: Applied<Term>,
-            mc: TermMeta,
-            a: Applied<Term>,
-            ma: TermMeta,
-            b: Applied<Term>,
-            mb: TermMeta,
-        ) -> Option<Applied<Term>> {
-            confluent::simplify_choose_term(
-                a == b,
-                mc.operand_info(),
-                ma.operand_info(),
-                mb.operand_info(),
-            )
-            .map(|arg| match arg {
-                ChooseArg::First => c,
-                ChooseArg::Second => a,
-                ChooseArg::Third => b,
-            })
-        }
-
-        #[prim_func(name = "simplify-choose-const")]
-        fn prim_simplify_choose_const(
-            ctx: &mut SearchInterner,
-            _mc: TermMeta,
-            _ma: TermMeta,
-            _mb: TermMeta,
-            mt: TermMeta,
-        ) -> Option<DatumId> {
-            if mt.const_datum == NO_DATUM
-                && let Some(val) = confluent::exact_scalar_value(mt.operand_info().kind, mt.bounds)
-            {
-                let ty = scalar::value_type(&val);
-                return Some(ctx.intern_datum_owned(Constant { ty, value: val }));
-            }
-            None
+            let ai = ma.bounds.whole();
+            let bi = mb.bounds.whole();
+            let ci = mc.bounds.whole();
+            ai.min <= ai.max && bi.max <= ai.min && ai.max <= ci.min
         }
 
         // --- Exponent helpers ---
@@ -2183,6 +2116,7 @@ oatlog::compile_egraph_strict!(
         // Eager per-e-class metadata analysis (`ty`, `min_stage`, `bounds`, `iter_count`, `float_lit`).
         (analysis term-meta (Term) TermMeta
             :merge (merge-term-meta old new)
+            :modify "modify_term_meta"
             :on-insert (
                 (Absent meta-absent)
                 (Const meta-const)
@@ -2289,24 +2223,52 @@ oatlog::compile_egraph_strict!(
                (= ma (term-meta a)) (is-int ma) (is-finite x))
               ((set (under h t) (running-sum-int x n))) :ruleset ranges)
 
-        // Eager confluent hooks: run directly inside `canonicalize()` before
-        // `update_finalize()` on newly inserted/re-canonicalized rows and
-        // tightened `term-meta` keys — zero Datalog joins, zero secondary indexes.
-        (confluent Term
-            :analysis term-meta
-            :on-insert (
-                (Unary simplify-unary-const -> Const)
-                (Binary simplify-binary-term -> id)
-                (Binary simplify-binary-const -> Const)
-                (Ternary simplify-ternary-term -> id)
-                (Ternary simplify-ternary-const -> Const)
-                (Choose simplify-choose-term -> id)
-                (Choose simplify-choose-const -> Const)
-            ))
-
-        // Structural 2-level confluent simplifications: settled automatically
-        // inside `canonicalize()` with dirty-table early skip and auto `:subsume`.
+        // Structural & literal-indexed confluent simplifications: settled
+        // automatically inside `canonicalize()` with dirty-table early skip and
+        // auto `:subsume`. Constant and point-interval folding run in O(1) via
+        // `analysis :modify "modify_term_meta"`.
         (ruleset simplify :confluent)
+        (ruleset clean)
+
+        (rewrite (Binary $Add a $iz) a :ruleset simplify)
+        (rewrite (Binary $Add $iz a) a :ruleset simplify)
+        (rewrite (Binary $Add a $zero) a :ruleset simplify)
+        (rewrite (Binary $Add $zero a) a :ruleset simplify)
+        (rewrite (Binary $Add a $black) a :ruleset simplify)
+        (rewrite (Binary $Add $black a) a :ruleset simplify)
+        (rewrite (Binary $Subtract a $iz) a :ruleset simplify)
+        (rewrite (Binary $Subtract a $zero) a :ruleset simplify)
+        (rewrite (Binary $Multiply a $io) a :ruleset simplify)
+        (rewrite (Binary $Multiply $io a) a :ruleset simplify)
+        (rewrite (Binary $Multiply a $one) a :ruleset simplify)
+        (rewrite (Binary $Multiply $one a) a :ruleset simplify)
+        (rewrite (Binary $Divide a $io) a :ruleset simplify)
+        (rewrite (Binary $Divide a $one) a :ruleset simplify)
+        (rewrite (Binary $Power a $one) a :ruleset simplify)
+        (rewrite (Binary $Min a a) a :ruleset simplify)
+        (rewrite (Binary $Max a a) a :ruleset simplify)
+        (rewrite (Binary $ValueOr a a) a :ruleset simplify)
+        (rewrite (Binary $ValueOr $missing b) b :ruleset simplify)
+        (rule ((= t (Binary $Max $black b)) (= mb (term-meta b)) (is-nonneg-meta mb))
+              ((union t b) (subsume (Binary $Max $black b))) :ruleset simplify)
+        (rule ((= t (Binary $Max a $black)) (= ma (term-meta a)) (is-nonneg-meta ma))
+              ((union t a) (subsume (Binary $Max a $black))) :ruleset simplify)
+        (rule ((= t (Binary $Min a b)) (= ma (term-meta a)) (is-int ma)
+               (= mb (term-meta b)) (= r (decide-int-minmax-term $Min a ma b mb)))
+              ((union t r) (subsume (Binary $Min a b))) :ruleset simplify)
+        (rule ((= t (Binary $Max a b)) (= ma (term-meta a)) (is-int ma)
+               (= mb (term-meta b)) (= r (decide-int-minmax-term $Max a ma b mb)))
+              ((union t r) (subsume (Binary $Max a b))) :ruleset simplify)
+        (rule ((= t (Ternary $Clamp a b c)) (= ma (term-meta a)) (= mb (term-meta b)) (= mc (term-meta c))
+               (is-clamp-noop ma mb mc))
+              ((union t a) (subsume (Ternary $Clamp a b c))) :ruleset simplify)
+        (rewrite (Ternary $Mix a a c) a :ruleset simplify)
+        (rewrite (Ternary $Mix a b $zero) a :ruleset simplify)
+        (rewrite (Ternary $Mix a b $one) b :ruleset simplify)
+        (rewrite (Choose $yes a b) a :ruleset simplify)
+        (rewrite (Choose $no a b) b :ruleset simplify)
+        (rewrite (Choose c a a) a :ruleset simplify)
+        (rewrite (Choose c $yes $no) c :ruleset simplify)
 
         (rule ((= t (Binary $Subtract a (Unary $Floor a))) (= ma (term-meta a)))
               ((set (term-meta t) (with-fract-bounds ma))) :ruleset simplify)
@@ -2607,18 +2569,18 @@ oatlog::compile_egraph_strict!(
                (= mb (term-meta b)) (= inv (const-reciprocal mb)))
               ((let ic (Const inv))
                (let r (Binary $Multiply a ic))
-               (union t r) (subsume (Binary $Divide a b))) :ruleset simplify)
+               (union t r) (subsume (Binary $Divide a b))) :ruleset clean)
         (rule ((= t (Ternary $Hsv h s v)) (= ms (term-meta s)) (is-zero-lit ms)
                (= mv (term-meta v)) (is-finite-meta mv))
-              ((let r (Ternary $Rgb v v v)) (union t r) (subsume (Ternary $Hsv h s v))) :ruleset simplify)
+              ((let r (Ternary $Rgb v v v)) (union t r) (subsume (Ternary $Hsv h s v))) :ruleset clean)
         (rule ((= t (Unary $Sqrt (Binary $Multiply x x))) (= mx (term-meta x)) (is-float mx)
                (= mt (term-meta t)) (is-finite-meta mt))
-              ((let r (Unary $Abs x)) (union t r) (subsume (Unary $Sqrt (Binary $Multiply x x)))) :ruleset simplify)
+              ((let r (Unary $Abs x)) (union t r) (subsume (Unary $Sqrt (Binary $Multiply x x)))) :ruleset clean)
         (rewrite (Choose c $no $yes) (Unary $Not c) :ruleset simplify)
         // Non-subsuming: `Not` is an involution, so if `c` simultaneously rewrites to
         // `Not(x)` on the same tick, subsuming would delete both orientations.
         (rule ((= t (Choose (Unary $Not c) a b)))
-              ((let r (Choose c b a)) (union t r)) :ruleset simplify)
+              ((let r (Choose c b a)) (union t r)) :ruleset clean)
         (rule ((= t (Choose cond a b)) (= cond (Choose cc x $yes))
                (!= cc $yes) (!= cc $no) (!= cond cc) (!= cond x)
                (= mc (term-meta cond)) (= ma (term-meta a)) (= mb (term-meta b))
@@ -2626,7 +2588,7 @@ oatlog::compile_egraph_strict!(
               ((let inner (Choose x a b))
                (let r (Choose cc inner a))
                (union t r)
-               (subsume (Choose cond a b))) :ruleset simplify)
+               (subsume (Choose cond a b))) :ruleset clean)
         (rule ((= t (Choose cond a b)) (= cond (Choose cc x $no))
                (!= cc $yes) (!= cc $no) (!= cond cc) (!= cond x)
                (= mc (term-meta cond)) (= ma (term-meta a)) (= mb (term-meta b))
@@ -2634,7 +2596,7 @@ oatlog::compile_egraph_strict!(
               ((let inner (Choose x a b))
                (let r (Choose cc inner b))
                (union t r)
-               (subsume (Choose cond a b))) :ruleset simplify)
+               (subsume (Choose cond a b))) :ruleset clean)
         (rule ((= t (Choose cond a b)) (= cond (Choose cc $yes y))
                (!= cc $yes) (!= cc $no) (!= cond cc) (!= cond y)
                (= mc (term-meta cond)) (= ma (term-meta a)) (= mb (term-meta b))
@@ -2642,7 +2604,7 @@ oatlog::compile_egraph_strict!(
               ((let inner (Choose y a b))
                (let r (Choose cc a inner))
                (union t r)
-               (subsume (Choose cond a b))) :ruleset simplify)
+               (subsume (Choose cond a b))) :ruleset clean)
         (rule ((= t (Choose cond a b)) (= cond (Choose cc $no y))
                (!= cc $yes) (!= cc $no) (!= cond cc) (!= cond y)
                (= mc (term-meta cond)) (= ma (term-meta a)) (= mb (term-meta b))
@@ -2650,31 +2612,31 @@ oatlog::compile_egraph_strict!(
               ((let inner (Choose y a b))
                (let r (Choose cc b inner))
                (union t r)
-               (subsume (Choose cond a b))) :ruleset simplify)
+               (subsume (Choose cond a b))) :ruleset clean)
         (rule ((= t (Choose c ch b)) (= ch (Choose c x y)) (!= c $yes) (!= c $no) (!= ch x))
-              ((let r (Choose c x b)) (union t r) (subsume (Choose c ch b))) :ruleset simplify)
+              ((let r (Choose c x b)) (union t r) (subsume (Choose c ch b))) :ruleset clean)
         (rule ((= t (Choose c a ch)) (= ch (Choose c x y)) (!= c $yes) (!= c $no) (!= ch y))
-              ((let r (Choose c a y)) (union t r) (subsume (Choose c a ch))) :ruleset simplify)
+              ((let r (Choose c a y)) (union t r) (subsume (Choose c a ch))) :ruleset clean)
         (rule ((= t (Binary $ValueOr ch b)) (= ch (Choose c $missing y)) (!= c $yes) (!= c $no) (!= ch y))
               ((let inner (Binary $ValueOr y b))
                (let r (Choose c b inner))
                (union t r)
-               (subsume (Binary $ValueOr ch b))) :ruleset simplify)
+               (subsume (Binary $ValueOr ch b))) :ruleset clean)
         (rule ((= t (Binary $ValueOr ch b)) (= ch (Choose c x $missing)) (!= c $yes) (!= c $no) (!= ch x))
               ((let inner (Binary $ValueOr x b))
                (let r (Choose c inner b))
                (union t r)
-               (subsume (Binary $ValueOr ch b))) :ruleset simplify)
+               (subsume (Binary $ValueOr ch b))) :ruleset clean)
         (rule ((= t (Binary $ValueOr ch b)) (= ch (Choose c b y)) (!= c $yes) (!= c $no) (!= ch y))
               ((let inner (Binary $ValueOr y b))
                (let r (Choose c b inner))
                (union t r)
-               (subsume (Binary $ValueOr ch b))) :ruleset simplify)
+               (subsume (Binary $ValueOr ch b))) :ruleset clean)
         (rule ((= t (Binary $ValueOr ch b)) (= ch (Choose c x b)) (!= c $yes) (!= c $no) (!= ch x))
               ((let inner (Binary $ValueOr x b))
                (let r (Choose c inner b))
                (union t r)
-               (subsume (Binary $ValueOr ch b))) :ruleset simplify)
+               (subsume (Binary $ValueOr ch b))) :ruleset clean)
         // Scalar fold collapse when empty, identity-valued, or loop-invariant.
         (rule ((= t (Fold op s j body $no d)) (is-scalar-fold op) (!= d $none))
               ((union t d) (subsume (Fold op s j body $no d))) :ruleset simplify)
@@ -2693,8 +2655,9 @@ oatlog::compile_egraph_strict!(
         (rule ((= t (Fold op s j d f d)) (is-scalar-fold op) (!= d $none))
               ((union t d) (subsume (Fold op s j d f d))) :ruleset simplify)
         (rule ((= t (Fold op s j body f $none)) (is-scalar-fold op)
-               (= mb (term-meta body)) (is-fold-identity op mb))
-              ((union t body) (subsume (Fold op s j body f $none))) :ruleset simplify)
+               (= mb (term-meta body)) (is-fold-identity op mb)
+               (= z (fold-identity op mb)))
+              ((let zc (Const z)) (union t zc) (subsume (Fold op s j body f $none))) :ruleset simplify)
         (rule ((= t (Fold $Any s j body $none d))
                (= j (Index s lo hi _ _))
                (slot-not-free-in body s))
@@ -2834,26 +2797,209 @@ oatlog::compile_egraph_strict!(
         (ruleset derive)
         (ruleset validate)
 
+        // --- Strictly-winning unidirectional rules (subsuming, run in `saturate_roots` only) ---
         (rule ((= n (Ternary $Clamp c l h)) (= c (Ternary $Clamp x l h)) (!= n c) (!= c x))
-              ((union n c) (subsume (Ternary $Clamp c l h))) :ruleset explore)
+              ((union n c) (subsume (Ternary $Clamp c l h))) :ruleset clean)
+        (rule ((= n (Binary $Power x y)) (= mx (term-meta x)) (is-float mx) (is-nonnegative-meta mx)
+               (= my (term-meta y)) (is-half-lit my))
+              ((let r (Unary $Sqrt x)) (union n r) (subsume (Binary $Power x y))) :ruleset clean)
+        (rule ((= n (Binary $Power x y)) (= mx (term-meta x)) (is-float mx)
+               (= my (term-meta y)) (is-neg-one-lit my))
+              ((let r (Binary $Divide $one x)) (union n r) (subsume (Binary $Power x y))) :ruleset clean)
+        (rule ((= n (Binary $Multiply (Unary $Sqrt x) (Unary $Sqrt x)))
+               (= mx (term-meta x)) (is-float mx) (is-nonnegative-meta mx))
+              ((union n x) (subsume (Binary $Multiply (Unary $Sqrt x) (Unary $Sqrt x)))) :ruleset clean)
+        (rule ((= n (Binary $Multiply (Unary $Sqrt a) (Unary $Sqrt b))) (!= a b)
+               (= ma (term-meta a)) (is-float ma) (is-nonnegative-meta ma)
+               (= mb (term-meta b)) (is-float mb) (is-nonnegative-meta mb))
+              ((let p (Binary $Multiply a b))
+               (let r (Unary $Sqrt p))
+               (union n r) (subsume (Binary $Multiply (Unary $Sqrt a) (Unary $Sqrt b)))) :ruleset clean)
+        (rule ((= n (Binary $Divide (Unary $Sqrt a) (Unary $Sqrt b))) (!= a b)
+               (= ma (term-meta a)) (is-float ma) (is-nonnegative-meta ma)
+               (= mb (term-meta b)) (is-float mb) (is-nonnegative-meta mb))
+              ((let q (Binary $Divide a b))
+               (let r (Unary $Sqrt q))
+               (union n r) (subsume (Binary $Divide (Unary $Sqrt a) (Unary $Sqrt b)))) :ruleset clean)
+        (rule ((= n (Unary $Sin (Unary $Negate x))) (= mx (term-meta x)) (is-float mx))
+              ((let s (Unary $Sin x))
+               (let r (Unary $Negate s))
+               (union n r) (subsume (Unary $Sin (Unary $Negate x)))) :ruleset clean)
+        (rule ((= n (Unary $Cos (Unary $Negate x))) (= mx (term-meta x)) (is-float mx))
+              ((let r (Unary $Cos x))
+               (union n r) (subsume (Unary $Cos (Unary $Negate x)))) :ruleset clean)
+        (rule ((any-of ((= n (Binary $Multiply (Unary $Negate a) b)))
+                       ((= n (Binary $Multiply a (Unary $Negate b)))))
+               (= ma (term-meta a)) (is-float ma) (= mb (term-meta b)) (is-float mb))
+              ((let p (Binary $Multiply a b))
+               (let r (Unary $Negate p))
+               (union n r)) :ruleset clean)
+        (rule ((any-of ((= n (Binary $Add x (Unary $Negate t))))
+                       ((= n (Binary $Add (Unary $Negate t) x))))
+               (= mn (term-meta n)) (is-real mn))
+              ((let r (Binary $Subtract x t)) (union n r)) :ruleset clean)
+        (rule ((= n (Binary $Subtract x (Unary $Negate t))) (= mn (term-meta n)) (is-real mn))
+              ((let r (Binary $Add x t)) (union n r) (subsume (Binary $Subtract x (Unary $Negate t)))) :ruleset clean)
+        (rule ((= n (Ternary $Mix a b t)) (= ma (term-meta a)) (is-zero-lit ma))
+              ((let r (Binary $Multiply b t)) (union n r) (subsume (Ternary $Mix a b t))) :ruleset clean)
+        (rule ((= n (Binary $GradientSample p (Ternary $Clamp x l h)))
+               (= p (Param e i)) (= ml (term-meta l)) (= lo (meta-float-lit ml))
+               (= mh (term-meta h)) (= hi (meta-float-lit mh))
+               (is-covers (param-bounds e i) lo hi))
+              ((let r (Binary $GradientSample p x)) (union n r) (subsume (Binary $GradientSample p (Ternary $Clamp x l h)))) :ruleset clean)
+        (rule ((= n (Binary op (Choose test x y) a)) (is-curve-or-grad-bin op)
+               (= mt (term-meta test)) (is-low-stage mt))
+              ((let qx (Binary op x a)) (let qy (Binary op y a))
+               (let r (Choose test qx qy)) (union n r) (subsume (Binary op (Choose test x y) a))) :ruleset clean)
+        (rule ((= n (Ternary op (Choose test x y) a b)) (is-curve-crossing op)
+               (= mt (term-meta test)) (is-low-stage mt))
+              ((let qx (Ternary op x a b)) (let qy (Ternary op y a b))
+               (let r (Choose test qx qy)) (union n r) (subsume (Ternary op (Choose test x y) a b))) :ruleset clean)
+        (rule ((any-of ((= n (Ternary $Hsv (Unary $Hue c) (Unary $Saturation c) (Binary $Multiply (Unary $Intensity c) k))))
+                       ((= n (Ternary $Hsv (Unary $Hue c) (Unary $Saturation c) (Binary $Multiply k (Unary $Intensity c))))))
+               (= mk (term-meta k)) (is-float mk)
+               (= mc (term-meta c)) (is-nonnegative-meta mc))
+              ((let r (Binary $Multiply c k)) (union n r)) :ruleset clean)
+        (rule ((any-of ((= n (Ternary $Hsv (Unary $Hue c) (Binary $Multiply (Unary $Saturation c) k) v)))
+                       ((= n (Ternary $Hsv (Unary $Hue c) (Binary $Multiply k (Unary $Saturation c)) v))))
+               (= v (Unary $Intensity c))
+               (= mk (term-meta k)) (is-float mk)
+               (= mc (term-meta c)) (is-nonnegative-meta mc))
+              ((let gray (Ternary $Rgb v v v))
+               (let r (Ternary $Mix gray c k))
+               (union n r)) :ruleset clean)
+        (rule ((= n (Ternary $Hsv (Unary $Hue c) (Ternary $Mix (Unary $Saturation c) z t) v))
+               (= v (Unary $Intensity c)) (= mz (term-meta z)) (is-zero-lit mz)
+               (= mc (term-meta c)) (is-nonnegative-meta mc))
+              ((let gray (Ternary $Rgb v v v))
+               (let r (Ternary $Mix c gray t))
+               (union n r) (subsume (Ternary $Hsv (Unary $Hue c) (Ternary $Mix (Unary $Saturation c) z t) v))) :ruleset clean)
+        (rule ((= n (Ternary $Hsv h s v)) (!= v $one)
+               (= mh (term-meta h)) (= ms (term-meta s)) (= mv (term-meta v))
+               (stage-lt mh mv) (stage-lt ms mv))
+              ((let unit (Ternary $Hsv h s $one))
+               (let r (Binary $Multiply unit v))
+               (union n r) (subsume (Ternary $Hsv h s v))) :ruleset clean)
+        (rule ((= n (Binary op (Unary $Sqrt u) r)) (is-order-cmp op)
+               (= mu (term-meta u)) (is-float mu) (is-nonnegative-meta mu)
+               (= mr (term-meta r)) (is-float mr) (is-nonnegative-meta mr))
+              ((let r2 (Binary $Multiply r r))
+               (let res (Binary op u r2))
+               (union n res) (subsume (Binary op (Unary $Sqrt u) r))) :ruleset clean)
+        (rule ((= n (Binary op r (Unary $Sqrt u))) (is-order-cmp op)
+               (= mu (term-meta u)) (is-float mu) (is-nonnegative-meta mu)
+               (= mr (term-meta r)) (is-float mr) (is-nonnegative-meta mr))
+              ((let r2 (Binary $Multiply r r))
+               (let res (Binary op r2 u))
+               (union n res) (subsume (Binary op r (Unary $Sqrt u)))) :ruleset clean)
+        (rule ((= n (Binary op (Unary $Sqrt u) r)) (is-lt-cmp op)
+               (= mu (term-meta u)) (is-float mu) (is-nonnegative-meta mu)
+               (= mr (term-meta r)) (is-float mr) (stage-lt mr mu) (is-may-be-negative-meta mr))
+              ((let r2 (Binary $Multiply r r))
+               (let nonneg (Binary $GreaterEqual r $zero))
+               (let rhs (Choose nonneg r2 $missing))
+               (let res (Binary op u rhs))
+               (union n res) (subsume (Binary op (Unary $Sqrt u) r))) :ruleset clean)
+        (rule ((= n (Binary op (Unary $Sqrt u) r)) (is-gt-cmp op)
+               (= mu (term-meta u)) (is-float mu) (is-nonnegative-meta mu)
+               (= mr (term-meta r)) (is-float mr) (stage-lt mr mu) (is-may-be-negative-meta mr))
+              ((let r2 (Binary $Multiply r r))
+               (let nonneg (Binary $GreaterEqual r $zero))
+               (let rhs (Choose nonneg r2 $neg_one))
+               (let res (Binary op u rhs))
+               (union n res) (subsume (Binary op (Unary $Sqrt u) r))) :ruleset clean)
+        (rule ((= n (Binary op r (Unary $Sqrt u))) (is-gt-cmp op)
+               (= mu (term-meta u)) (is-float mu) (is-nonnegative-meta mu)
+               (= mr (term-meta r)) (is-float mr) (stage-lt mr mu) (is-may-be-negative-meta mr))
+              ((let r2 (Binary $Multiply r r))
+               (let nonneg (Binary $GreaterEqual r $zero))
+               (let lhs (Choose nonneg r2 $missing))
+               (let res (Binary op lhs u))
+               (union n res) (subsume (Binary op r (Unary $Sqrt u)))) :ruleset clean)
+        (rule ((= n (Binary op r (Unary $Sqrt u))) (is-lt-cmp op)
+               (= mu (term-meta u)) (is-float mu) (is-nonnegative-meta mu)
+               (= mr (term-meta r)) (is-float mr) (stage-lt mr mu) (is-may-be-negative-meta mr))
+              ((let r2 (Binary $Multiply r r))
+               (let nonneg (Binary $GreaterEqual r $zero))
+               (let lhs (Choose nonneg r2 $neg_one))
+               (let res (Binary op lhs u))
+               (union n res) (subsume (Binary op r (Unary $Sqrt u)))) :ruleset clean)
+        (rule ((= n (Fold $Sum s j (Choose c a $black) $none d)))
+              ((let r (Fold $Sum s j a c d)) (union n r) (subsume (Fold $Sum s j (Choose c a $black) $none d))) :ruleset clean)
+        (rule ((= n (Fold $Sum s j (Choose c $black b) $none d)))
+              ((let nc (Unary $Not c))
+               (let r (Fold $Sum s j b nc d)) (union n r) (subsume (Fold $Sum s j (Choose c $black b) $none d))) :ruleset clean)
+        (rule ((= n (Fold $Sum s j (Choose c a $zero) $none d)))
+              ((let r (Fold $Sum s j a c d)) (union n r) (subsume (Fold $Sum s j (Choose c a $zero) $none d))) :ruleset clean)
+        (rule ((= n (Fold $Sum s j (Choose c $zero b) $none d)))
+              ((let nc (Unary $Not c))
+               (let r (Fold $Sum s j b nc d)) (union n r) (subsume (Fold $Sum s j (Choose c $zero b) $none d))) :ruleset clean)
+        (rule ((= n (Fold $Max s j (Choose c a $black) $none $none)) (= ma (term-meta a)) (is-color ma))
+              ((let r (Fold $Max s j a c $none)) (union n r) (subsume (Fold $Max s j (Choose c a $black) $none $none))) :ruleset clean)
+        (rule ((= n (Fold $Max s j (Choose c $black b) $none $none)) (= mb (term-meta b)) (is-color mb))
+              ((let nc (Unary $Not c))
+               (let r (Fold $Max s j b nc $none)) (union n r) (subsume (Fold $Max s j (Choose c $black b) $none $none))) :ruleset clean)
+        (rule ((= n (Binary $LessEqual (Unary $Abs (Binary $Subtract (Unary $Sqrt u) c)) w))
+               (= mu (term-meta u)) (is-nonnegative-meta mu)
+               (= mc (term-meta c)) (is-low-stage mc) (is-nonnegative-meta mc)
+               (= mw (term-meta w)) (is-low-stage mw) (is-nonnegative-meta mw))
+              ((let hi (Binary $Add c w))
+               (let hi2 (Binary $Multiply hi hi))
+               (let diff (Binary $Subtract c w))
+               (let lo (Binary $Max $zero diff))
+               (let lo2 (Binary $Multiply lo lo))
+               (let outer (Binary $LessEqual u hi2))
+               (let inner (Binary $GreaterEqual u lo2))
+               (let r (Choose outer inner $no))
+               (union n r) (subsume (Binary $LessEqual (Unary $Abs (Binary $Subtract (Unary $Sqrt u) c)) w))) :ruleset clean)
+        (rule ((= n (Binary $Less (Unary $Abs (Binary $Subtract (Unary $Sqrt u) c)) w))
+               (= mu (term-meta u)) (is-nonnegative-meta mu)
+               (= mc (term-meta c)) (is-low-stage mc) (is-nonnegative-meta mc)
+               (= mw (term-meta w)) (is-low-stage mw) (is-nonnegative-meta mw)
+               (is-entirely-le-meta mw mc))
+              ((let hi (Binary $Add c w))
+               (let hi2 (Binary $Multiply hi hi))
+               (let lo (Binary $Subtract c w))
+               (let lo2 (Binary $Multiply lo lo))
+               (let outer (Binary $Less u hi2))
+               (let inner (Binary $Greater u lo2))
+               (let r (Choose outer inner $no))
+               (union n r) (subsume (Binary $Less (Unary $Abs (Binary $Subtract (Unary $Sqrt u) c)) w))) :ruleset clean)
+        (rule ((= n (Choose (Binary $LessEqual (Unary $Abs (Choose s b a)) r)
+                            (Choose (Binary $LessEqual (Unary $Abs (Choose s a b)) r) rest $no)
+                            $no))
+               (= ma (term-meta a)) (is-float ma) (= mb (term-meta b)) (is-float mb)
+               (= mr (term-meta r)) (is-float mr) (= ms (term-meta s)) (is-low-stage ms))
+              ((let aa (Unary $Abs a))
+               (let ab (Unary $Abs b))
+               (let ca (Binary $LessEqual aa r))
+               (let cb (Binary $LessEqual ab r))
+               (let inner (Choose cb rest $no))
+               (let res (Choose ca inner $no))
+               (union n res) (subsume (Choose (Binary $LessEqual (Unary $Abs (Choose s b a)) r)
+                                              (Choose (Binary $LessEqual (Unary $Abs (Choose s a b)) r) rest $no)
+                                              $no))) :ruleset clean)
+
         (relation Extremum (Term Name Term Term))
-        (rule ((= n (Binary op x y)) (is-min-max op))
+        (rule ((= n (Binary op x y)) (is-min-max op) (= mn (term-meta n)) (is-stage4 mn))
               ((Extremum n op x y) (Extremum n op y x)) :ruleset analyze)
         (rule ((Extremum n op x m) (Extremum m op x _))
               ((union n m)) :ruleset explore)
 
         (relation Zero (Term))
+        (relation ExpNeed (Term))
         (relation Factor (Term Term f64))
         (relation Exponential (Term Term Term f64))
         (relation FiniteFactor (Term Term Term))
 
-        (rule ((= mt (term-meta t)) (is-float mt) (is-zero-range-meta mt))
+        (rule ((= mt (term-meta t)) (is-float mt) (is-stage4 mt) (is-zero-range-meta mt))
               ((Zero t)) :ruleset analyze)
 
-        (rule ((= n (Unary $Exp x))) ((Factor x x 1.0)) :ruleset analyze)
+        // Demand-driven `Factor` strictly for `Exp` arguments (avoids indexing all multiplies).
+        (rule ((= n (Unary $Exp x))) ((ExpNeed x) (Factor x x 1.0)) :ruleset analyze)
         (rule ((= n (Unary $Exp (Binary $Divide x y))))
-              ((Factor x x 1.0) (Factor y y 1.0)) :ruleset analyze)
-        (rule ((any-of ((= p (Binary $Multiply x y))) ((= p (Binary $Multiply y x))))
+              ((ExpNeed x) (ExpNeed y) (Factor x x 1.0) (Factor y y 1.0)) :ruleset analyze)
+        (rule ((ExpNeed p) (any-of ((= p (Binary $Multiply x y))) ((= p (Binary $Multiply y x))))
                (= my (term-meta y)) (= k (meta-float-lit my)))
               ((Factor p x k)) :ruleset analyze)
         (rule ((= n (Unary $Exp p)) (Factor p x k))
@@ -2862,14 +3008,9 @@ oatlog::compile_egraph_strict!(
               ((Exponential n x y q)) :ruleset shapes)
 
         (relation Candidate (Term Term i64))
-        (relation CheckAffine (Term Term i64))
         (relation CheckZero (Term Term Term))
         (relation CheckScale (Term Term Term))
-        (relation CheckProduct (Term Term Term))
-        (relation StageShift (Term Term Term i64))
         (relation CheckExpSplit (Term Term Term))
-        (relation CheckSqCmp (Term Name Term Term Term))
-        (relation CheckDiskBound (Term Term Term))
         (relation NonEmptyFold (Term))
 
         // Detect guaranteed non-empty Sum folds directly in the e-graph after
@@ -2886,15 +3027,6 @@ oatlog::compile_egraph_strict!(
                        ((= at (Binary $Add j (Context $PixelIndex))))))
               ((NonEmptyFold n)) :ruleset analyze)
 
-        (rule ((CheckAffine orig dist pref) (!= orig dist))
-              ((Candidate orig dist pref)) :ruleset validate)
-
-        (rule ((CheckSqCmp n op a b _))
-              ((let r (Binary op a b)) (Candidate n r 0)) :ruleset validate)
-
-        (rule ((CheckDiskBound n _ r))
-              ((Candidate n r 1)) :ruleset validate)
-
         (rule ((CheckExpSplit n ea eb))
               ((let r (Binary $Multiply ea eb)) (Candidate n r 2)) :ruleset validate)
 
@@ -2910,8 +3042,6 @@ oatlog::compile_egraph_strict!(
               ((let r (Binary $Multiply x k)) (Candidate n r 8)) :ruleset validate)
         (rule ((CheckScale n x k) (= mk (term-meta k)) (is-color mk) (= mx (term-meta x)) (is-float mx))
               ((let r (Binary $Multiply k x)) (Candidate n r 8)) :ruleset validate)
-        (rule ((CheckProduct n x k))
-              ((let r (Binary $Multiply x k)) (Candidate n r 9)) :ruleset validate)
 
         // Integral powers by squaring (positive and negative integer exponents).
         (relation Raise (Term Term i64 i64))
@@ -2937,23 +3067,6 @@ oatlog::compile_egraph_strict!(
         (rule ((= n (Binary $Power x y)) (= mx (term-meta x)) (is-float mx)
                (= my (term-meta y)) (= exponent (meta-float-lit my)) (= k (neg-int-exponent exponent)))
               ((RaiseNeg n x k 0)) :ruleset explore)
-        (rule ((= n (Binary $Power x y)) (= mx (term-meta x)) (is-float mx) (is-nonnegative-meta mx)
-               (= my (term-meta y)) (is-half-lit my))
-              ((let r (Unary $Sqrt x)) (Candidate n r 0)) :ruleset explore)
-        (rule ((= n (Binary $Power x y)) (= mx (term-meta x)) (is-float mx)
-               (= my (term-meta y)) (is-neg-one-lit my))
-              ((let r (Binary $Divide $one x)) (Candidate n r 0)) :ruleset explore)
-        (rule ((= n (Binary $Multiply (Unary $Sqrt x) (Unary $Sqrt x)))
-               (= mx (term-meta x)) (is-float mx) (is-nonnegative-meta mx))
-              ((Candidate n x 0)) :ruleset explore)
-        // Distribute unary negation out of float products so `(-sqrt(u)) * sqrt(u)`
-        // simplifies to `-u` and constant factors fold cleanly.
-        (rule ((any-of ((= n (Binary $Multiply (Unary $Negate a) b)))
-                       ((= n (Binary $Multiply a (Unary $Negate b)))))
-               (= ma (term-meta a)) (is-float ma) (= mb (term-meta b)) (is-float mb))
-              ((let p (Binary $Multiply a b))
-               (let r (Unary $Negate p))
-               (Candidate n r 1)) :ruleset explore)
         (rule ((any-of ((= n (Unary $Exp (Binary $Add a b))))
                        ((= n (Unary $Exp (Binary $Add b a)))))
                (= ma (term-meta a)) (is-float ma)
@@ -2961,10 +3074,54 @@ oatlog::compile_egraph_strict!(
                (stage-lt mb ma))
               ((let ea (Unary $Exp a)) (let eb (Unary $Exp b))
                (CheckExpSplit n ea eb)) :ruleset explore)
+        (rule ((= n (Binary $Multiply (Unary $Exp a) (Unary $Exp b)))
+               (= ma (term-meta a)) (is-float ma) (is-stage4 ma)
+               (= mb (term-meta b)) (is-float mb) (is-stage4 mb))
+              ((let s (Binary $Add a b))
+               (let r (Unary $Exp s))
+               (Candidate n r 2)) :ruleset explore)
+        // Stage-split trig angle addition/subtraction: hoists `sin(low)`/`cos(low)`
+        // out of stage-4; `dag_extract` selects it when `sin(high)`/`cos(high)` are shared.
+        (rule ((any-of ((= n (Unary $Sin (Binary $Add a b))))
+                       ((= n (Unary $Sin (Binary $Add b a)))))
+               (= ma (term-meta a)) (is-float ma) (is-stage4 ma)
+               (= mb (term-meta b)) (is-float mb) (is-low-stage mb))
+              ((let sa (Unary $Sin a)) (let ca (Unary $Cos a))
+               (let sb (Unary $Sin b)) (let cb (Unary $Cos b))
+               (let p1 (Binary $Multiply sa cb))
+               (let p2 (Binary $Multiply ca sb))
+               (let r (Binary $Add p1 p2))
+               (Candidate n r 4)) :ruleset explore)
+        (rule ((= n (Unary $Sin (Binary $Subtract a b)))
+               (= ma (term-meta a)) (is-float ma) (is-stage4 ma)
+               (= mb (term-meta b)) (is-float mb) (is-low-stage mb))
+              ((let sa (Unary $Sin a)) (let ca (Unary $Cos a))
+               (let sb (Unary $Sin b)) (let cb (Unary $Cos b))
+               (let p1 (Binary $Multiply sa cb))
+               (let p2 (Binary $Multiply ca sb))
+               (let r (Binary $Subtract p1 p2))
+               (Candidate n r 4)) :ruleset explore)
+        (rule ((any-of ((= n (Unary $Cos (Binary $Add a b))))
+                       ((= n (Unary $Cos (Binary $Add b a)))))
+               (= ma (term-meta a)) (is-float ma) (is-stage4 ma)
+               (= mb (term-meta b)) (is-float mb) (is-low-stage mb))
+              ((let sa (Unary $Sin a)) (let ca (Unary $Cos a))
+               (let sb (Unary $Sin b)) (let cb (Unary $Cos b))
+               (let p1 (Binary $Multiply ca cb))
+               (let p2 (Binary $Multiply sa sb))
+               (let r (Binary $Subtract p1 p2))
+               (Candidate n r 4)) :ruleset explore)
+        (rule ((= n (Unary $Cos (Binary $Subtract a b)))
+               (= ma (term-meta a)) (is-float ma) (is-stage4 ma)
+               (= mb (term-meta b)) (is-float mb) (is-low-stage mb))
+              ((let sa (Unary $Sin a)) (let ca (Unary $Cos a))
+               (let sb (Unary $Sin b)) (let cb (Unary $Cos b))
+               (let p1 (Binary $Multiply ca cb))
+               (let p2 (Binary $Multiply sa sb))
+               (let r (Binary $Add p1 p2))
+               (Candidate n r 4)) :ruleset explore)
         (rule ((Exponential n x y p) (Exponential base x y q) (= k (power-ratio p q)))
               ((Raise n base k -1)) :ruleset explore)
-        (rule ((= n (Ternary $Mix a b t)) (= ma (term-meta a)) (is-zero-lit ma))
-              ((let r (Binary $Multiply b t)) (Candidate n r 1)) :ruleset explore)
         (rule ((= n (Ternary $Mix a b t)) (= mt (term-meta t)) (is-half-lit mt)
                (= ma (term-meta a)) (is-real ma))
               ((let s (Binary $Add a b)) (CheckScale n s t)) :ruleset explore)
@@ -3016,66 +3173,26 @@ oatlog::compile_egraph_strict!(
                (= mb (term-meta b)) (is-color mb) (= mk (term-meta k)) (is-float mk))
               ((let inner (Choose c k $one)) (let r (Binary $Multiply b inner)) (Candidate n r 4)) :ruleset explore)
 
-        (rule ((= n (Binary $GradientSample p (Ternary $Clamp x l h)))
-               (= p (Param e i)) (= ml (term-meta l)) (= lo (meta-float-lit ml))
-               (= mh (term-meta h)) (= hi (meta-float-lit mh))
-               (is-covers (param-bounds e i) lo hi))
-              ((let r (Binary $GradientSample p x)) (Candidate n r 5)) :ruleset explore)
-
-        // Push curve/gradient queries into lower-stage `Choose` arms so constant
-        // or flat branches exposed during e-sat collapse cleanly.
-        (rule ((= n (Binary op (Choose test x y) a)) (is-curve-or-grad-bin op)
-               (= mt (term-meta test)) (is-low-stage mt))
-              ((let qx (Binary op x a)) (let qy (Binary op y a))
-               (let r (Choose test qx qy)) (Candidate n r 2)) :ruleset explore)
-        (rule ((= n (Ternary op (Choose test x y) a b)) (is-curve-crossing op)
-               (= mt (term-meta test)) (is-low-stage mt))
-              ((let qx (Ternary op x a b)) (let qy (Ternary op y a b))
-               (let r (Choose test qx qy)) (Candidate n r 2)) :ruleset explore)
-
-        (rule ((any-of ((= n (Binary $Add x b))) ((= n (Binary $Add b x))))
-               (Factor b t v) (is-neg-one v) (= mn (term-meta n)) (is-real mn))
-              ((let r (Binary $Subtract x t)) (Candidate n r 6)) :ruleset explore)
-        (rule ((= n (Binary $Subtract x b)) (Factor b t v) (is-neg-one v) (= mn (term-meta n)) (is-real mn))
-              ((let r (Binary $Add x t)) (Candidate n r 6)) :ruleset explore)
-
-        // Factor a shared multiplier.
-        (rule ((= p (Binary $Multiply a b)) (= mp (term-meta p)) (is-finite-meta mp))
+        // Factor a shared multiplier (stage-4 products only).
+        (rule ((= p (Binary $Multiply a b)) (= mp (term-meta p)) (is-stage4 mp))
               ((FiniteFactor p a b) (FiniteFactor p b a)) :ruleset analyze)
-        (rule ((= n (Binary $Add a b)) (= mn (term-meta n)) (is-real mn)
+        (rule ((= n (Binary $Add a b)) (= mn (term-meta n)) (is-real mn) (is-stage4 mn)
                (FiniteFactor a common t) (FiniteFactor b common u)
                (= mt (term-meta t)) (is-real mt) (= mu (term-meta u)) (same-ty mt mu))
               ((let r (Binary $Add t u)) (CheckScale n common r)) :ruleset explore)
-        (rule ((= n (Binary $Subtract a b)) (= mn (term-meta n)) (is-real mn)
+        (rule ((= n (Binary $Subtract a b)) (= mn (term-meta n)) (is-real mn) (is-stage4 mn)
                (FiniteFactor a common t) (FiniteFactor b common u)
                (= mt (term-meta t)) (is-real mt) (= mu (term-meta u)) (same-ty mt mu))
               ((let r (Binary $Subtract t u)) (CheckScale n common r)) :ruleset explore)
 
-        (rule ((= n (Binary $Add a b)) (= mn (term-meta n)) (is-float mn) (Zero b))
+        (rule ((= n (Binary $Add a b)) (= mn (term-meta n)) (is-float mn) (is-stage4 mn) (Zero b))
               ((CheckZero n a b)) :ruleset explore)
-        (rule ((= n (Binary $Subtract a b)) (= mn (term-meta n)) (is-float mn) (Zero b))
+        (rule ((= n (Binary $Subtract a b)) (= mn (term-meta n)) (is-float mn) (is-stage4 mn) (Zero b))
               ((CheckZero n a b)) :ruleset explore)
 
-        (relation Product (Term Term Term Term))
-        (rule ((= n (Binary $Multiply inner k)) (!= n inner) (FiniteFactor inner x t) (!= n x) (!= inner x)
-               (= mn (term-meta n)) (= mi (term-meta inner)) (= mx (term-meta x))
-               (depth-lt mx mi) (depth-lt mx mn))
-              ((Product n k x t)) :ruleset shapes)
-        (rule ((= n (Binary $Multiply k inner)) (!= n inner) (FiniteFactor inner x t) (!= n x) (!= inner x)
-               (= mk (term-meta k)) (is-float mk)
-               (= mn (term-meta n)) (= mi (term-meta inner)) (is-float mi) (= mx (term-meta x))
-               (depth-lt mx mi) (depth-lt mx mn))
-              ((Product n k x t)) :ruleset shapes)
-        (rule ((Product n k x t) (= mx (term-meta x)) (is-color mx) (= mt (term-meta t)) (is-float mt))
-              ((let r (Binary $Multiply k t)) (CheckProduct n x r)) :ruleset explore)
-        (rule ((Product n k x t) (= mx (term-meta x)) (is-stage4 mx) (is-float mx)
-               (= mn (term-meta n)) (s4-depth-lt mx mn)
-               (= mt (term-meta t)) (is-low-stage mt) (is-float mt)
-               (= mk (term-meta k)) (is-low-stage mk))
-              ((let r (Binary $Multiply t k)) (CheckProduct n x r)) :ruleset explore)
-
-        // Reciprocal hoisting: hoist lower-stage float divisors (`real(x / d)`
-        // maps `d == 0` and missing `d` to `NaN`, matching `real(x * real(1 / d))`).
+        // Reciprocal hoisting: hoist lower-stage float divisors during saturation
+        // (kept in `explore` rather than `TermStore`'s eager `simplify` so bound
+        // zero/subnormal divisors remain direct divides).
         (rule ((= n (Binary $Divide x d)) (!= x $one) (!= d $one) (!= d $zero)
                (= mx (term-meta x)) (is-real mx)
                (= md (term-meta d)) (is-float md) (stage-lt md mx))
@@ -3083,239 +3200,19 @@ oatlog::compile_egraph_strict!(
                (let r (Binary $Multiply x inv))
                (Candidate n r 4)) :ruleset explore)
 
-        // Stage-directed per-pixel additive LICM via sparse StageShift helper:
-        //   kind 0: parent = high + low
-        //   kind 1: parent = high - low
-        //   kind 2: parent = low - high
-        // Strictly ordered by `stage4_depth` (`high < p < n`) so cyclic e-classes
-        // (e.g., `p = q + d` and `q = p - d` under affine rewrites) cannot ping-pong.
-        (rule ((any-of ((= p (Binary $Add high low))) ((= p (Binary $Add low high))))
-               (= mp (term-meta p)) (is-real mp)
-               (= mh (term-meta high)) (is-stage4 mh) (s4-depth-lt mh mp)
-               (= ml (term-meta low)) (same-ty mh ml) (is-low-stage ml) (is-finite-meta ml))
-              ((StageShift p high low 0)) :ruleset shapes)
-        (rule ((= p (Binary $Subtract high low)) (= mp (term-meta p)) (is-real mp)
-               (= mh (term-meta high)) (is-stage4 mh) (s4-depth-lt mh mp)
-               (= ml (term-meta low)) (same-ty mh ml) (is-low-stage ml) (is-finite-meta ml))
-              ((StageShift p high low 1)) :ruleset shapes)
-        (rule ((= p (Binary $Subtract low high)) (= mp (term-meta p)) (is-real mp)
-               (= mh (term-meta high)) (is-stage4 mh) (s4-depth-lt mh mp)
-               (= ml (term-meta low)) (same-ty mh ml) (is-low-stage ml) (is-finite-meta ml))
-              ((StageShift p high low 2)) :ruleset shapes)
-
-        (rule ((any-of ((= n (Binary $Add p low2))) ((= n (Binary $Add low2 p))))
-               (StageShift p high low1 0) (!= n p) (!= n high)
-               (= mh (term-meta high)) (= mn (term-meta n)) (s4-depth-lt mh mn)
-               (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
-              ((let inner (Binary $Add low1 low2))
-               (let r (Binary $Add high inner))
-               (Candidate n r 4)) :ruleset explore)
-        (rule ((= n (Binary $Subtract p low2)) (StageShift p high low1 0) (!= n p) (!= n high)
-               (= mh (term-meta high)) (= mn (term-meta n)) (s4-depth-lt mh mn)
-               (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
-              ((let inner (Binary $Subtract low1 low2))
-               (let r (Binary $Add high inner))
-               (Candidate n r 4)) :ruleset explore)
-        (rule ((= n (Binary $Subtract low2 p)) (StageShift p high low1 0) (!= n p) (!= n high)
-               (= mh (term-meta high)) (= mn (term-meta n)) (s4-depth-lt mh mn)
-               (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
-              ((let inner (Binary $Subtract low2 low1))
-               (let r (Binary $Subtract inner high))
-               (Candidate n r 4)) :ruleset explore)
-        (rule ((any-of ((= n (Binary $Add p low2))) ((= n (Binary $Add low2 p))))
-               (StageShift p high low1 1) (!= n p) (!= n high)
-               (= mh (term-meta high)) (= mn (term-meta n)) (s4-depth-lt mh mn)
-               (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
-              ((let inner (Binary $Subtract low2 low1))
-               (let r (Binary $Add high inner))
-               (Candidate n r 4)) :ruleset explore)
-        (rule ((= n (Binary $Subtract p low2)) (StageShift p high low1 1) (!= n p) (!= n high)
-               (= mh (term-meta high)) (= mn (term-meta n)) (s4-depth-lt mh mn)
-               (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
-              ((let inner (Binary $Add low1 low2))
-               (let r (Binary $Subtract high inner))
-               (Candidate n r 4)) :ruleset explore)
-        (rule ((= n (Binary $Subtract low2 p)) (StageShift p high low1 1) (!= n p) (!= n high)
-               (= mh (term-meta high)) (= mn (term-meta n)) (s4-depth-lt mh mn)
-               (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
-              ((let inner (Binary $Add low2 low1))
-               (let r (Binary $Subtract inner high))
-               (Candidate n r 4)) :ruleset explore)
-        (rule ((any-of ((= n (Binary $Add p low2))) ((= n (Binary $Add low2 p))))
-               (StageShift p high low1 2) (!= n p) (!= n high)
-               (= mh (term-meta high)) (= mn (term-meta n)) (s4-depth-lt mh mn)
-               (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
-              ((let inner (Binary $Add low1 low2))
-               (let r (Binary $Subtract inner high))
-               (Candidate n r 4)) :ruleset explore)
-        (rule ((= n (Binary $Subtract p low2)) (StageShift p high low1 2) (!= n p) (!= n high)
-               (= mh (term-meta high)) (= mn (term-meta n)) (s4-depth-lt mh mn)
-               (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
-              ((let inner (Binary $Subtract low1 low2))
-               (let r (Binary $Subtract inner high))
-               (Candidate n r 4)) :ruleset explore)
-        (rule ((= n (Binary $Subtract low2 p)) (StageShift p high low1 2) (!= n p) (!= n high)
-               (= mh (term-meta high)) (= mn (term-meta n)) (s4-depth-lt mh mn)
-               (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
-              ((let inner (Binary $Subtract low2 low1))
-               (let r (Binary $Add high inner))
-               (Candidate n r 4)) :ruleset explore)
-
-        // Color & HSV hoisting / factoring / RGB-space desaturation.
-        (rule ((any-of ((= n (Ternary $Hsv (Unary $Hue c) (Unary $Saturation c) (Binary $Multiply (Unary $Intensity c) k))))
-                       ((= n (Ternary $Hsv (Unary $Hue c) (Unary $Saturation c) (Binary $Multiply k (Unary $Intensity c))))))
-               (= mk (term-meta k)) (is-float mk)
-               (= mc (term-meta c)) (is-finite-meta mc) (is-nonnegative-meta mc))
-              ((let r (Binary $Multiply c k))
-               (Candidate n r 1)) :ruleset explore)
-        (rule ((any-of ((= n (Ternary $Hsv (Unary $Hue c) (Binary $Multiply (Unary $Saturation c) k) v)))
-                       ((= n (Ternary $Hsv (Unary $Hue c) (Binary $Multiply k (Unary $Saturation c)) v))))
-               (= v (Unary $Intensity c))
-               (= mk (term-meta k)) (is-float mk) (is-finite-meta mk)
-               (= mc (term-meta c)) (is-finite-meta mc) (is-nonnegative-meta mc))
-              ((let gray (Ternary $Rgb v v v))
-               (let r (Ternary $Mix gray c k))
-               (Candidate n r 1)) :ruleset explore)
-        (rule ((= n (Ternary $Hsv (Unary $Hue c) (Ternary $Mix (Unary $Saturation c) z t) v))
-               (= v (Unary $Intensity c)) (= mz (term-meta z)) (is-zero-lit mz)
-               (= mc (term-meta c)) (is-finite-meta mc) (is-nonnegative-meta mc)
-               (= mt (term-meta t)) (is-finite-meta mt))
-              ((let gray (Ternary $Rgb v v v))
-               (let r (Ternary $Mix c gray t))
-               (Candidate n r 1)) :ruleset explore)
-        (rule ((= n (Ternary $Hsv h s v)) (!= v $one)
-               (= mh (term-meta h)) (is-finite-meta mh)
-               (= ms (term-meta s)) (is-finite-meta ms)
-               (= mv (term-meta v)) (is-finite-meta mv)
-               (stage-lt mh mv) (stage-lt ms mv))
-              ((let unit (Ternary $Hsv h s $one))
-               (let r (Binary $Multiply unit v))
-               (Candidate n r 3)) :ruleset explore)
+        // Color & HSV factoring (stage-4).
         (rule ((= n (Ternary $Hsv h s v)) (FiniteFactor v v1 v2)
-               (= mh (term-meta h)) (is-finite-meta mh)
-               (= ms (term-meta s)) (is-finite-meta ms)
-               (= m1 (term-meta v1)) (is-finite-meta m1)
-               (= m2 (term-meta v2)) (is-finite-meta m2)
+               (= m1 (term-meta v1)) (= m2 (term-meta v2))
                (stage-lt m2 m1))
               ((let inner (Ternary $Hsv h s v1))
                (let r (Binary $Multiply inner v2))
                (Candidate n r 5)) :ruleset explore)
         (rule ((= n (Ternary $Rgb r1 g1 b1))
                (FiniteFactor r1 a k) (FiniteFactor g1 b k) (FiniteFactor b1 c k)
-               (= mk (term-meta k)) (is-float mk)
-               (= ma (term-meta a)) (is-finite-meta ma)
-               (= mb (term-meta b)) (is-finite-meta mb)
-               (= mc (term-meta c)) (is-finite-meta mc))
+               (= mk (term-meta k)) (is-float mk))
               ((let base (Ternary $Rgb a b c))
                (let r (Binary $Multiply base k))
                (Candidate n r 5)) :ruleset explore)
-
-        // Eliminate sqrt in order comparisons against finite bounds:
-        // `sqrt(u) <op> r` <=> `u <op> r * r` when `u >= 0`, `r >= 0`, and `r * r` is finite.
-        // For a possibly-negative lower-stage `r`, guard the sign at `r`'s stage (`r >= 0 ? r * r : -1.0 | missing`).
-        // Unlocks `I::Disk` tile culling for `length(p - c) <= r` and avoids per-pixel `Sqrt`.
-        (rule ((= n (Binary op (Unary $Sqrt u) r)) (is-order-cmp op)
-               (= mu (term-meta u)) (is-float mu) (is-nonnegative-meta mu)
-               (= mr (term-meta r)) (is-float mr) (is-finite-meta mr) (is-nonnegative-meta mr))
-              ((let r2 (Binary $Multiply r r))
-               (CheckSqCmp n op u r2 r2)) :ruleset explore)
-        (rule ((= n (Binary op r (Unary $Sqrt u))) (is-order-cmp op)
-               (= mu (term-meta u)) (is-float mu) (is-nonnegative-meta mu)
-               (= mr (term-meta r)) (is-float mr) (is-finite-meta mr) (is-nonnegative-meta mr))
-              ((let r2 (Binary $Multiply r r))
-               (CheckSqCmp n op r2 u r2)) :ruleset explore)
-        (rule ((= n (Binary op (Unary $Sqrt u) r)) (is-lt-cmp op)
-               (= mu (term-meta u)) (is-float mu) (is-nonnegative-meta mu)
-               (= mr (term-meta r)) (is-float mr) (stage-lt mr mu) (is-finite-meta mr) (is-may-be-negative-meta mr))
-              ((let r2 (Binary $Multiply r r))
-               (let nonneg (Binary $GreaterEqual r $zero))
-               (let rhs (Choose nonneg r2 $missing))
-               (CheckSqCmp n op u rhs r2)) :ruleset explore)
-        (rule ((= n (Binary op (Unary $Sqrt u) r)) (is-gt-cmp op)
-               (= mu (term-meta u)) (is-float mu) (is-nonnegative-meta mu)
-               (= mr (term-meta r)) (is-float mr) (stage-lt mr mu) (is-finite-meta mr) (is-may-be-negative-meta mr))
-              ((let r2 (Binary $Multiply r r))
-               (let nonneg (Binary $GreaterEqual r $zero))
-               (let rhs (Choose nonneg r2 $neg_one))
-               (CheckSqCmp n op u rhs r2)) :ruleset explore)
-        (rule ((= n (Binary op r (Unary $Sqrt u))) (is-gt-cmp op)
-               (= mu (term-meta u)) (is-float mu) (is-nonnegative-meta mu)
-               (= mr (term-meta r)) (is-float mr) (stage-lt mr mu) (is-finite-meta mr) (is-may-be-negative-meta mr))
-              ((let r2 (Binary $Multiply r r))
-               (let nonneg (Binary $GreaterEqual r $zero))
-               (let lhs (Choose nonneg r2 $missing))
-               (CheckSqCmp n op lhs u r2)) :ruleset explore)
-        (rule ((= n (Binary op r (Unary $Sqrt u))) (is-lt-cmp op)
-               (= mu (term-meta u)) (is-float mu) (is-nonnegative-meta mu)
-               (= mr (term-meta r)) (is-float mr) (stage-lt mr mu) (is-finite-meta mr) (is-may-be-negative-meta mr))
-              ((let r2 (Binary $Multiply r r))
-               (let nonneg (Binary $GreaterEqual r $zero))
-               (let lhs (Choose nonneg r2 $neg_one))
-               (CheckSqCmp n op lhs u r2)) :ruleset explore)
-
-        // Lift `if cond { body } else { zero/black }` out of Sum/Max fold bodies into the fold
-        // filter so tile-based spatial culling (`I::Disk`), guards, and compaction apply.
-        (rule ((= n (Fold $Sum s j (Choose c a $black) $none d)))
-              ((let r (Fold $Sum s j a c d)) (Candidate n r 0)) :ruleset explore)
-        (rule ((= n (Fold $Sum s j (Choose c $black b) $none d)))
-              ((let nc (Unary $Not c))
-               (let r (Fold $Sum s j b nc d)) (Candidate n r 0)) :ruleset explore)
-        (rule ((= n (Fold $Sum s j (Choose c a $zero) $none d)))
-              ((let r (Fold $Sum s j a c d)) (Candidate n r 0)) :ruleset explore)
-        (rule ((= n (Fold $Sum s j (Choose c $zero b) $none d)))
-              ((let nc (Unary $Not c))
-               (let r (Fold $Sum s j b nc d)) (Candidate n r 0)) :ruleset explore)
-        (rule ((= n (Fold $Max s j (Choose c a $black) $none $none)) (= ma (term-meta a)) (is-color ma))
-              ((let r (Fold $Max s j a c $none)) (Candidate n r 0)) :ruleset explore)
-        (rule ((= n (Fold $Max s j (Choose c $black b) $none $none)) (= mb (term-meta b)) (is-color mb))
-              ((let nc (Unary $Not c))
-               (let r (Fold $Max s j b nc $none)) (Candidate n r 0)) :ruleset explore)
-
-        // Pure boolean ring-to-squared-disk rewrites for `abs(sqrt(u) - c) <= w`
-        // (all `c, w >= 0`) and `abs(sqrt(u) - c) < w` (when `w <= c`).
-        // Eliminates `sqrt`, `abs`, and `subtract` everywhere (Shockwave, Ball,
-        // LlmRingParticles) and exposes `u < (c + w)^2` to trailing-filter `I::Disk`.
-        (rule ((= n (Binary $LessEqual (Unary $Abs (Binary $Subtract (Unary $Sqrt u) c)) w))
-               (= mu (term-meta u)) (is-nonnegative-meta mu)
-               (= mc (term-meta c)) (is-low-stage mc) (is-finite-meta mc) (is-nonnegative-meta mc)
-               (= mw (term-meta w)) (is-low-stage mw) (is-finite-meta mw) (is-nonnegative-meta mw))
-              ((let hi (Binary $Add c w))
-               (let hi2 (Binary $Multiply hi hi))
-               (let diff (Binary $Subtract c w))
-               (let lo (Binary $Max $zero diff))
-               (let lo2 (Binary $Multiply lo lo))
-               (let outer (Binary $LessEqual u hi2))
-               (let inner (Binary $GreaterEqual u lo2))
-               (let r (Choose outer inner $no))
-               (CheckDiskBound n hi2 r)) :ruleset explore)
-        (rule ((= n (Binary $Less (Unary $Abs (Binary $Subtract (Unary $Sqrt u) c)) w))
-               (= mu (term-meta u)) (is-nonnegative-meta mu)
-               (= mc (term-meta c)) (is-low-stage mc) (is-finite-meta mc) (is-nonnegative-meta mc)
-               (= mw (term-meta w)) (is-low-stage mw) (is-finite-meta mw) (is-nonnegative-meta mw)
-               (is-entirely-le-meta mw mc))
-              ((let hi (Binary $Add c w))
-               (let hi2 (Binary $Multiply hi hi))
-               (let lo (Binary $Subtract c w))
-               (let lo2 (Binary $Multiply lo lo))
-               (let outer (Binary $Less u hi2))
-               (let inner (Binary $Greater u lo2))
-               (let r (Choose outer inner $no))
-               (CheckDiskBound n hi2 r)) :ruleset explore)
-
-        // Swapped-coordinate symmetry in symmetric `abs(a) <= r && abs(b) <= r` guards
-        // (e.g., Snowflakes' `Three` orientation swap before the box test).
-        (rule ((= n (Choose (Binary $LessEqual (Unary $Abs (Choose s b a)) r)
-                            (Choose (Binary $LessEqual (Unary $Abs (Choose s a b)) r) rest $no)
-                            $no))
-               (= ma (term-meta a)) (is-float ma) (= mb (term-meta b)) (is-float mb)
-               (= mr (term-meta r)) (is-float mr) (= ms (term-meta s)) (is-low-stage ms))
-              ((let aa (Unary $Abs a))
-               (let ab (Unary $Abs b))
-               (let ca (Binary $LessEqual aa r))
-               (let cb (Binary $LessEqual ab r))
-               (let inner (Choose cb rest $no))
-               (let res (Choose ca inner $no))
-               (Candidate n res 0)) :ruleset explore)
 
         // Box-to-disk outer spatial bound on reductions (`Sum`, `Min`, `Max`, `First`, `Last`):
         // `abs(x - cx) <= rx && abs(y - cy) <= ry && rest` implies
@@ -3327,8 +3224,8 @@ oatlog::compile_egraph_strict!(
                (= dx (Binary $Subtract x cx)) (= dy (Binary $Subtract y cy))
                (= mx (term-meta x)) (is-stage4 mx) (= my (term-meta y)) (is-stage4 my)
                (= mcx (term-meta cx)) (is-low-stage mcx) (= mcy (term-meta cy)) (is-low-stage mcy)
-               (= mrx (term-meta rx)) (is-low-stage mrx) (is-finite-meta mrx) (is-nonnegative-meta mrx)
-               (= mry (term-meta ry)) (is-low-stage mry) (is-finite-meta mry) (is-nonnegative-meta mry))
+               (= mrx (term-meta rx)) (is-low-stage mrx) (is-nonnegative-meta mrx)
+               (= mry (term-meta ry)) (is-low-stage mry) (is-nonnegative-meta mry))
               ((let dx2 (Binary $Multiply dx dx))
                (let dy2 (Binary $Multiply dy dy))
                (let d2 (Binary $Add dx2 dy2))
@@ -3338,7 +3235,7 @@ oatlog::compile_egraph_strict!(
                (let disk (Binary $LessEqual d2 r2))
                (let outer (Choose disk f $no))
                (let r (Fold op s j body outer d))
-               (CheckDiskBound n r2 r)) :ruleset explore)
+               (Candidate n r 1)) :ruleset explore)
         (rule ((= n (Fold op s j body (Choose g f $no) d)) (is-disk-reducer op)
                (= mg (term-meta g)) (is-low-stage mg)
                (= f (Choose (Binary $LessEqual (Unary $Abs dx) rx)
@@ -3347,8 +3244,8 @@ oatlog::compile_egraph_strict!(
                (= dx (Binary $Subtract x cx)) (= dy (Binary $Subtract y cy))
                (= mx (term-meta x)) (is-stage4 mx) (= my (term-meta y)) (is-stage4 my)
                (= mcx (term-meta cx)) (is-low-stage mcx) (= mcy (term-meta cy)) (is-low-stage mcy)
-               (= mrx (term-meta rx)) (is-low-stage mrx) (is-finite-meta mrx) (is-nonnegative-meta mrx)
-               (= mry (term-meta ry)) (is-low-stage mry) (is-finite-meta mry) (is-nonnegative-meta mry))
+               (= mrx (term-meta rx)) (is-low-stage mrx) (is-nonnegative-meta mrx)
+               (= mry (term-meta ry)) (is-low-stage mry) (is-nonnegative-meta mry))
               ((let dx2 (Binary $Multiply dx dx))
                (let dy2 (Binary $Multiply dy dy))
                (let d2 (Binary $Add dx2 dy2))
@@ -3359,7 +3256,7 @@ oatlog::compile_egraph_strict!(
                (let inner (Choose disk f $no))
                (let outer (Choose g inner $no))
                (let r (Fold op s j body outer d))
-               (CheckDiskBound n r2 r)) :ruleset explore)
+               (Candidate n r 1)) :ruleset explore)
 
         // Factor loop-invariant multipliers and divisors out of Sum folds.
         (rule ((= n (Binary $Multiply a (Binary $Divide b c))) (!= b $one)
@@ -3410,11 +3307,6 @@ oatlog::compile_egraph_strict!(
         // each `BodyRoot` using `:best` premises so it can fire at any point in
         // saturation without multi-enode fanout.
         (ruleset spec_cands)
-        (ruleset spec_subst)
-        (ruleset loops)
-        (ruleset black_scans)
-        (ruleset affine)
-        (ruleset cull)
 
         (relation ActiveRoot (Term))
         (relation BodyRoot (Term))
@@ -3484,32 +3376,96 @@ oatlog::compile_egraph_strict!(
                (= mb (term-meta b)) (is-stage1-guard-var b mb)
                (= ma (term-meta a)) (is-stage0-meta ma))
               ((GuardCand r b $zero)) :ruleset spec_cands)
-
-        // Materialize specialized fast paths directly inside `oatlog` via
-        // `(subst-best-term r g val)`.
-        (rule ((GuardCand r g val))
-              ((let fast (subst-best-term r g val))
-               (SpecResult g val r fast))
-              :ruleset spec_subst)
-
-        // First-class custom Rust rulesets for whole-graph passes that operate
-        // directly on `Theory` (`loops`, `black_scans`, `affine`, `cull`).
-        (custom-rule "crate::loops::run_loops_rule" :ruleset loops)
-        (custom-rule "crate::loops::run_black_scans_rule" :ruleset black_scans :triggers (ScanSig))
-        (custom-rule "crate::affine::run_affine_rule" :ruleset affine)
-        (custom-rule "crate::cull::run_cull_rule" :ruleset cull)
-
-        (schedule release_spec
-            (clear BodyRoot ColorReach GuardCand SpecResult))
-
-        (schedule release_explore
-            (clear ActiveRoot under Estimate Compute count-of contributions
-                   Extremum Zero Factor Exponential FiniteFactor
-                   Candidate CheckAffine CheckZero CheckScale CheckProduct StageShift
-                   CheckExpSplit CheckSqCmp CheckDiskBound NonEmptyFold
-                   Raise RaiseNeg RequiredPower raised Threshold At AtValue PixelSelect Product))
     )
 );
+
+impl Theory {
+    /// Materialize specialized fast paths for every pending `GuardCand` via
+    /// `subst_best_term` and insert them into `SpecResult`.
+    pub fn step_spec_subst(&mut self, interner: &mut SearchInterner) {
+        let cands: Vec<(Applied<Term>, Applied<Term>, Applied<Term>)> =
+            self.guard_cand_.iter_all().collect();
+        if cands.is_empty() {
+            return;
+        }
+        for (r, g, val) in cands {
+            let fast = self.subst_best_term(r, &[(g, val)]);
+            self.insert_spec_result((g, val, r, fast));
+        }
+        self.canonicalize(interner);
+    }
+    /// Run one incremental loop-tightening pass and canonicalize.
+    pub fn step_loops(&mut self, interner: &mut SearchInterner) -> bool {
+        crate::loops::run_loops_rule(self, interner);
+        self.canonicalize(interner)
+    }
+
+    /// Run one incremental black-`ScanSig` elimination pass and canonicalize.
+    pub fn step_black_scans(&mut self, interner: &mut SearchInterner) -> bool {
+        if self.scan_sig_.len() == 0 {
+            return false;
+        }
+        crate::loops::run_black_scans_rule(self, interner);
+        self.canonicalize(interner)
+    }
+
+    /// Run one incremental affine-distribution pass without canonicalizing yet
+    /// (allowing the caller to pause `best_term` before canonicalization).
+    pub fn run_affine_unions(&mut self, interner: &mut SearchInterner) -> bool {
+        crate::affine::run_affine_rule(self, interner)
+    }
+
+    /// Run one incremental affine-distribution pass and canonicalize.
+    pub fn step_affine(&mut self, interner: &mut SearchInterner) -> bool {
+        if !crate::affine::run_affine_rule(self, interner) {
+            return false;
+        }
+        self.canonicalize(interner)
+    }
+
+    /// Run one incremental stencil/guard/prefix-packing pass and canonicalize.
+    pub fn step_cull(&mut self, interner: &mut SearchInterner) -> bool {
+        crate::cull::run_cull_rule(self, interner);
+        self.canonicalize(interner)
+    }
+
+    /// Release scratch relations used by stage-1 conditional specialization.
+    pub fn run_release_spec(&mut self, _interner: &mut SearchInterner) {
+        self.release_body_root();
+        self.release_color_reach();
+        self.release_guard_cand();
+        self.release_spec_result();
+    }
+
+    /// Release scratch relations used by equality saturation exploration.
+    pub fn run_release_explore(&mut self, _interner: &mut SearchInterner) {
+        self.release_active_root();
+        self.release_under();
+        self.release_estimate();
+        self.release_compute();
+        self.release_count_of();
+        self.release_contributions();
+        self.release_extremum();
+        self.release_zero();
+        self.release_exp_need();
+        self.release_factor();
+        self.release_exponential();
+        self.release_finite_factor();
+        self.release_candidate();
+        self.release_check_zero();
+        self.release_check_scale();
+        self.release_check_exp_split();
+        self.release_non_empty_fold();
+        self.release_raise();
+        self.release_raise_neg();
+        self.release_required_power();
+        self.release_raised();
+        self.release_threshold();
+        self.release_at();
+        self.release_at_value();
+        self.release_pixel_select();
+    }
+}
 
 /// Incremental head cost for `(best-enode Term :analysis term-meta :cost "term_best_cost")`.
 #[inline]

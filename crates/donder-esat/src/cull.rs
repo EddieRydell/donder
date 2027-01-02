@@ -9,7 +9,7 @@ use crate::{
         collect_term_list_shapes, context_bounds_impl, expand_term_list, lift_shape_enode,
         make_term_list, ternary_range_impl, unary_range_impl,
     },
-    runtime::{Applied, EclassProvider, Relation, Slot, SlotMapId, TimeStamp},
+    runtime::{Applied, EclassProvider, Relation, Slot, SlotMapId},
 };
 use donder_language::{
     ir::{Constant, Reducer},
@@ -116,7 +116,7 @@ fn subtree_shape_hash(
 /// canonical `Fold` e-classes reachable from `ActiveRoot`, reading chosen
 /// representatives directly from incremental `theory.best_term(...)` without
 /// running a Bellman-Ford pass.
-pub(crate) fn run_cull_rule(theory: &mut Theory, _since: TimeStamp, interner: &mut SearchInterner) {
+pub(crate) fn run_cull_rule(theory: &mut Theory, interner: &mut SearchInterner) {
     if theory.fold_.len() == 0 {
         return;
     }
