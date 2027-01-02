@@ -48,20 +48,19 @@ The guide includes working examples of both workflows.
 
 ## Writing the sequence
 
-A clip plays one effect on one target over a span of time:
+A clip plays one effect on one target over a span of time (`layer` defaults to
+the first layer, `scope` defaults to `PerFixture`, and names are only needed on
+clips bound by an automation):
 
 ```text
-Clip {
-  name: chorus_pulse,
-  description: "Big hit on the drop.",
+Effect {
   target: desk_leg_left,
-  placement: Timed { start: 67.82798s, duration: 9.960629s },
-  content: Effect {
-    layer: hue_shift,
-    scope: WholeTarget,
-    effect: effects.MarkPulse,
-    params: { beats: marks_2, accent: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] } },
-  },
+  start: 67.82798s,
+  duration: 9.960629s,
+  layer: hue_shift,
+  scope: WholeTarget,
+  effect: effects.MarkPulse,
+  params: { beats: marks_2, accent: #ffffff },
 }
 ```
 
@@ -69,26 +68,27 @@ Clip {
   times in the sequence's mark collections; mark-driven effects such as
   `MarkPulse` take a collection by name (`beats: marks_2`) and react to every
   mark inside the clip.
-- `layer` is one of the sequence's layers. Layers are combined by the graph, so a
-  clip on `hue_shift` passes through the `HueMap` and `HueShift` operators before
-  the root node.
-- `scope: WholeTarget` treats the target as one strip; `PerFixture` plays the
-  effect on each strip of a group separately.
-- `params` lists only the parameters that differ from the effect's defaults, in
-  the order the effect declares them. Enum values are option names
-  (`gradient_mode: AcrossItems`), gradients are lists of `(position, color)`
-  pairs, curves lists of `(position, value)` pairs.
-- Clip names are unique in the sequence. An automation clip is a clip whose
-  `content: Automation { curve, bindings }` drives parameters while it plays; its
-  bindings name clips (`ClipParam { clip, param }`) and operator nodes
-  (`NodeParam { node, param }`) by name.
+- `layer` is one of the sequence's layers (omitted for the first/default layer).
+  Layers are combined by the graph, so a clip on `hue_shift` passes through the
+  `HueMap` and `HueShift` operators before the root node.
+- `scope: WholeTarget` treats the target as one strip; `PerFixture` (the
+  default, omitted on save) plays the effect on each strip of a group separately.
+- `params` lists only required parameters and those that differ from the
+  effect's defaults, in the order the effect declares them. Enum values are
+  option names (`gradient_mode: AcrossItems`), solid linear-RGB gradients are
+  `#rrggbb`, multi-stop linear-RGB gradients are `Gradient[(position, color), ...]`,
+  and straight-segment curves are `Curve[(position, value), ...]`.
+- Named clips (`Effect name { ... }`) are unique in the sequence. An automation
+  clip (`Automation { target, start, duration, curve, bindings }`) drives
+  parameters while it plays; its bindings name clips (`ClipParam { clip, param }`)
+  and operator nodes (`NodeParam { node, param }`) by name.
 
 The documents are strict so the Donder app and the text always agree. Write
-every field of a record in the order the existing ones use, with `none` for an
-absent value; copy a neighboring clip as your template. There are no comments in
-these documents: put notes in `description` fields. `1` and `1.0` are
-interchangeable wherever a number goes, durations end in `s`, distances in `m`,
-colors are lowercase hex. Names are `snake_case`, types and options
+fields in the order the existing ones use (fields with schema defaults like
+`description: none` or `scope: PerFixture` may be omitted). There are no
+comments in these documents: put notes in `description` fields. `1` and `1.0`
+are interchangeable wherever a number goes, durations end in `s`, distances in
+`m`, colors are lowercase hex. Names are `snake_case`, types and options
 `PascalCase`.
 
 ## Writing effects and operators

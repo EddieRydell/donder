@@ -6,8 +6,7 @@ use crate::setup::ImportError;
 use camino::Utf8PathBuf;
 use donder_language::surface::{ParamDecl, ParamRange};
 use donder_language::{
-    TargetScope, values::Color, values::Curve, values::CurvePoint, values::Gradient,
-    values::Identifier, values::Type,
+    TargetScope, values::Color, values::Curve, values::CurvePoint, values::Gradient, values::Type,
 };
 use donder_model::{
     AssetId, Clip, ClipContent, ClipId, CurveValue, Effect, FixtureId, FontFace, GradientValue,
@@ -165,12 +164,14 @@ fn param_value(
             value
         }
         (Type::Gradient, Value::Gradient(gradient)) => {
-            ParamValue::Gradient(GradientValue::Literal(gradient.clone()))
+            ParamValue::Gradient(GradientValue::Literal(simplify_gradient(gradient)))
         }
         (Type::Array(item), Value::Gradients(list)) if **item == Type::Gradient => {
             ParamValue::Array(
                 list.iter()
-                    .map(|gradient| ParamValue::Gradient(GradientValue::Literal(gradient.clone())))
+                    .map(|gradient| {
+                        ParamValue::Gradient(GradientValue::Literal(simplify_gradient(gradient)))
+                    })
                     .collect(),
             )
         }
@@ -227,12 +228,60 @@ fn param_value(
     })
 }
 
+/// Collapse constant or redundant interior flat stops in an imported gradient.
+fn simplify_gradient(gradient: &Gradient) -> Gradient {
+    let stops = &gradient.stops;
+    if stops.len() <= 1 {
+        return gradient.clone();
+    }
+    let first_color = stops[0].color;
+    if stops.iter().all(|stop| stop.color == first_color) {
+        return Gradient {
+            space: donder_language::values::GradientSpace::LinearRgb,
+            stops: vec![donder_language::values::GradientStop {
+                position: 0.0,
+                color: first_color,
+            }],
+        };
+    }
+    let mut simplified = Vec::with_capacity(stops.len());
+    for (index, stop) in stops.iter().enumerate() {
+        let redundant = index > 0
+            && index + 1 < stops.len()
+            && stops[index - 1].color == stop.color
+            && stops[index + 1].color == stop.color;
+        if !redundant {
+            simplified.push(stop.clone());
+        }
+    }
+    Gradient {
+        space: gradient.space,
+        stops: simplified,
+    }
+}
+
+fn matches_default(param: &ParamDecl, value: &ParamValue) -> bool {
+    let Some(default) = &param.default else {
+        return false;
+    };
+    match (value, default) {
+        (ParamValue::Int(a), donder_language::values::Value::Int(b)) => a == b,
+        (ParamValue::Float(a), donder_language::values::Value::Float(b)) => {
+            a.to_bits() == b.to_bits()
+        }
+        (ParamValue::Bool(a), donder_language::values::Value::Bool(b)) => a == b,
+        (ParamValue::Color(a), donder_language::values::Value::Color(b)) => a == b,
+        (ParamValue::Enum { option, fields }, donder_language::values::Value::Enum(def)) => {
+            option == def && fields.is_empty()
+        }
+        _ => false,
+    }
+}
+
 /// The clip `spec` describes, of the library effect `definition`.
 pub(crate) fn clip(
     spec: &ClipSpec,
     id: ClipId,
-    name: Identifier,
-    description: String,
     layer: LayerId,
     definition: (ScriptId, &[ParamDecl]),
     assets: &HashMap<Utf8PathBuf, AssetId>,
@@ -244,17 +293,16 @@ pub(crate) fn clip(
             .iter()
             .find(|param| param.name.as_str() == *param_name)
             .ok_or_else(|| mismatch(spec.effect, param_name, "has no parameter"))?;
-        params.insert(
-            param.name.clone(),
-            param_value(spec.effect, param, value, assets)?,
-        );
+        let resolved = param_value(spec.effect, param, value, assets)?;
+        if !matches_default(param, &resolved) {
+            params.insert(param.name.clone(), resolved);
+        }
     }
     // Written in the definition's order.
     params.sort_by_cached_key(|name, _| declarations.iter().position(|param| &param.name == name));
     Ok(Clip {
         id,
-        name,
-        description: Some(description),
+        name: None,
         target: spec.target,
         placement: Placement::Timed {
             start: donder_language::DonderTime(spec.start),

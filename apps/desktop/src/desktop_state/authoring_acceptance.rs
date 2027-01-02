@@ -1600,7 +1600,7 @@ fn live_input_editors_author_devices_and_consoles_and_roundtrip() {
     let jam = fs_err::read_to_string(root.join("consoles/jam.data.donder")).unwrap();
     assert!(jam.contains("devices.keyboard.hit"));
     let live = fs_err::read_to_string(root.join("consoles/live.data.donder")).unwrap();
-    assert!(live.contains("name: flash"));
+    assert!(live.contains("Effect flash {"));
     assert!(live.contains("copies: 3"));
     assert!(live.contains("length: Fixed { duration: 0.5s }"));
 }

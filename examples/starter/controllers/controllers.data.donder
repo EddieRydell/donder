@@ -1,5 +1,4 @@
 Controller output_controller {
-  description: none,
   protocol: E131 {
     sender_name: "Donder Thirty Output Controller",
     bind_address: "0.0.0.0",
@@ -9,6 +8,6 @@ Controller output_controller {
     universes: 30,
     channels: 339,
     fseq_channel: 1,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }

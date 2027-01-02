@@ -21,7 +21,7 @@ pub use printer::{ListSplice, list_item, print, print_spliced, print_value};
 pub use schema::{
     Choice, DESCRIPTION_FIELD, Data, Decoder, Definition, FieldReader, Fields, LAYERS_SCOPE,
     Meters, NAME_FIELD, NO_SPAN, Name, Params, Path, ROOT_NODE, Record, Reference, Refers, Schema,
-    Shape, declaration, decode_record, field, record, spanned, variant,
+    Shape, declaration, decode_record, field, named, record, spanned, typed_list, variant,
 };
 pub use tree::{
     DataDeclaration, DataDocument, DataField, DataImport, DataValue, Spanned, is_pascal_case,

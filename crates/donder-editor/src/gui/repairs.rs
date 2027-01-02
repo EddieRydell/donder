@@ -80,7 +80,7 @@ impl Group {
 /// value with the clip it belongs to, a route by its fixture.
 fn name(project: &DonderProject, site: &Site) -> Option<String> {
     let member = match project.member(site)? {
-        MemberRef::Clip(clip) => Some(clip.name.as_str().to_string()),
+        MemberRef::Clip(clip) => clip.name.as_ref().map(|name| name.as_str().to_string()),
         MemberRef::Marks(marks) => Some(marks.name.as_str().to_string()),
         MemberRef::LayoutItem(item) => Some(item.name.as_str().to_string()),
         MemberRef::Route(route) => project

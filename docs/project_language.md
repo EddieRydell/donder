@@ -14,10 +14,15 @@ documents into the typed `DonderProject`, which is authoritative from then on.
    field the text holds, including names and descriptions, can be shown and
    edited in the GUI, and the GUI stores nothing the text omits.
 2. **Canonical tokens.** A state has exactly one canonical sequence of tokens,
-   which saving prints. Whitespace, line breaks and the spelling of numbers are
-   the only freedom, and saving normalizes them: `1` in a float field saves as
-   `1.0`, `0.60` as `0.6`, `1.50s` as `1.5s`. Saving never changes anything else
-   you wrote: not the order of fields, not an explicit value.
+   which saving prints. Whitespace, line breaks, number spellings and explicitly
+   written default fields or expanded forms are normalized on save: `1` in a
+   float field saves as `1.0`, `0.60` as `0.6`, `1.50s` as `1.5s`, default
+   fields (`description: none`, `space: LinearRgb`, all-zero `tensions`, default
+   `layer`/`scope`/parameters, empty `params`/`played`/`bindings`) are omitted,
+   and linear-RGB gradients, straight-segment curves and unlabeled instant marks
+   save in their compact forms (`#rrggbb`, `Gradient[...]`, `Curve[...]`, `4s`).
+   Saving never changes anything else you wrote: not the order of fields, not a
+   non-default value.
 3. **One schema.** The Rust document types in
    `crates/donder-project-io/src/document/types.rs` are the schema. Their
    `#[derive(Data)]` (`crates/donder-data-derive`) generates decoding, encoding
@@ -86,8 +91,10 @@ import       = "import" name "from" path ("," path)* ";"
 declaration  = TypeName name record_body
 record_body  = "{" (field ("," field)* ","?)? "}"
 field        = name ":" value
-value        = literal | reference | list | tuple | record | map
+value        = literal | reference | list | typed_list | tuple | record | named | map
 record       = TypeName record_body?        -- a fieldless variant is its bare name
+named        = TypeName name record_body    -- a named clip inside a sequence or console
+typed_list   = TypeName list                -- e.g. Gradient[...], Curve[...]
 list         = "[" (value ("," value)* ","?)? "]"
 tuple        = "(" value "," value ("," value)* ")"
 map          = "{" (name ":" value ("," name ":" value)* ","?)? "}"
@@ -101,16 +108,24 @@ variants both start with their type name: a field of type `Port` holds
 `Port { ... }`, and a field whose type has several variants holds whichever one
 it is, such as `E131 { ... }` or `Donder { ... }`. A variant without fields is
 its bare name, `Multicast`, never `Multicast {}`; a record always has its
-braces. An effect parameter's enum option is written the same way: `Forward`,
-or `FixedTime { revolution_time_ms: 250.0 }` for an option with fields. A `map`
-appears only for effect and operator parameter values, whose keys are the
-definition's parameter names.
+braces. Clips in a sequence or console are flattened to `Effect { ... }` /
+`Effect name { ... }` and `Automation { ... }` / `Automation name { ... }`.
+Inline straight-segment curves and linear-RGB gradients use `typed_list`
+shorthand (`Curve[(0.0, 1.0), (1.0, 0.0)]`, `Gradient[(0.0, #fff4d6), (1.0, #ff2a00)]`),
+and a single-stop linear-RGB gradient at `0.0` is written as a bare color
+(`#ffffff`). An effect parameter's enum option is written the same way as a
+variant: `Forward`, or `FixedTime { revolution_time_ms: 250.0 }` for an option
+with fields. A `map` appears only for effect and operator parameter values,
+whose keys are the definition's parameter names.
 
-**Everything is explicit.** Every field of a record is written, in schema order.
-An optional value is the value or `none`. Because nothing is implied, an explicit
-value can never be dropped by a save, and a document reads fully without knowing
-any defaults. Writing fields out of order is an error, never a silent
-reordering. Lists keep their order, which is meaningful and is the GUI's order.
+**Schema order with canonical defaults.** Fields of a record are written in
+schema order; writing fields out of order is an error, never a silent
+reordering. Fields with a schema default (`description: none`, `audio: none`,
+an effect's default layer or `scope: PerFixture`, empty `params`/`played`/`bindings`,
+`space: LinearRgb`, all-zero `tensions`, and effect or operator parameters equal
+to their definition's declared default) are accepted if written explicitly and
+omitted on save. Lists keep their order, which is meaningful and is the GUI's
+order.
 
 A trailing comma is accepted everywhere, and the printer writes one after the
 last item of every multi-line record, map or list.
@@ -123,11 +138,14 @@ does not also report the fields the error swallowed.
 
 **Every object other objects refer to has a name**: controllers, input
 devices, controls, the layout, fixtures, groups, fixture definitions, fixture
-shapes, sequences, layers, clips (automation clips among them), mark collections,
+shapes, sequences, layers, console clips, named sequence clips, mark collections,
 graph operator nodes, consoles, curves and gradients. The name is the object's
-only identity: references use it, and the GUI shows and edits it. Objects
-nothing refers to (routes, edges, console events) have no name. No document contains a numeric ID; loading assigns session
-identities in document order.
+only identity: references use it, and the GUI shows and edits it. Sequence
+clips need a name only when an automation clip binds one of their parameters
+(the GUI names a clip automatically when you bind it, and allows naming or
+clearing any sequence clip). Objects nothing refers to (routes, edges, console
+events, unnamed sequence clips) have no name. No document contains a numeric ID;
+loading assigns session identities in document order.
 
 | Object | Unique within |
 | --- | --- |
@@ -136,7 +154,7 @@ identities in document order.
 | Fixture shapes | their fixture definition |
 | Ports | their controller |
 | Controls | their input device |
-| Layers; graph nodes and `root` together; clips; mark collections | their sequence |
+| Layers; graph nodes and `root` together; named clips; mark collections | their sequence |
 | Layers; graph nodes and `root` together; clips; live mark collections | their console |
 
 An edge leaving a layer names it `layers.layer` and the root node is named
@@ -229,8 +247,7 @@ import sequences from <sequences/empty.data.donder>, <sequences/layer_test.data.
 import consoles from <consoles/jam.data.donder>;
 
 Project starter {
-  format: 11,
-  description: none,
+  format: 12,
   layout: layouts.outputs_layout,
   routes: [
     Route {
@@ -252,7 +269,7 @@ Project starter {
 | Field | Type |
 | --- | --- |
 | `format` | integer, the current format marker |
-| `description` | `Option<string>` |
+| `description` | `Option<string>` (omitted when `none`) |
 | `layout` | a `Layout` reference: the project's one layout |
 | `routes` | `[Route]`, how the layout's fixtures are wired to the controllers |
 
@@ -275,7 +292,6 @@ the project; a sequence document imports the ones it uses.
 
 ```text
 Controller output_controller {
-  description: none,
   protocol: E131 {
     sender_name: "Donder Thirty Output Controller",
     bind_address: "0.0.0.0",
@@ -285,20 +301,19 @@ Controller output_controller {
     universes: 30,
     channels: 339,
     fseq_channel: 1,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
 Controller dig_quad {
-  description: none,
   protocol: Donder {
     device: "b0cbd8030790",
-    ports: [DonderPort { name: "port_1", description: none, output: 1, slots: 450 }],
+    ports: [DonderPort { name: "port_1", output: 1, slots: 450 }],
   },
 }
 ```
 
-- `Controller`: `description`, `protocol`.
+- `Controller`: optional `description`, `protocol`.
 - `protocol` is one of:
   - `E131 { sender_name, bind_address, priority, mode, start_universe,
     universes, channels, fseq_channel, ports: [Port] }` with `mode` either `Multicast` or
@@ -323,8 +338,8 @@ Controller dig_quad {
 - Ports are the controller's physical outputs, in the order its channels fill
   them. A port's `name` is free text, as the controller itself names the
   output (`"7"`, `"1A"`), unique within the controller; routes name it.
-  - `Port`: `name` and `description`.
-  - `DonderPort`: `name`, `description`, `output` (the Donder controller's
+  - `Port`: `name` and optional `description`.
+  - `DonderPort`: `name`, optional `description`, `output` (the Donder controller's
     physical output, from 1) and `slots`. Each is its own channel stream.
 - A port's pixel count is the sum of the routes on it; nothing stores it.
 
@@ -335,23 +350,23 @@ InputDevice keyboard {
   description: "The computer keyboard, for playing the jam console.",
   driver: Keyboard,
   controls: [
-    Button { name: kick, description: none, input: Key { code: KeyA } },
-    Button { name: swell, description: none, input: Key { code: KeyS } },
-    Button { name: boost, description: none, input: Key { code: KeyD } },
+    Button { name: kick, input: Key { code: KeyA } },
+    Button { name: swell, input: Key { code: KeyS } },
+    Button { name: boost, input: Key { code: KeyD } },
     Button { name: tap, description: "Tap along to the beat.", input: Key { code: Space } },
   ],
 }
 ```
 
-- `InputDevice`: `description`, `driver`, `controls`. Every input device the
+- `InputDevice`: optional `description`, `driver`, `controls`. Every input device the
   project's documents declare is one its consoles can play from.
 - `driver` is `Keyboard`, the computer keyboard; `Midi { port }`, the MIDI
   input ports whose name contains `port`, ignoring case, or every port when it
   is `none`; or `Osc { port }`, OSC messages sent over UDP to `port`, from 1 to
   65535, on every network interface. No two OSC devices of a project share
   a port.
-- A control is `Button { name, description, input }`, pressed or released, or
-  `Axis { name, description, input }`, a position from 0 to 1.
+- A control is `Button { name, [description], input }`, pressed or released, or
+  `Axis { name, [description], input }`, a position from 0 to 1.
 - A keyboard button's `input` is `Key { code }`. `code` is a key by its browser
   `KeyboardEvent.code` name: `KeyA` to `KeyZ`, `Digit0` to `Digit9`, `F1` to
   `F12`, `Space`, `Enter`, `Tab`, `Escape`, `Backspace`, `ArrowUp`,
@@ -391,13 +406,11 @@ opens in its own editor.
 
 ```text
 Layout outputs_layout {
-  description: none,
   root: [all_outputs],
   items: [
-    Group { name: all_outputs, description: none, members: [output_01] },
+    Group { name: all_outputs, members: [output_01] },
     Fixture {
       name: output_01,
-      description: none,
       definition: fixtures.vertical_113,
       transform: Transform {
         position: (0m, 0m, 0m),
@@ -409,7 +422,6 @@ Layout outputs_layout {
 }
 
 FixtureDefinition vertical_113 {
-  description: none,
   shapes: [
     Shape {
       name: vertical_strip,
@@ -504,49 +516,39 @@ edits them.
 
 ```text
 Sequence layer_test {
-  description: none,
   duration: 249.753832s,
   frame_rate: 144,
-  audio: none,
   marks: [
     MarkCollection {
       name: wipe_marks,
-      description: none,
       color: #45b7ff,
-      times: [(4s, 0s), (5s, 0s), (6s, 0s), (7s, 0s)],
+      times: [4s, 5s, 6s, 7s],
     },
   ],
   layers: [
-    Layer { name: default, description: none, color: #38bdf8, enabled: true },
-    Layer { name: glow, description: none, color: #e0414f, enabled: true },
+    Layer { name: default, color: #38bdf8, enabled: true },
+    Layer { name: glow, color: #e0414f, enabled: true },
   ],
   clips: [
-    Clip {
-      name: pulse,
-      description: none,
+    Effect {
       target: all_outputs,
-      placement: Timed { start: 58.971401s, duration: 1s },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.ember_core_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.971401s,
+      duration: 1s,
+      scope: WholeTarget,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.ember_core_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: automation,
-      description: none,
+    Automation {
       target: all_outputs,
-      placement: Timed { start: 0s, duration: 249.753832s },
-      content: Automation {
-        curve: Curve { points: [(0.0, 0.505), (0.103248, 0.787)], tensions: [0.0] },
-        bindings: [
-          Bound { binding: NodeParam { node: dim, param: amount }, window: (0.0, 1.0) },
-        ],
-      },
+      start: 0s,
+      duration: 249.753832s,
+      curve: Curve[(0.0, 0.505), (0.103248, 0.787)],
+      bindings: [
+        Bound { binding: NodeParam { node: dim, param: amount }, window: (0.0, 1.0) },
+      ],
     },
   ],
   graph: Graph {
@@ -557,7 +559,6 @@ Sequence layer_test {
       OperatorNode {
         name: dim,
         operator: operators.Dim,
-        params: {},
         position: (815.0807, -62.519207),
       },
     ],
@@ -570,47 +571,59 @@ Sequence layer_test {
 }
 ```
 
-- `Sequence`: `description`, `duration`, `frame_rate`, `audio` (a path or
-  `none`), `marks`, `layers`, `clips`, `graph`.
-- `MarkCollection`: `name`, `description`, `color`, `times`, in time order. A mark is its time and
-  duration, `(4s, 0s)`, or those and a one-line label, `(4s, 2.5s, "chorus")`, for lyric words, singers or
-  section names. A beat lasts zero; a mark must end by the sequence's end. The timeline draws a lasting mark's
-  span, and the marks inspector edits each mark's time, duration and label.
-- `Layer`: `name`, `description`, `color`, `enabled`. The first layer is the
+- `Sequence`: optional `description`, `duration`, `frame_rate`, optional `audio`
+  (a path or omitted when `none`), `marks`, `layers`, `clips`, `graph`.
+- `MarkCollection`: `name`, optional `description`, `color`, `times`, in time order.
+  An unlabeled instant mark is written as a bare duration, `4s` (reading `(4s, 0s)`
+  too); a lasting mark is `(4s, 2.5s)`, and a labeled mark is `(4s, 2.5s, "chorus")`,
+  for lyric words, singers or section names. A beat lasts zero; a mark must end by
+  the sequence's end. The timeline draws a lasting mark's span, and the marks
+  inspector edits each mark's time, duration and label.
+- `Layer`: `name`, optional `description`, `color`, `enabled`. The first layer is the
   default layer, which new clips use and which cannot be deleted. Deleting
   another layer deletes its clips.
-- `Clip`: `name`, `description`, `target`, `placement`, `content`. The target is
-  one fixture or group. An effect plays over that target. An automation uses
-  it for its timeline row and can bind several parameters.
-  `placement` is `Timed { start, duration }`, or, only for a console's effect,
-  `Played { values }` for a clip its actions play. `content` is
-  `Effect { layer, scope, effect, params }`, with `scope` `PerFixture` or
-  `WholeTarget`, or `Automation { curve, bindings }`. A binding is
-  `Bound { binding, window }`, and its target is `ClipParam { clip, param }`,
-  a parameter of a timed effect clip, or `NodeParam { node, param }`. An
-  automation clip may bind nothing.
+- `clips` holds flattened `Effect` and `Automation` entries, optionally named as
+  `Effect my_clip { ... }` or `Automation my_auto { ... }`. Sequence clips only
+  require a name when bound by an automation `ClipParam`; console clips always
+  require a name.
+  - Timed effect: `Effect [name] { target, start, duration, [layer], [scope], effect, [params] }`.
+    `layer` defaults to the first (default) layer, `scope` defaults to `PerFixture`
+    (or `WholeTarget`), and `params` defaults to `{}`.
+  - Played effect (console only): `Effect name { target, [played], [layer], [scope], effect, [params] }`,
+    where `played` defaults to `[]`.
+  - Automation: `Automation [name] { target, start, duration, curve, [bindings] }`,
+    where `bindings` defaults to `[]`. A binding is `Bound { binding, window }`,
+    and its target is `ClipParam { clip, param }`, a parameter of a named timed
+    effect clip, or `NodeParam { node, param }`.
+  - The target is one fixture or group. An effect plays over that target; an
+    automation uses it for its timeline row and can bind several parameters.
 - **Parameters are overrides.** A parameter absent from `params` follows the
-  definition's declared default, including when that default changes later; a
-  parameter present keeps its value, even if it equals the default. Values are
-  typed by the definition and written in its parameter order: ints, floats,
-  bools, colors, enum options (`Forward`, or with every one of its fields in
-  order, `FixedTime { revolution_time_ms: 250.0 }`), mark collections by name, curves and
-  gradients by reference or as literals, and arrays as lists. A literal is a
-  declaration's fields without its `description` and name, in the same form:
-  `Curve { points: [(position, value), ...], tensions: [...] }` (values in 0..1, which the
-  parameter maps onto its declared range; one tension in -1..1 per segment between points) and
-  `Gradient { space: LinearRgb, stops: [(position, #color), ...] }`. A marks value may be `none`: no collection, so the
-  effect sees no marks. New effects and operators start with `none`, and deleting
-  a collection sets the values that named it to `none`. A text is a string of at
-  most 64 characters, `"Merry Christmas"`. A font is
-  `Font { file: <fonts/sans.ttf>, height: 8 }`, a TrueType or OpenType file and
-  a line height of 1 to 256 pixels, or `none`, which draws nothing. An image is
-  `Image { file: <images/tree.png>, size: 32 }`, an image file and the longest
-  side, 1 to 256 pixels, it is scaled down to, or `none`, which is black.
+  definition's declared default, including when that default changes later;
+  writing a parameter equal to its declared default is accepted on load and
+  omitted on save. Values are typed by the definition and written in its
+  parameter order: ints, floats, bools, colors, enum options (`Forward`, or with
+  every one of its fields in order, `FixedTime { revolution_time_ms: 250.0 }`),
+  mark collections by name, curves and gradients by reference or as literals,
+  and arrays as lists. Inline literals use compact canonical forms:
+  - Straight-segment curves: `Curve[(position, value), ...]`; curves with any
+    non-zero segment tension: `Curve { points: [(position, value), ...], tensions: [...] }`
+    (values in 0..1, mapped onto the parameter's declared range; one tension in
+    -1..1 per segment between points).
+  - Solid linear-RGB gradients at `0.0`: bare `#rrggbb`; multi-stop linear-RGB
+    gradients: `Gradient[(position, #color), ...]`; non-linear-RGB gradients:
+    `Gradient { space: Oklab, stops: [(position, #color), ...] }`.
+  - A marks value may be `none`: no collection, so the effect sees no marks. New
+    effects and operators start with `none`, and deleting a collection sets the
+    values that named it to `none`. A text is a string of at most 64 characters,
+    `"Merry Christmas"`. A font is `Font { file: <fonts/sans.ttf>, height: 8 }`,
+    a TrueType or OpenType file and a line height of 1 to 256 pixels, or `none`,
+    which draws nothing. An image is `Image { file: <images/tree.png>, size: 32 }`,
+    an image file and the longest side, 1 to 256 pixels, it is scaled down to, or
+    `none`, which is black.
 - `Graph`: `nodes` and `edges`. A node is one of:
   - `LayerNode { layer, position }`, named by its layer, which appears in at
     most one node;
-  - `OperatorNode { name, operator, params, position }`;
+  - `OperatorNode { name, operator, [params], position }` (`params` omitted when empty);
   - `RootNode { position }`, named `root`, exactly one.
 
   Every node has one output, so an edge names only the input it reaches:
@@ -647,7 +660,7 @@ binding, after asking.
 
 A parameter an automation clip can drive may instead follow a curve of its
 own: its value is a curve literal or reference,
-`speed: Curve { points: [(0.0, 0.2), (1.0, 0.8)], tensions: [0.0] }`, in place of one number,
+`speed: Curve[(0.0, 0.2), (1.0, 0.8)]`, in place of one number,
 bool or option. The curve runs over the clip's own time (an operator node's
 over its sequence or console session) and maps onto the parameter as an
 automation clip's does. A parameter that follows its own curve takes no
@@ -716,49 +729,31 @@ console plays.
 Console jam {
   description: "Play the outputs live from the keyboard.",
   frame_rate: 100,
-  marks: [MarkCollection { name: beat, description: none, color: #22c55e, times: [] }],
-  layers: [Layer { name: default, description: none, color: #38bdf8, enabled: true }],
+  marks: [MarkCollection { name: beat, color: #22c55e, times: [] }],
+  layers: [Layer { name: default, color: #38bdf8, enabled: true }],
   clips: [
-    Clip {
-      name: background,
-      description: "Pulses on every tapped beat.",
+    Effect background {
       target: all_outputs,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: effects.MarkPulse,
-        params: {
-          beats: beat,
-          accent: gradients.cool_gradient,
-          pulse_shape: curves.ease_down,
-          decay_seconds: 0.01,
-        },
+      scope: WholeTarget,
+      effect: effects.MarkPulse,
+      params: {
+        beats: beat,
+        accent: gradients.cool_gradient,
+        pulse_shape: curves.ease_down,
+        decay_seconds: 0.01,
       },
     },
-    Clip {
-      name: flash,
-      description: none,
+    Effect flash {
       target: all_outputs,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: effects.Pulse,
-        params: { gradient: gradients.white_strobe_gradient, pulse_shape: curves.ease_down },
-      },
+      scope: WholeTarget,
+      effect: effects.Pulse,
+      params: { gradient: gradients.white_strobe_gradient, pulse_shape: curves.ease_down },
     },
-    Clip {
-      name: wash,
-      description: none,
+    Effect wash {
       target: all_outputs,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: effects.Pulse,
-        params: { gradient: gradients.aurora_gradient, pulse_shape: curves.center_peak },
-      },
+      scope: WholeTarget,
+      effect: effects.Pulse,
+      params: { gradient: gradients.aurora_gradient, pulse_shape: curves.center_peak },
     },
   ],
   always: [Always { clip: background, length: 4s }],
@@ -796,7 +791,7 @@ Console jam {
 }
 ```
 
-- `Console`: `description`, `frame_rate`, `marks`, `layers`, `clips`,
+- `Console`: optional `description`, `frame_rate`, `marks`, `layers`, `clips`,
   `always`, `events`, `graph`.
 - `marks` are a sequence's `MarkCollection`s with `times: []`: a console's
   collection starts empty each session and gains a mark each time a `Mark`
@@ -805,13 +800,15 @@ Console jam {
   same rules: the first layer is the default, a layer is in at most one layer
   node, there is one output node, and operator inputs on the output path are
   connected.
-- `clips` are `Clip`s. A `Timed` clip plays on the session clock from the
-  session's start; actions, `always` and `Set`s name only `Played` clips. Marks
-  values name the console's mark collections. `values` are
-  `PlayedValue { param, from, window }`:
-  each copy takes that parameter from the press that started it, `from`
-  `Velocity` or `PitchClass`, through `window`, mapped onto
-  the parameter's range as automation is.
+- `clips` are named `Effect` and `Automation` entries (`Effect flash { ... }`).
+  An `Effect` with `start` and `duration` (or an `Automation`) plays on the
+  session clock from the session's start; an `Effect` without `start`/`duration`
+  is a played clip (carrying optional `played: [PlayedValue { param, from, window }]`,
+  omitted when empty), and actions, `always` and `Set`s name only played clips.
+  Marks values name the console's mark collections. Each `PlayedValue` takes
+  that parameter from the press that started it, `from` `Velocity` or
+  `PitchClass`, through `window`, mapped onto the parameter's range as
+  automation is.
 - `always` are `Always { clip, length }`: clips that play from the session's
   start, each starting again from its beginning every `length`.
 - `On`: `happening`, `control`, `actions`. `happening` is `Press` or `Release`
@@ -863,7 +860,7 @@ AudioCurve {
   floor: 0.0,
   invert: false,
   offset: 0.0,
-  response: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
+  response: Curve[(0.0, 0.0), (1.0, 1.0)],
 }
 ```
 
@@ -896,26 +893,26 @@ one bend factor in -1 to 1 for each segment between adjacent points
 (`points.len().saturating_sub(1)`). Zero is a straight line, positive bows
 upward toward higher values, negative bows downward, and exact ±1.0 is a true
 stair step (holding one endpoint's value across the segment and jumping
-vertically at the other). A curve parameter
-declares its range (`curve in 0.0..100.0`) and maps a curve's values onto it
-when the curve is bound, so any curve fits any curve parameter.
+vertically at the other). `tensions` is omitted when every segment is straight
+(`0.0`), and inline straight-segment curves use `Curve[(x, y), ...]`. A curve
+parameter declares its range (`curve in 0.0..100.0`) and maps a curve's values
+onto it when the curve is bound, so any curve fits any curve parameter.
 
 ```text
 Curve ease_down {
-  description: none,
   points: [(0.0, 1.0), (1.0, 0.0)],
   tensions: [-0.275],
 }
 
 Gradient warm_gradient {
-  description: none,
-  space: LinearRgb,
   stops: [(0.0, #fff4d6), (0.35, #ffb000), (1.0, #ff2a00)],
 }
 ```
 
-A gradient's `space` is how it interpolates between stops; the stops themselves
-are the same colors in every space:
+A gradient's `space` is how it interpolates between stops (defaulting to
+`LinearRgb`, omitted on save; inline linear-RGB gradients use `Gradient[(pos, #color), ...]`
+or bare `#color` for a single stop at `0.0`); the stops themselves are the same
+colors in every space:
 
 - `LinearRgb` lerps the red, green and blue channels.
 - `Hsv` lerps hue, saturation and value, with hue along the shorter arc. A gray
@@ -932,13 +929,12 @@ sample.
 ### Descriptions
 
 The project, controllers, input devices and their controls, the layout, fixtures
-and groups, fixture definitions, sequences, layers, mark collections,
-clips, consoles, live mark collections, console clips, curves
-and gradients have a `description`. The GUI edits an open object's description in
-the bar above its editor, and an item's with the item: a layout item's in its
-name dialog, a clip's in the clip inspector, a layer's in its graph node, and a
-mark collection's in the marks inspector. Text is trimmed, and empty text is
-`none`.
+and groups, fixture definitions, sequences, layers, mark collections, consoles,
+live mark collections, curves and gradients have an optional `description`
+(omitted when `none`). The GUI edits an open object's description in the bar
+above its editor, and an item's with the item: a layout item's in its name
+dialog, a layer's in its graph node, and a mark collection's in the marks
+inspector. Text is trimmed, and empty text is `none`.
 
 ## Scripts
 
@@ -990,13 +986,13 @@ preparation does not repeat them.
   are checked even on disconnected branches.
 - A parameter that follows its own curve supports automation, its curve's
   values lie in 0..1, and no automation clip, `Set` or played value drives it.
-- An automation clip's bindings target existing parameters of timed effect clips or
+- An automation clip's bindings target existing parameters of named timed effect clips or
   operator nodes that support automation. An automation clip binds a target at most
   once, and automation clips that bind the same target do not overlap. Automation clip curve
   values and every binding window's ends lie in 0..1. A console's automation clips
   are timed and play on its session's clock.
-- A console's frame rate is positive and at most 1,000. Its clips follow the
-  clip rules without timing, and `always` names each
+- A console's frame rate is positive and at most 1,000. Its clips are named and
+  follow the clip rules without timing, and `always` names each
   clip at most once. A clip is played either by `Play` actions or by `Start`,
   `Toggle` and `always`, not both. Actions name existing clips and live mark
   collections; `Set` names an automatable parameter of a console clip or operator
@@ -1016,9 +1012,10 @@ Saving prints every project-owned data document from typed state with the
 canonical printer: two-space indent; a record, list or map stays on one line
 when it fits in 100 columns and otherwise puts each item on its own line; long
 lists of numbers and tuples (curves, mark times) wrap densely. Because every
-field is explicit, saving a loaded project rewrites no byte of a canonical
-document, and changes only whitespace and number spellings in any other valid
-one. Script text is kept exactly and never regenerated. Audio, fonts and
+state has one canonical representation, saving a loaded project rewrites no byte
+of a canonical document, and normalizes whitespace, number spellings, explicit
+default fields and expanded literal forms in any other valid one. Script text is
+kept exactly and never regenerated. Audio, fonts and
 images are project-relative paths; copying a sequence keeps the paths and does not copy
 the files. A missing asset produces a warning while remaining in typed state;
 playback and rendering substitute silence for audio, blank text for fonts and

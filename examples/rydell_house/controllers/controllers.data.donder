@@ -9,7 +9,7 @@ Controller nativity {
     universes: 8,
     channels: 510,
     fseq_channel: 30958,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -24,7 +24,7 @@ Controller pauls_balls {
     universes: 59,
     channels: 510,
     fseq_channel: 40993,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -39,7 +39,7 @@ Controller tiny_tree_loft {
     universes: 1,
     channels: 300,
     fseq_channel: 30658,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -54,7 +54,7 @@ Controller front_door_1 {
     universes: 6,
     channels: 510,
     fseq_channel: 4081,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -69,7 +69,7 @@ Controller neighbor_trees {
     universes: 4,
     channels: 510,
     fseq_channel: 37933,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -107,7 +107,7 @@ Controller fran_roof_roofs {
     universes: 2,
     channels: 510,
     fseq_channel: 1021,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -122,7 +122,7 @@ Controller fran_roof_windows {
     universes: 2,
     channels: 510,
     fseq_channel: 1,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -185,7 +185,7 @@ Controller peacock {
     universes: 1,
     channels: 498,
     fseq_channel: 16321,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -200,7 +200,7 @@ Controller peacock_3 {
     universes: 1,
     channels: 219,
     fseq_channel: 16819,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -215,7 +215,7 @@ Controller peacock_2 {
     universes: 2,
     channels: 510,
     fseq_channel: 35038,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -230,7 +230,7 @@ Controller arch_tunnel {
     universes: 24,
     channels: 510,
     fseq_channel: 90463,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -245,7 +245,7 @@ Controller right_pilaster_stairs {
     universes: 2,
     channels: 510,
     fseq_channel: 29128,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -260,7 +260,7 @@ Controller garage {
     universes: 3,
     channels: 510,
     fseq_channel: 2551,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -294,7 +294,7 @@ Controller left_meteors {
     universes: 2,
     channels: 510,
     fseq_channel: 15301,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -309,7 +309,7 @@ Controller left_meteors_2 {
     universes: 1,
     channels: 510,
     fseq_channel: 87403,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -324,7 +324,7 @@ Controller right_meteors {
     universes: 2,
     channels: 510,
     fseq_channel: 14281,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -339,7 +339,7 @@ Controller right_meteors_2 {
     universes: 1,
     channels: 510,
     fseq_channel: 86893,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -354,7 +354,7 @@ Controller right_pilaster_bush_arch {
     universes: 5,
     channels: 510,
     fseq_channel: 26578,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -369,7 +369,7 @@ Controller right_magnolia {
     universes: 3,
     channels: 510,
     fseq_channel: 23518,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -385,17 +385,17 @@ Controller front_door_2 {
     channels: 510,
     fseq_channel: 7141,
     ports: [
-      Port { name: "1", description: none },
-      Port { name: "2", description: none },
-      Port { name: "3", description: none },
-      Port { name: "4", description: none },
-      Port { name: "5", description: none },
-      Port { name: "6", description: none },
-      Port { name: "7", description: none },
-      Port { name: "8", description: none },
-      Port { name: "9", description: none },
-      Port { name: "10", description: none },
-      Port { name: "14", description: none },
+      Port { name: "1" },
+      Port { name: "2" },
+      Port { name: "3" },
+      Port { name: "4" },
+      Port { name: "5" },
+      Port { name: "6" },
+      Port { name: "7" },
+      Port { name: "8" },
+      Port { name: "9" },
+      Port { name: "10" },
+      Port { name: "14" },
     ],
   },
 }
@@ -411,7 +411,7 @@ Controller front_door_2_2 {
     universes: 1,
     channels: 510,
     fseq_channel: 30148,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -426,7 +426,7 @@ Controller left_wall {
     universes: 3,
     channels: 510,
     fseq_channel: 19948,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -441,7 +441,7 @@ Controller left_pilaster {
     universes: 3,
     channels: 510,
     fseq_channel: 25048,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -456,7 +456,7 @@ Controller garage_door_matrix {
     universes: 1,
     channels: 510,
     fseq_channel: 2041,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -471,7 +471,7 @@ Controller left_magnolia {
     universes: 4,
     channels: 510,
     fseq_channel: 21478,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -486,7 +486,7 @@ Controller grass {
     universes: 12,
     channels: 510,
     fseq_channel: 109843,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -501,7 +501,7 @@ Controller bench {
     universes: 1,
     channels: 510,
     fseq_channel: 102703,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 
@@ -516,7 +516,7 @@ Controller wristband {
     universes: 1,
     channels: 510,
     fseq_channel: 19438,
-    ports: [Port { name: "1", description: none }],
+    ports: [Port { name: "1" }],
   },
 }
 

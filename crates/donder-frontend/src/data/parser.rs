@@ -484,6 +484,14 @@ impl Parser<'_> {
                 let span = ty.span.to(fields.span);
                 return Ok(Spanned::new(DataValue::Record(ty, fields), span));
             }
+            if self.at(TokenKind::LeftBracket) {
+                let (items, list_span) = self.items(TokenKind::RightBracket, "`]`", Self::value)?;
+                let span = ty.span.to(list_span);
+                return Ok(Spanned::new(
+                    DataValue::TypedList(ty, Spanned::new(items, list_span)),
+                    span,
+                ));
+            }
             let span = ty.span;
             return Ok(Spanned::new(DataValue::Variant(ty), span));
         }

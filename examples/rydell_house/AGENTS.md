@@ -54,15 +54,17 @@ document, or be written in place inside the object that owns it.
 
 Data documents are strict so that the app and the text always agree:
 
-- Every field of a record is written, in the order the existing documents use,
-  with `none` for an absent optional value. Copy an existing object of the same
-  type as your starting point.
-- No comments. Put prose in the object's `description` field:
+- Write fields in the order the existing documents use. Fields with a schema
+  default (`description: none`, `audio: none`, an effect's default layer or
+  `scope: PerFixture`, empty `params`/`played`/`bindings`, `space: LinearRgb`,
+  all-zero `tensions`, and parameters equal to their effect's declared default)
+  may be omitted and are omitted on save.
+- No comments. Put prose in an object's `description` field:
   `description: "Warm wash for the chorus."`.
 - Names are `snake_case` and unique where they are declared (fixtures and groups
-  within their layout; layers, clips and mark collections within their
+  within their layout; layers, named clips and mark collections within their
   sequence; controls within their input device; layers and graph nodes, clips,
-  live mark collections within their console). Types and variants are `PascalCase`: `Clip { ... }`, `WholeTarget`.
+  live mark collections within their console). Types and variants are `PascalCase`: `Effect { ... }`, `WholeTarget`.
 - Numbers are decimal, and `1` and `1.0` are interchangeable: a float field
   takes `1`, an integer field takes `3.0` but not `2.5`. Saving prints each
   number in one spelling. Durations end in `s` (`2.5s`), distances in `m`
@@ -73,46 +75,48 @@ Data documents are strict so that the app and the text always agree:
   `import effects from <effects/standard.donder>;`.
 
 Each clip targets one fixture or group. For independent effects on several
-rows, write a separate clip for each target. A clip looks like this:
+rows, write a separate clip for each target. Sequence clips are unnamed unless
+an automation binds them (`Effect chorus_pulse { ... }`); `layer` defaults to
+the sequence's first layer and `scope` defaults to `PerFixture`:
 
 ```text
-Clip {
-  name: chorus_pulse,
-  description: none,
+Effect {
   target: all_outputs,
-  placement: Timed { start: 58.97s, duration: 1s },
-  content: Effect {
-    layer: default,
-    scope: WholeTarget,
-    effect: effects.Pulse,
-    params: {
-      gradient: Gradient { space: Oklab, stops: [(0.0, #fffaff), (1.0, #ff3355)] },
-      pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.4] },
-    },
+  start: 58.97s,
+  duration: 1s,
+  scope: WholeTarget,
+  effect: effects.Pulse,
+  params: {
+    gradient: Gradient { space: Oklab, stops: [(0.0, #fffaff), (1.0, #ff3355)] },
+    pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.4] },
   },
 }
 ```
 
-An automation clip is a clip too, drawn in its target's automation clip row, whose curve
+An automation clip is drawn in its target's automation clip row, and its curve
 drives the parameters it binds while it plays:
-`content: Automation { curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] }, bindings: [Bound { binding: NodeParam { node: dim, param: amount }, window: (0.0, 1.0) }] }`, where `dim` is an operator node of the graph.
+`Automation { target: all_outputs, start: 0s, duration: 4s, curve: Curve[(0.0, 0.0), (1.0, 1.0)], bindings: [Bound { binding: NodeParam { node: dim, param: amount }, window: (0.0, 1.0) }] }`, where `dim` is an operator node of the graph.
 
 A number, bool or plain option parameter that an automation clip could drive
 can follow a curve of its own instead, over its clip's time:
-`speed: Curve { points: [(0.0, 0.2), (1.0, 0.8)], tensions: [0.0] }` (values 0..1 of its range).
+`speed: Curve[(0.0, 0.2), (1.0, 0.8)]` (values 0..1 of its range).
 Use that for a value that changes over one clip; use an automation clip for a
 curve that drives several clips or an operator.
 
-`params` lists all required parameters and any explicit overrides, in
+`params` lists all required parameters and any non-default overrides, in
 the order the effect declares them. Enum values are the option names
-(`direction: Inward`), curves and gradients are references or literals
-(`Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [-0.4] }`,
-`Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ff2a00)] }`; a gradient's
-`space` is `LinearRgb`, `Hsv` or `Oklab`), and mark
-parameters name one of the sequence's mark collections.
+(`direction: Inward`), curves and gradients are references or compact literals
+(`Curve[(0.0, 1.0), (1.0, 0.0)]` for straight segments or `Curve { points: ..., tensions: [-0.4] }` when bent;
+`#ffffff` for a solid linear-RGB gradient, `Gradient[(0.0, #ffffff), (1.0, #ff2a00)]` for linear RGB,
+or `Gradient { space: Oklab, stops: [...] }` for `Hsv`/`Oklab`), and mark
+parameters name one of the sequence's mark collections. Instant unlabeled marks
+are bare durations (`4s`); lasting or labeled marks are `(4s, 2s)` or `(4s, 2s, "chorus")`.
 
-A console's effect `Clip` is the same with `placement: Played { values: [] }`, or
-`Timed` to play on the session clock from its start (an automation clip is always timed), and its marks parameters name the console's live mark collections. Each clip is played
+A console's effect clip is named (`Effect flash { target: all_outputs, effect: effects.Pulse, ... }`),
+with optional `played: [PlayedValue { ... }]` instead of `start`/`duration` (or
+with `start`/`duration` to play on the session clock from its start; an
+automation clip is always timed), and its marks parameters name the console's
+live mark collections. Each clip is played
 either by `Play` actions (stacking up to `copies` at once) or by `Start`,
 `Toggle` and `always` (one copy until stopped), not both; `Stop` stops either.
 A `Move` of an axis only runs `Set`, and played `values` belong on `Press`

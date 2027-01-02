@@ -1685,13 +1685,21 @@ fn visit_matching_usages(
     let mut affected_clips = HashSet::new();
     let mut affected_nodes = HashSet::new();
     for clip in clips.iter_mut() {
-        if let types::ClipContent::Effect { effect, params, .. } = &mut clip.content
+        if let types::Clip::Effect {
+            name,
+            placement,
+            effect,
+            params,
+            ..
+        } = clip
             && matches_script(import_map, effect, script_path, script_name)
         {
-            affected_clips.insert(clip.name.0.value.clone());
-            let played = match &mut clip.placement {
-                types::Placement::Played { values } => Some(values),
-                types::Placement::Timed { .. } => None,
+            if let Some(name) = name {
+                affected_clips.insert(name.0.value.clone());
+            }
+            let played = match placement {
+                types::ClipPlacement::Played { values } => Some(values),
+                types::ClipPlacement::Timed { .. } => None,
             };
             on_usage(params, played);
         }
@@ -1911,13 +1919,21 @@ fn apply_script_action_to_composition(
             match kind {
                 DeclarationKind::Effect => {
                     for clip in clips.iter_mut() {
-                        if let types::ClipContent::Effect { effect, params, .. } = &mut clip.content
+                        if let types::Clip::Effect {
+                            name,
+                            placement,
+                            effect,
+                            params,
+                            ..
+                        } = clip
                             && effect.text() == *missing_ref
                         {
                             *effect = new_ref.clone();
                             adapt_params_to_definition(params, def.params(), marks);
-                            ac.insert(clip.name.0.value.clone());
-                            if let types::Placement::Played { values } = &mut clip.placement {
+                            if let Some(name) = name {
+                                ac.insert(name.0.value.clone());
+                            }
+                            if let types::ClipPlacement::Played { values } = placement {
                                 values.retain(|v| {
                                     param_is_automatable(def, v.param.0.value.as_str())
                                 });
@@ -2064,7 +2080,7 @@ fn rewrite_bindings(
         }
     };
     for clip in clips.iter_mut() {
-        if let types::ClipContent::Automation { bindings, .. } = &mut clip.content {
+        if let types::Clip::Automation { bindings, .. } = clip {
             match new_param {
                 Some(to) => {
                     for bound in bindings {
@@ -2112,7 +2128,7 @@ fn prune_bindings_not_in_def(
         _ => true,
     };
     for clip in clips.iter_mut() {
-        if let types::ClipContent::Automation { bindings, .. } = &mut clip.content {
+        if let types::Clip::Automation { bindings, .. } = clip {
             bindings.retain(|b| keep(&b.binding));
         }
     }

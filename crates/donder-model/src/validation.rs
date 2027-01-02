@@ -569,13 +569,15 @@ fn validate_composition(
     let mark_names = marks
         .iter()
         .map(|collection| (Member::Marks(collection.id), &collection.name));
-    let clip_names = clips.iter().map(|clip| (Member::Clip(clip.id), &clip.name));
+    let clip_names = clips
+        .iter()
+        .filter_map(|clip| clip.name.as_ref().map(|name| (Member::Clip(clip.id), name)));
     // An unchanged clip's name was accepted when it was admitted.
     snake_case(
         clips
             .iter()
             .filter(|clip| !is_unchanged(clip))
-            .map(|clip| (Member::Clip(clip.id), &clip.name))
+            .filter_map(|clip| clip.name.as_ref().map(|name| (Member::Clip(clip.id), name)))
             .chain(mark_names.clone()),
     )
     .map_err(name)?;
@@ -711,12 +713,24 @@ fn validate_composition(
     // Of two automations that drive one parameter at once, the later one breaks
     // the rule.
     let mut driven = HashMap::<_, Vec<&Clip>>::new();
+    let mut unnamed_bound = HashSet::new();
     for clip in clips {
         for binding in clip
             .automation()
             .into_iter()
             .flat_map(|automation| &automation.bindings)
         {
+            if let AutomationTarget::ClipParam { clip_id, .. } = &binding.target
+                && let Some(target) = composition.clip(*clip_id)
+                && target.name.is_none()
+                && unnamed_bound.insert(target.id)
+            {
+                problems.push(CompositionProblem::Clip {
+                    clip: target.id,
+                    name: None,
+                    problem: ClipProblem::MissingName,
+                });
+            }
             driven.entry(&binding.target).or_default().push(clip);
         }
     }
@@ -935,6 +949,13 @@ fn console_problems(
         }
     }
     for clip in &console.composition.clips {
+        if clip.name.is_none() {
+            found.push(CompositionProblem::Clip {
+                clip: clip.id,
+                name: None,
+                problem: ClipProblem::MissingName,
+            });
+        }
         let played = console
             .actions()
             .any(|action| matches!(action, Action::Play(play) if play.clip == clip.id));

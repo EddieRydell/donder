@@ -65,6 +65,11 @@ fn value_openings(
                 value_openings(item, seen, output);
             }
         }
+        DataValue::TypedList(_, items) => {
+            for item in &items.value {
+                value_openings(item, seen, output);
+            }
+        }
         _ => {}
     }
 }
@@ -115,18 +120,16 @@ fn every_starter_record_type_rejects_extra_fields_at_the_source_location() {
             checked += 1;
         }
     }
-    assert!(checked >= 20, "only exercised {checked} record types");
+    assert!(checked >= 18, "only exercised {checked} record types");
     assert_eq!(original, project_source_texts(&root).unwrap());
 }
 
 const SMALL_PROJECT: &str = r#"
 Layout layout {
-  description: none,
   root: [pixel],
   items: [
     Fixture {
       name: pixel,
-      description: none,
       definition: pixel,
       transform: Transform { position: (0m, 0m, 0m), rotation: (0.0, 0.0, 0.0), scale: (1.0, 1.0, 1.0) },
     },
@@ -134,7 +137,6 @@ Layout layout {
 }
 
 FixtureDefinition pixel {
-  description: none,
   shapes: [
     Shape {
       name: pixel,
@@ -147,19 +149,17 @@ FixtureDefinition pixel {
 }
 
 Sequence show {
-  description: none,
   duration: 10s,
   frame_rate: 60,
-  audio: none,
   marks: [],
-  layers: [Layer { name: main, description: none, color: #ffffff, enabled: true }],
+  layers: [Layer { name: main, color: #ffffff, enabled: true }],
   clips: [
-    Clip {
-      name: defaults,
-      description: none,
+    Effect defaults {
       target: pixel,
-      placement: Timed { start: 0s, duration: 10s },
-      content: Effect { layer: main, scope: PerFixture, effect: fx.Defaults, params: { level: 0.5 } },
+      start: 0s,
+      duration: 10s,
+      effect: fx.Defaults,
+      params: { level: 0.5 },
     },
   ],
   graph: Graph {

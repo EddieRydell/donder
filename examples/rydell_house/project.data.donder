@@ -223,8 +223,7 @@ import moonlight from <sequences/other_music/moonlight_sonata.data.donder>;
 import what_if_you_fly from <sequences/other_music/what_if_you_fly.data.donder>;
 
 Project rydell_house {
-  format: 11,
-  description: none,
+  format: 12,
   layout: layouts.layout,
   routes: [
     Route {

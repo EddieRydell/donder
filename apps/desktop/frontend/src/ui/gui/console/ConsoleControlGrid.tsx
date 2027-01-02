@@ -119,7 +119,7 @@ function AddActionMenu({ document, device, control, event }: {
       type: "submenu",
       label: "Stop",
       disabled: document.clips.length === 0,
-      entries: document.clips.map((clip): MenuEntry => ({ type: "action", label: clip.name, onSelect: () => {
+      entries: document.clips.map((clip): MenuEntry => ({ type: "action", label: clip.name ?? (clip.content.type === "effect" ? clip.content.effectName : "Automation"), onSelect: () => {
         void applyConsoleEdit({ type: "addAction", control: ref, event, action: { type: "stop", clipId: clip.id } });
       } }))
     },

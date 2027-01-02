@@ -104,6 +104,16 @@ impl<'a> FieldReader<'a> {
         }
     }
 
+    /// Whether the next field to read is named `name`.
+    pub fn peek(&self, name: &str) -> bool {
+        !self.lost
+            && self
+                .fields
+                .value
+                .get(self.next)
+                .is_some_and(|field| field.name.value.as_str() == name)
+    }
+
     /// The next field, which must be `name`.
     pub fn field<T: Data>(&mut self, name: &str, decoder: &mut Decoder) -> Option<T> {
         if self.lost {
@@ -149,6 +159,46 @@ impl<'a> FieldReader<'a> {
         value
     }
 
+    /// An optional field in schema order: decodes when present, falls back to
+    /// `default` when omitted, and reports an error if written out of order.
+    pub fn optional_field<T: Data>(
+        &mut self,
+        name: &str,
+        default: impl FnOnce() -> T,
+        decoder: &mut Decoder,
+    ) -> Option<T> {
+        if self.lost {
+            return None;
+        }
+        let Some(field) = self.fields.value.get(self.next) else {
+            return Some(default());
+        };
+        if field.name.value.as_str() == name {
+            self.next += 1;
+            let value = T::decode(&field.value, decoder);
+            self.failed |= value.is_none();
+            return value;
+        }
+        if !self.broken
+            && self.fields.value[self.next..]
+                .iter()
+                .any(|later| later.name.value.as_str() == name)
+        {
+            decoder.error(
+                field.name.span,
+                format!(
+                    "`{}` lists `{name}` before `{}`",
+                    self.ty,
+                    field.name.value.as_str()
+                ),
+            );
+            self.failed = true;
+            self.lost = true;
+            return None;
+        }
+        Some(default())
+    }
+
     /// Report fields left over after the schema's last one.
     pub fn finish(self, decoder: &mut Decoder) -> Option<()> {
         if !self.lost
@@ -183,6 +233,21 @@ pub fn record(ty: &str, fields: Vec<DataField>) -> DataValue {
     )
 }
 
+pub fn named(ty: &str, name: Identifier, fields: Vec<DataField>) -> DataValue {
+    DataValue::Named(
+        Spanned::new(identifier(ty), NO_SPAN),
+        Spanned::new(name, NO_SPAN),
+        Spanned::new(fields, NO_SPAN),
+    )
+}
+
+pub fn typed_list(ty: &str, items: Vec<Spanned<DataValue>>) -> DataValue {
+    DataValue::TypedList(
+        Spanned::new(identifier(ty), NO_SPAN),
+        Spanned::new(items, NO_SPAN),
+    )
+}
+
 /// `Type name { fields }` for a record type's value named `name`.
 pub fn declaration<T: Record>(name: &Identifier, value: &T) -> super::tree::DataDeclaration {
     super::tree::DataDeclaration {
@@ -214,6 +279,7 @@ fn describe(value: &DataValue) -> String {
         DataValue::Named(ty, name, _) => {
             format!("`{} {} {{ ... }}`", ty.value.as_str(), name.value.as_str())
         }
+        DataValue::TypedList(ty, _) => format!("`{} [...]`", ty.value.as_str()),
         DataValue::Map(_) => "parameter values".into(),
         DataValue::List(_) => "a list".into(),
         DataValue::Tuple(_) => "a tuple".into(),
@@ -240,6 +306,8 @@ pub enum Shape {
     Params,
     Option(Box<Shape>),
     List(Box<Shape>),
+    /// `Type[items]`, such as `Gradient[...]` or `Curve[...]`.
+    TypedList(&'static str, Box<Shape>),
     Tuple(Vec<Shape>),
     /// Any one of these shapes; the first that fits is the simplest spelling.
     OneOf(Vec<Shape>),

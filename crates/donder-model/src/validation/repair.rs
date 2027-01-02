@@ -142,7 +142,7 @@ impl ClipProblem {
             Self::MissingLayer | Self::MissingTarget | Self::Definition(_) => Some(GiveWay::Remove),
             Self::Region(region) => region.give_way(),
             Self::Param(problem) => problem.give_way(),
-            Self::NeverPlays | Self::AutomationPlayed => None,
+            Self::MissingName | Self::NeverPlays | Self::AutomationPlayed => None,
             Self::Automation(problem) => match problem {
                 AutomationProblem::Audio(_)
                 | AutomationProblem::InvalidCurve(_)

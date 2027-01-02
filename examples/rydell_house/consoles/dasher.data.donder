@@ -5,2387 +5,1215 @@ Console dasher {
   description: "What the Dasher app plays from an iPhone or iPad, over a show the player is running: hits on the whole display and on the megatree, each as bright as the pad was struck, and a beam of light that follows where the phone points.",
   frame_rate: 40,
   marks: [],
-  layers: [Layer { name: default, description: none, color: #38bdf8, enabled: true }],
+  layers: [Layer { name: default, color: #38bdf8, enabled: true }],
   clips: [
-    Clip {
-      name: house_flash,
-      description: "The whole display flashes and fades.",
+    Effect house_flash {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFlash, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveFlash,
     },
-    Clip {
-      name: sweep_right,
-      description: "A bar of light crosses the display from left to right.",
+    Effect sweep_right {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveSweep, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSweep,
     },
-    Clip {
-      name: sweep_left,
-      description: "A bar of light crosses the display from right to left.",
+    Effect sweep_left {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSweep,
-        params: { reverse: true },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSweep,
+      params: { reverse: true },
     },
-    Clip {
-      name: tree_burst,
-      description: "A ring bursts out of the megatree across the whole display.",
+    Effect tree_burst {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveBurst,
-        params: { center_x: 0.591, center_y: 0.421 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveBurst,
+      params: { center_x: 0.591, center_y: 0.421 },
     },
-    Clip {
-      name: tree_flash,
-      description: "The megatree alone flashes and fades.",
+    Effect tree_flash {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFlash, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveFlash,
     },
-    Clip {
-      name: tree_spin,
-      description: "Bands of light turn round the megatree.",
+    Effect tree_spin {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveSpin, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSpin,
     },
-    Clip {
-      name: tree_fall,
-      description: "Light drops down three places round the megatree, other strands each time.",
+    Effect tree_fall {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFall, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveFall,
     },
-    Clip {
-      name: sparkle,
-      description: "While held: the whole display twinkles.",
+    Effect sparkle {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveSparkle, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSparkle,
     },
-    Clip {
-      name: beam,
-      description: "While held: a beam of light where the phone points.",
+    Effect beam {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveBeam, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveBeam,
     },
-    Clip {
-      name: crowd_1,
-      description: "A visitor's beam, red, while they touch the house on their phone.",
+    Effect crowd_1 {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveBeam,
-        params: { size: 0.05, colour: 0.08 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveBeam,
+      params: { size: 0.05, colour: 0.08 },
     },
-    Clip {
-      name: crowd_2,
-      description: "A visitor's beam, orange, while they touch the house on their phone.",
+    Effect crowd_2 {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveBeam,
-        params: { size: 0.05, colour: 0.152 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveBeam,
+      params: { size: 0.05, colour: 0.152 },
     },
-    Clip {
-      name: crowd_3,
-      description: "A visitor's beam, yellow, while they touch the house on their phone.",
+    Effect crowd_3 {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveBeam,
-        params: { size: 0.05, colour: 0.233 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveBeam,
+      params: { size: 0.05, colour: 0.233 },
     },
-    Clip {
-      name: crowd_4,
-      description: "A visitor's beam, green, while they touch the house on their phone.",
+    Effect crowd_4 {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveBeam,
-        params: { size: 0.05, colour: 0.417 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveBeam,
+      params: { size: 0.05, colour: 0.417 },
     },
-    Clip {
-      name: crowd_5,
-      description: "A visitor's beam, cyan, while they touch the house on their phone.",
+    Effect crowd_5 {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveBeam,
-        params: { size: 0.05, colour: 0.591 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveBeam,
+      params: { size: 0.05, colour: 0.591 },
     },
-    Clip {
-      name: crowd_6,
-      description: "A visitor's beam, blue, while they touch the house on their phone.",
+    Effect crowd_6 {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveBeam,
-        params: { size: 0.05, colour: 0.724 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveBeam,
+      params: { size: 0.05, colour: 0.724 },
     },
-    Clip {
-      name: crowd_7,
-      description: "A visitor's beam, purple, while they touch the house on their phone.",
+    Effect crowd_7 {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveBeam,
-        params: { size: 0.05, colour: 0.857 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveBeam,
+      params: { size: 0.05, colour: 0.857 },
     },
-    Clip {
-      name: crowd_8,
-      description: "A visitor's beam, pink, while they touch the house on their phone.",
+    Effect crowd_8 {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveBeam,
-        params: { size: 0.05, colour: 1.0 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveBeam,
+      params: { size: 0.05, colour: 1.0 },
     },
-    Clip {
-      name: note_1,
-      description: "Game: a note falls down the green lane.",
+    Effect note_1 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveNote,
-        params: { lane: 0 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveNote,
     },
-    Clip {
-      name: note_2,
-      description: "Game: a note falls down the red lane.",
+    Effect note_2 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveNote,
-        params: { lane: 1 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveNote,
+      params: { lane: 1 },
     },
-    Clip {
-      name: note_3,
-      description: "Game: a note falls down the yellow lane.",
+    Effect note_3 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveNote,
-        params: { lane: 2 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveNote,
+      params: { lane: 2 },
     },
-    Clip {
-      name: note_4,
-      description: "Game: a note falls down the blue lane.",
+    Effect note_4 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveNote,
-        params: { lane: 3 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveNote,
+      params: { lane: 3 },
     },
-    Clip {
-      name: hit_1,
-      description: "Game: a hit flares the green lane.",
+    Effect hit_1 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneHit,
-        params: { lane: 0 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneHit,
     },
-    Clip {
-      name: hit_2,
-      description: "Game: a hit flares the red lane.",
+    Effect hit_2 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneHit,
-        params: { lane: 1 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneHit,
+      params: { lane: 1 },
     },
-    Clip {
-      name: hit_3,
-      description: "Game: a hit flares the yellow lane.",
+    Effect hit_3 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneHit,
-        params: { lane: 2 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneHit,
+      params: { lane: 2 },
     },
-    Clip {
-      name: hit_4,
-      description: "Game: a hit flares the blue lane.",
+    Effect hit_4 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneHit,
-        params: { lane: 3 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneHit,
+      params: { lane: 3 },
     },
-    Clip {
-      name: miss_1,
-      description: "Game: a miss makes the green lane sputter.",
+    Effect miss_1 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneMiss,
-        params: { lane: 0 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneMiss,
     },
-    Clip {
-      name: miss_2,
-      description: "Game: a miss makes the red lane sputter.",
+    Effect miss_2 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneMiss,
-        params: { lane: 1 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneMiss,
+      params: { lane: 1 },
     },
-    Clip {
-      name: miss_3,
-      description: "Game: a miss makes the yellow lane sputter.",
+    Effect miss_3 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneMiss,
-        params: { lane: 2 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneMiss,
+      params: { lane: 2 },
     },
-    Clip {
-      name: miss_4,
-      description: "Game: a miss makes the blue lane sputter.",
+    Effect miss_4 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneMiss,
-        params: { lane: 3 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneMiss,
+      params: { lane: 3 },
     },
-    Clip {
-      name: game,
-      description: "Game: while held, the strike zone glows at the bottom of each lane.",
+    Effect game {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveZone, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveZone,
     },
-    Clip {
-      name: note5_1,
-      description: "Game, five lanes: a note falls down the green lane.",
+    Effect note5_1 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveNote,
-        params: { lane: 0, lanes: 5 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveNote,
+      params: { lanes: 5 },
     },
-    Clip {
-      name: note5_2,
-      description: "Game, five lanes: a note falls down the red lane.",
+    Effect note5_2 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveNote,
-        params: { lane: 1, lanes: 5 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveNote,
+      params: { lane: 1, lanes: 5 },
     },
-    Clip {
-      name: note5_3,
-      description: "Game, five lanes: a note falls down the yellow lane.",
+    Effect note5_3 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveNote,
-        params: { lane: 2, lanes: 5 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveNote,
+      params: { lane: 2, lanes: 5 },
     },
-    Clip {
-      name: note5_4,
-      description: "Game, five lanes: a note falls down the blue lane.",
+    Effect note5_4 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveNote,
-        params: { lane: 3, lanes: 5 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveNote,
+      params: { lane: 3, lanes: 5 },
     },
-    Clip {
-      name: note5_5,
-      description: "Game, five lanes: a note falls down the orange lane.",
+    Effect note5_5 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveNote,
-        params: { lane: 4, lanes: 5 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveNote,
+      params: { lane: 4, lanes: 5 },
     },
-    Clip {
-      name: hit5_1,
-      description: "Game, five lanes: a hit flares the green lane.",
+    Effect hit5_1 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneHit,
-        params: { lane: 0, lanes: 5 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneHit,
+      params: { lanes: 5 },
     },
-    Clip {
-      name: hit5_2,
-      description: "Game, five lanes: a hit flares the red lane.",
+    Effect hit5_2 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneHit,
-        params: { lane: 1, lanes: 5 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneHit,
+      params: { lane: 1, lanes: 5 },
     },
-    Clip {
-      name: hit5_3,
-      description: "Game, five lanes: a hit flares the yellow lane.",
+    Effect hit5_3 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneHit,
-        params: { lane: 2, lanes: 5 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneHit,
+      params: { lane: 2, lanes: 5 },
     },
-    Clip {
-      name: hit5_4,
-      description: "Game, five lanes: a hit flares the blue lane.",
+    Effect hit5_4 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneHit,
-        params: { lane: 3, lanes: 5 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneHit,
+      params: { lane: 3, lanes: 5 },
     },
-    Clip {
-      name: hit5_5,
-      description: "Game, five lanes: a hit flares the orange lane.",
+    Effect hit5_5 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneHit,
-        params: { lane: 4, lanes: 5 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneHit,
+      params: { lane: 4, lanes: 5 },
     },
-    Clip {
-      name: miss5_1,
-      description: "Game, five lanes: a miss makes the green lane sputter.",
+    Effect miss5_1 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneMiss,
-        params: { lane: 0, lanes: 5 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneMiss,
+      params: { lanes: 5 },
     },
-    Clip {
-      name: miss5_2,
-      description: "Game, five lanes: a miss makes the red lane sputter.",
+    Effect miss5_2 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneMiss,
-        params: { lane: 1, lanes: 5 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneMiss,
+      params: { lane: 1, lanes: 5 },
     },
-    Clip {
-      name: miss5_3,
-      description: "Game, five lanes: a miss makes the yellow lane sputter.",
+    Effect miss5_3 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneMiss,
-        params: { lane: 2, lanes: 5 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneMiss,
+      params: { lane: 2, lanes: 5 },
     },
-    Clip {
-      name: miss5_4,
-      description: "Game, five lanes: a miss makes the blue lane sputter.",
+    Effect miss5_4 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneMiss,
-        params: { lane: 3, lanes: 5 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneMiss,
+      params: { lane: 3, lanes: 5 },
     },
-    Clip {
-      name: miss5_5,
-      description: "Game, five lanes: a miss makes the orange lane sputter.",
+    Effect miss5_5 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneMiss,
-        params: { lane: 4, lanes: 5 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneMiss,
+      params: { lane: 4, lanes: 5 },
     },
-    Clip {
-      name: game5,
-      description: "Game, five lanes: while held, the strike zone glows at the bottom of each lane.",
+    Effect game5 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveZone,
-        params: { lanes: 5 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveZone,
+      params: { lanes: 5 },
     },
-    Clip {
-      name: note1_1,
-      description: "Game, Beginner: an any-fret note falls down the whole tree as a rainbow across it.",
+    Effect note1_1 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveNote,
-        params: { lanes: 1 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveNote,
+      params: { lanes: 1 },
     },
-    Clip {
-      name: hit1_1,
-      description: "Game, Beginner: a hit flares the whole tree.",
+    Effect hit1_1 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneHit,
-        params: { lanes: 1 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneHit,
+      params: { lanes: 1 },
     },
-    Clip {
-      name: miss1_1,
-      description: "Game, Beginner: a miss makes the bottom of the tree sputter.",
+    Effect miss1_1 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneMiss,
-        params: { lanes: 1 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneMiss,
+      params: { lanes: 1 },
     },
-    Clip {
-      name: game1,
-      description: "Game, Beginner: while held, the strike zone glows in a rainbow along the bottom of the tree.",
+    Effect game1 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveZone,
-        params: { lanes: 1 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveZone,
+      params: { lanes: 1 },
     },
-    Clip {
-      name: tail_1,
-      description: "Game: a held note's tail trails it down the green lane.",
+    Effect tail_1 {
       target: mega_tree,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTail,
-        params: { lane: 0, fall: 2.0 },
-      },
+      scope: WholeTarget,
+      effect: live.LiveTail,
+      params: { fall: 2.0 },
     },
-    Clip {
-      name: tail_2,
-      description: "Game: a held note's tail trails it down the red lane.",
+    Effect tail_2 {
       target: mega_tree,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTail,
-        params: { lane: 1, fall: 2.0 },
-      },
+      scope: WholeTarget,
+      effect: live.LiveTail,
+      params: { lane: 1, fall: 2.0 },
     },
-    Clip {
-      name: tail_3,
-      description: "Game: a held note's tail trails it down the yellow lane.",
+    Effect tail_3 {
       target: mega_tree,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTail,
-        params: { lane: 2, fall: 2.0 },
-      },
+      scope: WholeTarget,
+      effect: live.LiveTail,
+      params: { lane: 2, fall: 2.0 },
     },
-    Clip {
-      name: tail_4,
-      description: "Game: a held note's tail trails it down the blue lane.",
+    Effect tail_4 {
       target: mega_tree,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTail,
-        params: { lane: 3, fall: 2.0 },
-      },
+      scope: WholeTarget,
+      effect: live.LiveTail,
+      params: { lane: 3, fall: 2.0 },
     },
-    Clip {
-      name: hold_1,
-      description: "Game: while held, a held note shimmers in the green lane's strike zone.",
+    Effect hold_1 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveHoldGlow,
-        params: { lane: 0 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveHoldGlow,
     },
-    Clip {
-      name: hold_2,
-      description: "Game: while held, a held note shimmers in the red lane's strike zone.",
+    Effect hold_2 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveHoldGlow,
-        params: { lane: 1 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveHoldGlow,
+      params: { lane: 1 },
     },
-    Clip {
-      name: hold_3,
-      description: "Game: while held, a held note shimmers in the yellow lane's strike zone.",
+    Effect hold_3 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveHoldGlow,
-        params: { lane: 2 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveHoldGlow,
+      params: { lane: 2 },
     },
-    Clip {
-      name: hold_4,
-      description: "Game: while held, a held note shimmers in the blue lane's strike zone.",
+    Effect hold_4 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveHoldGlow,
-        params: { lane: 3 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveHoldGlow,
+      params: { lane: 3 },
     },
-    Clip {
-      name: tail5_1,
-      description: "Game, five lanes: a held note's tail trails it down the green lane.",
+    Effect tail5_1 {
       target: mega_tree,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTail,
-        params: { lane: 0, lanes: 5, fall: 2.0 },
-      },
+      scope: WholeTarget,
+      effect: live.LiveTail,
+      params: { lanes: 5, fall: 2.0 },
     },
-    Clip {
-      name: tail5_2,
-      description: "Game, five lanes: a held note's tail trails it down the red lane.",
+    Effect tail5_2 {
       target: mega_tree,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTail,
-        params: { lane: 1, lanes: 5, fall: 2.0 },
-      },
+      scope: WholeTarget,
+      effect: live.LiveTail,
+      params: { lane: 1, lanes: 5, fall: 2.0 },
     },
-    Clip {
-      name: tail5_3,
-      description: "Game, five lanes: a held note's tail trails it down the yellow lane.",
+    Effect tail5_3 {
       target: mega_tree,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTail,
-        params: { lane: 2, lanes: 5, fall: 2.0 },
-      },
+      scope: WholeTarget,
+      effect: live.LiveTail,
+      params: { lane: 2, lanes: 5, fall: 2.0 },
     },
-    Clip {
-      name: tail5_4,
-      description: "Game, five lanes: a held note's tail trails it down the blue lane.",
+    Effect tail5_4 {
       target: mega_tree,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTail,
-        params: { lane: 3, lanes: 5, fall: 2.0 },
-      },
+      scope: WholeTarget,
+      effect: live.LiveTail,
+      params: { lane: 3, lanes: 5, fall: 2.0 },
     },
-    Clip {
-      name: tail5_5,
-      description: "Game, five lanes: a held note's tail trails it down the orange lane.",
+    Effect tail5_5 {
       target: mega_tree,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTail,
-        params: { lane: 4, lanes: 5, fall: 2.0 },
-      },
+      scope: WholeTarget,
+      effect: live.LiveTail,
+      params: { lane: 4, lanes: 5, fall: 2.0 },
     },
-    Clip {
-      name: hold5_1,
-      description: "Game, five lanes: while held, a held note shimmers in the green lane's strike zone.",
+    Effect hold5_1 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveHoldGlow,
-        params: { lane: 0, lanes: 5 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveHoldGlow,
+      params: { lanes: 5 },
     },
-    Clip {
-      name: hold5_2,
-      description: "Game, five lanes: while held, a held note shimmers in the red lane's strike zone.",
+    Effect hold5_2 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveHoldGlow,
-        params: { lane: 1, lanes: 5 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveHoldGlow,
+      params: { lane: 1, lanes: 5 },
     },
-    Clip {
-      name: hold5_3,
-      description: "Game, five lanes: while held, a held note shimmers in the yellow lane's strike zone.",
+    Effect hold5_3 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveHoldGlow,
-        params: { lane: 2, lanes: 5 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveHoldGlow,
+      params: { lane: 2, lanes: 5 },
     },
-    Clip {
-      name: hold5_4,
-      description: "Game, five lanes: while held, a held note shimmers in the blue lane's strike zone.",
+    Effect hold5_4 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveHoldGlow,
-        params: { lane: 3, lanes: 5 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveHoldGlow,
+      params: { lane: 3, lanes: 5 },
     },
-    Clip {
-      name: hold5_5,
-      description: "Game, five lanes: while held, a held note shimmers in the orange lane's strike zone.",
+    Effect hold5_5 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveHoldGlow,
-        params: { lane: 4, lanes: 5 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveHoldGlow,
+      params: { lane: 4, lanes: 5 },
     },
-    Clip {
-      name: tail1_1,
-      description: "Game, Beginner: a held note's tail trails it down the green lane.",
+    Effect tail1_1 {
       target: mega_tree,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTail,
-        params: { lane: 0, lanes: 1, fall: 2.0 },
-      },
+      scope: WholeTarget,
+      effect: live.LiveTail,
+      params: { lanes: 1, fall: 2.0 },
     },
-    Clip {
-      name: hold1_1,
-      description: "Game, Beginner: while held, a held note shimmers in the green lane's strike zone.",
+    Effect hold1_1 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveHoldGlow,
-        params: { lane: 0, lanes: 1 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveHoldGlow,
+      params: { lanes: 1 },
     },
-    Clip {
-      name: swing_right,
-      description: "The owner's swing: a comet shoots left to right across the display.",
+    Effect swing_right {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { way: 0 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
     },
-    Clip {
-      name: swing_left,
-      description: "The owner's swing: a comet shoots right to left across the display.",
+    Effect swing_left {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { way: 1 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { way: 1 },
     },
-    Clip {
-      name: swing_up,
-      description: "The owner's swing: a comet shoots upward across the display.",
+    Effect swing_up {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { way: 2 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { way: 2 },
     },
-    Clip {
-      name: swing_down,
-      description: "The owner's swing: a comet shoots downward across the display.",
+    Effect swing_down {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { way: 3 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { way: 3 },
     },
-    Clip {
-      name: shake,
-      description: "The owner's shake: while held, the whole display sparkles, more the harder the phone shakes.",
-      target: everything,
-      placement: Played { values: [] },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveSparkle, params: {} },
-    },
-    Clip {
-      name: twist,
-      description: "The owner's twist: while held, bands round the megatree turn with the wrist.",
+    Effect shake { target: everything, scope: WholeTarget, effect: live.LiveSparkle },
+    Effect twist {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveTwist, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveTwist,
     },
-    Clip {
-      name: raise,
-      description: "The owner's raise: while held, the megatree fills up as the phone is raised.",
+    Effect raise {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveRise, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveRise,
     },
-    Clip {
-      name: crowd_1_swing_right,
-      description: "A visitor's (red) swing: a comet shoots left to right across the display.",
+    Effect crowd_1_swing_right {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.08, way: 0 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.08 },
     },
-    Clip {
-      name: crowd_1_swing_left,
-      description: "A visitor's (red) swing: a comet shoots right to left across the display.",
+    Effect crowd_1_swing_left {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.08, way: 1 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.08, way: 1 },
     },
-    Clip {
-      name: crowd_1_swing_up,
-      description: "A visitor's (red) swing: a comet shoots upward across the display.",
+    Effect crowd_1_swing_up {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.08, way: 2 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.08, way: 2 },
     },
-    Clip {
-      name: crowd_1_swing_down,
-      description: "A visitor's (red) swing: a comet shoots downward across the display.",
+    Effect crowd_1_swing_down {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.08, way: 3 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.08, way: 3 },
     },
-    Clip {
-      name: crowd_1_shake,
-      description: "A visitor's (red) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+    Effect crowd_1_shake {
       target: everything,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSparkle,
-        params: { colour: 0.08 },
-      },
+      scope: WholeTarget,
+      effect: live.LiveSparkle,
+      params: { colour: 0.08 },
     },
-    Clip {
-      name: crowd_1_twist,
-      description: "A visitor's (red) twist: while held, bands round the megatree turn with the wrist.",
+    Effect crowd_1_twist {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTwist,
-        params: { colour: 0.08 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveTwist,
+      params: { colour: 0.08 },
     },
-    Clip {
-      name: crowd_1_raise,
-      description: "A visitor's (red) raise: while held, the megatree fills up as the phone is raised.",
+    Effect crowd_1_raise {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveRise,
-        params: { colour: 0.08 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveRise,
+      params: { colour: 0.08 },
     },
-    Clip {
-      name: crowd_2_swing_right,
-      description: "A visitor's (orange) swing: a comet shoots left to right across the display.",
+    Effect crowd_2_swing_right {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.152, way: 0 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.152 },
     },
-    Clip {
-      name: crowd_2_swing_left,
-      description: "A visitor's (orange) swing: a comet shoots right to left across the display.",
+    Effect crowd_2_swing_left {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.152, way: 1 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.152, way: 1 },
     },
-    Clip {
-      name: crowd_2_swing_up,
-      description: "A visitor's (orange) swing: a comet shoots upward across the display.",
+    Effect crowd_2_swing_up {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.152, way: 2 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.152, way: 2 },
     },
-    Clip {
-      name: crowd_2_swing_down,
-      description: "A visitor's (orange) swing: a comet shoots downward across the display.",
+    Effect crowd_2_swing_down {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.152, way: 3 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.152, way: 3 },
     },
-    Clip {
-      name: crowd_2_shake,
-      description: "A visitor's (orange) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+    Effect crowd_2_shake {
       target: everything,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSparkle,
-        params: { colour: 0.152 },
-      },
+      scope: WholeTarget,
+      effect: live.LiveSparkle,
+      params: { colour: 0.152 },
     },
-    Clip {
-      name: crowd_2_twist,
-      description: "A visitor's (orange) twist: while held, bands round the megatree turn with the wrist.",
+    Effect crowd_2_twist {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTwist,
-        params: { colour: 0.152 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveTwist,
+      params: { colour: 0.152 },
     },
-    Clip {
-      name: crowd_2_raise,
-      description: "A visitor's (orange) raise: while held, the megatree fills up as the phone is raised.",
+    Effect crowd_2_raise {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveRise,
-        params: { colour: 0.152 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveRise,
+      params: { colour: 0.152 },
     },
-    Clip {
-      name: crowd_3_swing_right,
-      description: "A visitor's (yellow) swing: a comet shoots left to right across the display.",
+    Effect crowd_3_swing_right {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.233, way: 0 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.233 },
     },
-    Clip {
-      name: crowd_3_swing_left,
-      description: "A visitor's (yellow) swing: a comet shoots right to left across the display.",
+    Effect crowd_3_swing_left {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.233, way: 1 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.233, way: 1 },
     },
-    Clip {
-      name: crowd_3_swing_up,
-      description: "A visitor's (yellow) swing: a comet shoots upward across the display.",
+    Effect crowd_3_swing_up {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.233, way: 2 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.233, way: 2 },
     },
-    Clip {
-      name: crowd_3_swing_down,
-      description: "A visitor's (yellow) swing: a comet shoots downward across the display.",
+    Effect crowd_3_swing_down {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.233, way: 3 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.233, way: 3 },
     },
-    Clip {
-      name: crowd_3_shake,
-      description: "A visitor's (yellow) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+    Effect crowd_3_shake {
       target: everything,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSparkle,
-        params: { colour: 0.233 },
-      },
+      scope: WholeTarget,
+      effect: live.LiveSparkle,
+      params: { colour: 0.233 },
     },
-    Clip {
-      name: crowd_3_twist,
-      description: "A visitor's (yellow) twist: while held, bands round the megatree turn with the wrist.",
+    Effect crowd_3_twist {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTwist,
-        params: { colour: 0.233 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveTwist,
+      params: { colour: 0.233 },
     },
-    Clip {
-      name: crowd_3_raise,
-      description: "A visitor's (yellow) raise: while held, the megatree fills up as the phone is raised.",
+    Effect crowd_3_raise {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveRise,
-        params: { colour: 0.233 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveRise,
+      params: { colour: 0.233 },
     },
-    Clip {
-      name: crowd_4_swing_right,
-      description: "A visitor's (green) swing: a comet shoots left to right across the display.",
+    Effect crowd_4_swing_right {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.417, way: 0 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.417 },
     },
-    Clip {
-      name: crowd_4_swing_left,
-      description: "A visitor's (green) swing: a comet shoots right to left across the display.",
+    Effect crowd_4_swing_left {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.417, way: 1 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.417, way: 1 },
     },
-    Clip {
-      name: crowd_4_swing_up,
-      description: "A visitor's (green) swing: a comet shoots upward across the display.",
+    Effect crowd_4_swing_up {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.417, way: 2 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.417, way: 2 },
     },
-    Clip {
-      name: crowd_4_swing_down,
-      description: "A visitor's (green) swing: a comet shoots downward across the display.",
+    Effect crowd_4_swing_down {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.417, way: 3 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.417, way: 3 },
     },
-    Clip {
-      name: crowd_4_shake,
-      description: "A visitor's (green) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+    Effect crowd_4_shake {
       target: everything,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSparkle,
-        params: { colour: 0.417 },
-      },
+      scope: WholeTarget,
+      effect: live.LiveSparkle,
+      params: { colour: 0.417 },
     },
-    Clip {
-      name: crowd_4_twist,
-      description: "A visitor's (green) twist: while held, bands round the megatree turn with the wrist.",
+    Effect crowd_4_twist {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTwist,
-        params: { colour: 0.417 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveTwist,
+      params: { colour: 0.417 },
     },
-    Clip {
-      name: crowd_4_raise,
-      description: "A visitor's (green) raise: while held, the megatree fills up as the phone is raised.",
+    Effect crowd_4_raise {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveRise,
-        params: { colour: 0.417 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveRise,
+      params: { colour: 0.417 },
     },
-    Clip {
-      name: crowd_5_swing_right,
-      description: "A visitor's (cyan) swing: a comet shoots left to right across the display.",
+    Effect crowd_5_swing_right {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.591, way: 0 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.591 },
     },
-    Clip {
-      name: crowd_5_swing_left,
-      description: "A visitor's (cyan) swing: a comet shoots right to left across the display.",
+    Effect crowd_5_swing_left {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.591, way: 1 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.591, way: 1 },
     },
-    Clip {
-      name: crowd_5_swing_up,
-      description: "A visitor's (cyan) swing: a comet shoots upward across the display.",
+    Effect crowd_5_swing_up {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.591, way: 2 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.591, way: 2 },
     },
-    Clip {
-      name: crowd_5_swing_down,
-      description: "A visitor's (cyan) swing: a comet shoots downward across the display.",
+    Effect crowd_5_swing_down {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.591, way: 3 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.591, way: 3 },
     },
-    Clip {
-      name: crowd_5_shake,
-      description: "A visitor's (cyan) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+    Effect crowd_5_shake {
       target: everything,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSparkle,
-        params: { colour: 0.591 },
-      },
+      scope: WholeTarget,
+      effect: live.LiveSparkle,
+      params: { colour: 0.591 },
     },
-    Clip {
-      name: crowd_5_twist,
-      description: "A visitor's (cyan) twist: while held, bands round the megatree turn with the wrist.",
+    Effect crowd_5_twist {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTwist,
-        params: { colour: 0.591 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveTwist,
+      params: { colour: 0.591 },
     },
-    Clip {
-      name: crowd_5_raise,
-      description: "A visitor's (cyan) raise: while held, the megatree fills up as the phone is raised.",
+    Effect crowd_5_raise {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveRise,
-        params: { colour: 0.591 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveRise,
+      params: { colour: 0.591 },
     },
-    Clip {
-      name: crowd_6_swing_right,
-      description: "A visitor's (blue) swing: a comet shoots left to right across the display.",
+    Effect crowd_6_swing_right {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.724, way: 0 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.724 },
     },
-    Clip {
-      name: crowd_6_swing_left,
-      description: "A visitor's (blue) swing: a comet shoots right to left across the display.",
+    Effect crowd_6_swing_left {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.724, way: 1 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.724, way: 1 },
     },
-    Clip {
-      name: crowd_6_swing_up,
-      description: "A visitor's (blue) swing: a comet shoots upward across the display.",
+    Effect crowd_6_swing_up {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.724, way: 2 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.724, way: 2 },
     },
-    Clip {
-      name: crowd_6_swing_down,
-      description: "A visitor's (blue) swing: a comet shoots downward across the display.",
+    Effect crowd_6_swing_down {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.724, way: 3 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.724, way: 3 },
     },
-    Clip {
-      name: crowd_6_shake,
-      description: "A visitor's (blue) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+    Effect crowd_6_shake {
       target: everything,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSparkle,
-        params: { colour: 0.724 },
-      },
+      scope: WholeTarget,
+      effect: live.LiveSparkle,
+      params: { colour: 0.724 },
     },
-    Clip {
-      name: crowd_6_twist,
-      description: "A visitor's (blue) twist: while held, bands round the megatree turn with the wrist.",
+    Effect crowd_6_twist {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTwist,
-        params: { colour: 0.724 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveTwist,
+      params: { colour: 0.724 },
     },
-    Clip {
-      name: crowd_6_raise,
-      description: "A visitor's (blue) raise: while held, the megatree fills up as the phone is raised.",
+    Effect crowd_6_raise {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveRise,
-        params: { colour: 0.724 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveRise,
+      params: { colour: 0.724 },
     },
-    Clip {
-      name: crowd_7_swing_right,
-      description: "A visitor's (purple) swing: a comet shoots left to right across the display.",
+    Effect crowd_7_swing_right {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.857, way: 0 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.857 },
     },
-    Clip {
-      name: crowd_7_swing_left,
-      description: "A visitor's (purple) swing: a comet shoots right to left across the display.",
+    Effect crowd_7_swing_left {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.857, way: 1 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.857, way: 1 },
     },
-    Clip {
-      name: crowd_7_swing_up,
-      description: "A visitor's (purple) swing: a comet shoots upward across the display.",
+    Effect crowd_7_swing_up {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.857, way: 2 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.857, way: 2 },
     },
-    Clip {
-      name: crowd_7_swing_down,
-      description: "A visitor's (purple) swing: a comet shoots downward across the display.",
+    Effect crowd_7_swing_down {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 0.857, way: 3 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 0.857, way: 3 },
     },
-    Clip {
-      name: crowd_7_shake,
-      description: "A visitor's (purple) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+    Effect crowd_7_shake {
       target: everything,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSparkle,
-        params: { colour: 0.857 },
-      },
+      scope: WholeTarget,
+      effect: live.LiveSparkle,
+      params: { colour: 0.857 },
     },
-    Clip {
-      name: crowd_7_twist,
-      description: "A visitor's (purple) twist: while held, bands round the megatree turn with the wrist.",
+    Effect crowd_7_twist {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTwist,
-        params: { colour: 0.857 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveTwist,
+      params: { colour: 0.857 },
     },
-    Clip {
-      name: crowd_7_raise,
-      description: "A visitor's (purple) raise: while held, the megatree fills up as the phone is raised.",
+    Effect crowd_7_raise {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveRise,
-        params: { colour: 0.857 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveRise,
+      params: { colour: 0.857 },
     },
-    Clip {
-      name: crowd_8_swing_right,
-      description: "A visitor's (pink) swing: a comet shoots left to right across the display.",
+    Effect crowd_8_swing_right {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 1.0, way: 0 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 1.0 },
     },
-    Clip {
-      name: crowd_8_swing_left,
-      description: "A visitor's (pink) swing: a comet shoots right to left across the display.",
+    Effect crowd_8_swing_left {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 1.0, way: 1 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 1.0, way: 1 },
     },
-    Clip {
-      name: crowd_8_swing_up,
-      description: "A visitor's (pink) swing: a comet shoots upward across the display.",
+    Effect crowd_8_swing_up {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 1.0, way: 2 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 1.0, way: 2 },
     },
-    Clip {
-      name: crowd_8_swing_down,
-      description: "A visitor's (pink) swing: a comet shoots downward across the display.",
+    Effect crowd_8_swing_down {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSwing,
-        params: { colour: 1.0, way: 3 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSwing,
+      params: { colour: 1.0, way: 3 },
     },
-    Clip {
-      name: crowd_8_shake,
-      description: "A visitor's (pink) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+    Effect crowd_8_shake {
       target: everything,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSparkle,
-        params: { colour: 1.0 },
-      },
+      scope: WholeTarget,
+      effect: live.LiveSparkle,
+      params: { colour: 1.0 },
     },
-    Clip {
-      name: crowd_8_twist,
-      description: "A visitor's (pink) twist: while held, bands round the megatree turn with the wrist.",
+    Effect crowd_8_twist {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTwist,
-        params: { colour: 1.0 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveTwist,
+      params: { colour: 1.0 },
     },
-    Clip {
-      name: crowd_8_raise,
-      description: "A visitor's (pink) raise: while held, the megatree fills up as the phone is raised.",
+    Effect crowd_8_raise {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveRise,
-        params: { colour: 1.0 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveRise,
+      params: { colour: 1.0 },
     },
-    Clip {
-      name: song_kick,
-      description: "Live song: a kick drum flashes the roofline.",
+    Effect song_kick {
       target: house_outline,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFlash, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveFlash,
     },
-    Clip {
-      name: song_snare,
-      description: "Live song: a snare flashes the arches.",
+    Effect song_snare {
       target: all_arches,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFlash, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveFlash,
     },
-    Clip {
-      name: song_beat_tree,
-      description: "Live song: a beat drops light down the megatree.",
+    Effect song_beat_tree {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFall, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveFall,
     },
-    Clip {
-      name: song_bar_right,
-      description: "Live song: a bar starts with a sweep across the display, left to right.",
+    Effect song_bar_right {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveSweep, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSweep,
     },
-    Clip {
-      name: song_bar_left,
-      description: "Live song: a bar starts with a sweep across the display, right to left.",
+    Effect song_bar_left {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSweep,
-        params: { reverse: true },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSweep,
+      params: { reverse: true },
     },
-    Clip {
-      name: song_drop,
-      description: "Live song: the drop flashes the whole display.",
+    Effect song_drop {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFlash, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveFlash,
     },
-    Clip {
-      name: song_burst,
-      description: "Live song: the drop bursts a ring out of the megatree.",
+    Effect song_burst {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveBurst,
-        params: { center_x: 0.591, center_y: 0.421 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveBurst,
+      params: { center_x: 0.591, center_y: 0.421 },
     },
-    Clip {
-      name: song_wide_right,
-      description: "Live song: a sweep across the display but the megatree, left to right.",
+    Effect song_wide_right {
       target: everything_but_mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveSweep, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSweep,
     },
-    Clip {
-      name: song_wide_left,
-      description: "Live song: a sweep across the display but the megatree, right to left.",
+    Effect song_wide_left {
       target: everything_but_mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSweep,
-        params: { reverse: true },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSweep,
+      params: { reverse: true },
     },
-    Clip {
-      name: song_wide_flash,
-      description: "Live song: a flash of the whole display but the megatree.",
+    Effect song_wide_flash {
       target: everything_but_mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFlash, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveFlash,
     },
-    Clip {
-      name: song_wide_burst,
-      description: "Live song: a ring bursts out from the megatree across the rest of the display.",
+    Effect song_wide_burst {
       target: everything_but_mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveBurst,
-        params: { center_x: 0.591, center_y: 0.421 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveBurst,
+      params: { center_x: 0.591, center_y: 0.421 },
     },
-    Clip {
-      name: song_toms,
-      description: "Live song: a tom drum flashes the house's lines.",
+    Effect song_toms {
       target: house_lines,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFlash, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveFlash,
     },
-    Clip {
-      name: song_bass,
-      description: "Live song: the lawn glows with the bass.",
-      target: grass,
-      placement: Played { values: [] },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveGlow, params: {} },
-    },
-    Clip {
-      name: song_vocal,
-      description: "Live song: the windows glow with the voice.",
-      target: windows,
-      placement: Played { values: [] },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveGlow, params: {} },
-    },
-    Clip {
-      name: song_melody,
-      description: "Live song: the megatree fills with the rest of the music, as a level meter.",
+    Effect song_bass { target: grass, scope: WholeTarget, effect: live.LiveGlow },
+    Effect song_vocal { target: windows, scope: WholeTarget, effect: live.LiveGlow },
+    Effect song_melody {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveRise, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveRise,
     },
-    Clip {
-      name: song_shimmer,
-      description: "Live song: the whole display twinkles with the cymbals.",
+    Effect song_shimmer { target: everything, scope: WholeTarget, effect: live.LiveSparkle },
+    Effect song_build {
       target: everything,
-      placement: Played { values: [] },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveSparkle, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveRise,
     },
-    Clip {
-      name: song_build,
-      description: "Live song: the display fills from the ground up as a drop comes.",
-      target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveRise, params: {} },
-    },
-    Clip {
-      name: song_wide_shimmer,
-      description: "Live song: the display but the megatree twinkles with the cymbals.",
+    Effect song_wide_shimmer {
       target: everything_but_mega_tree,
-      placement: Played { values: [] },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveSparkle, params: {} },
+      scope: WholeTarget,
+      effect: live.LiveSparkle,
     },
-    Clip {
-      name: song_wide_build,
-      description: "Live song: the display but the megatree fills from the ground up.",
+    Effect song_wide_build {
       target: everything_but_mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveRise, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveRise,
     },
-    Clip {
-      name: dino,
-      description: "Like a Dino: while held, the dino stands at the bottom of the megatree, where dino_v puts it.",
+    Effect dino {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveDino,
-        params: { by_strand: true },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveDino,
+      params: { by_strand: true },
     },
-    Clip {
-      name: dino_over,
-      description: "Like a Dino: game over, the megatree flashes red.",
+    Effect dino_over {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveDinoOver, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveDinoOver,
     },
-    Clip {
-      name: dino_win_1,
-      description: "Like a Dino: the song is over with 1 heart left: a rainbow spirals up the megatree.",
+    Effect dino_win_1 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveDinoWin,
-        params: { hearts: 1 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveDinoWin,
+      params: { hearts: 1 },
     },
-    Clip {
-      name: dino_win_2,
-      description: "Like a Dino: the song is over with 2 hearts left: a rainbow spirals up the megatree, sparkling.",
+    Effect dino_win_2 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveDinoWin,
-        params: { hearts: 2 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveDinoWin,
+      params: { hearts: 2 },
     },
-    Clip {
-      name: dino_win_3,
-      description: "Like a Dino: the song is over with 3 hearts left: a rainbow spirals up the megatree, sparkling, flashing white and glittering gold.",
+    Effect dino_win_3 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveDinoWin,
-        params: { hearts: 3 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveDinoWin,
     },
-    Clip {
-      name: dnote_1,
-      description: "Like a Dino: a note falls down the green lane, on its own strands.",
+    Effect dnote_1 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveNote,
-        params: { lane: 0, lanes: 5, by_strand: true },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveNote,
+      params: { lanes: 5, by_strand: true },
     },
-    Clip {
-      name: dnote_2,
-      description: "Like a Dino: a note falls down the red lane, on its own strands.",
+    Effect dnote_2 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveNote,
-        params: { lane: 1, lanes: 5, by_strand: true },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveNote,
+      params: { lane: 1, lanes: 5, by_strand: true },
     },
-    Clip {
-      name: dnote_3,
-      description: "Like a Dino: a note falls down the yellow lane, on its own strands.",
+    Effect dnote_3 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveNote,
-        params: { lane: 2, lanes: 5, by_strand: true },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveNote,
+      params: { lane: 2, lanes: 5, by_strand: true },
     },
-    Clip {
-      name: dnote_4,
-      description: "Like a Dino: a note falls down the blue lane, on its own strands.",
+    Effect dnote_4 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveNote,
-        params: { lane: 3, lanes: 5, by_strand: true },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveNote,
+      params: { lane: 3, lanes: 5, by_strand: true },
     },
-    Clip {
-      name: dnote_5,
-      description: "Like a Dino: a note falls down the orange lane, on its own strands.",
+    Effect dnote_5 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveNote,
-        params: { lane: 4, lanes: 5, by_strand: true },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveNote,
+      params: { lane: 4, lanes: 5, by_strand: true },
     },
-    Clip {
-      name: dhit_1,
-      description: "Like a Dino: a caught note flares the green lane.",
+    Effect dhit_1 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneHit,
-        params: { lane: 0, lanes: 5, by_strand: true },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneHit,
+      params: { lanes: 5, by_strand: true },
     },
-    Clip {
-      name: dhit_2,
-      description: "Like a Dino: a caught note flares the red lane.",
+    Effect dhit_2 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneHit,
-        params: { lane: 1, lanes: 5, by_strand: true },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneHit,
+      params: { lane: 1, lanes: 5, by_strand: true },
     },
-    Clip {
-      name: dhit_3,
-      description: "Like a Dino: a caught note flares the yellow lane.",
+    Effect dhit_3 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneHit,
-        params: { lane: 2, lanes: 5, by_strand: true },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneHit,
+      params: { lane: 2, lanes: 5, by_strand: true },
     },
-    Clip {
-      name: dhit_4,
-      description: "Like a Dino: a caught note flares the blue lane.",
+    Effect dhit_4 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneHit,
-        params: { lane: 3, lanes: 5, by_strand: true },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneHit,
+      params: { lane: 3, lanes: 5, by_strand: true },
     },
-    Clip {
-      name: dhit_5,
-      description: "Like a Dino: a caught note flares the orange lane.",
+    Effect dhit_5 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneHit,
-        params: { lane: 4, lanes: 5, by_strand: true },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneHit,
+      params: { lane: 4, lanes: 5, by_strand: true },
     },
-    Clip {
-      name: dmiss_1,
-      description: "Like a Dino: a missed note makes the green lane sputter.",
+    Effect dmiss_1 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneMiss,
-        params: { lane: 0, lanes: 5, by_strand: true },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneMiss,
+      params: { lanes: 5, by_strand: true },
     },
-    Clip {
-      name: dmiss_2,
-      description: "Like a Dino: a missed note makes the red lane sputter.",
+    Effect dmiss_2 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneMiss,
-        params: { lane: 1, lanes: 5, by_strand: true },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneMiss,
+      params: { lane: 1, lanes: 5, by_strand: true },
     },
-    Clip {
-      name: dmiss_3,
-      description: "Like a Dino: a missed note makes the yellow lane sputter.",
+    Effect dmiss_3 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneMiss,
-        params: { lane: 2, lanes: 5, by_strand: true },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneMiss,
+      params: { lane: 2, lanes: 5, by_strand: true },
     },
-    Clip {
-      name: dmiss_4,
-      description: "Like a Dino: a missed note makes the blue lane sputter.",
+    Effect dmiss_4 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneMiss,
-        params: { lane: 3, lanes: 5, by_strand: true },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneMiss,
+      params: { lane: 3, lanes: 5, by_strand: true },
     },
-    Clip {
-      name: dmiss_5,
-      description: "Like a Dino: a missed note makes the orange lane sputter.",
+    Effect dmiss_5 {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveLaneMiss,
-        params: { lane: 4, lanes: 5, by_strand: true },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveLaneMiss,
+      params: { lane: 4, lanes: 5, by_strand: true },
     },
-    Clip {
-      name: dtail_1,
-      description: "Like a Dino: a held note's tail trails it down the green lane, on its own strands.",
+    Effect dtail_1 {
       target: mega_tree,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTail,
-        params: { lane: 0, lanes: 5, fall: 2.0, by_strand: true },
-      },
+      scope: WholeTarget,
+      effect: live.LiveTail,
+      params: { lanes: 5, fall: 2.0, by_strand: true },
     },
-    Clip {
-      name: dtail_2,
-      description: "Like a Dino: a held note's tail trails it down the red lane, on its own strands.",
+    Effect dtail_2 {
       target: mega_tree,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTail,
-        params: { lane: 1, lanes: 5, fall: 2.0, by_strand: true },
-      },
+      scope: WholeTarget,
+      effect: live.LiveTail,
+      params: { lane: 1, lanes: 5, fall: 2.0, by_strand: true },
     },
-    Clip {
-      name: dtail_3,
-      description: "Like a Dino: a held note's tail trails it down the yellow lane, on its own strands.",
+    Effect dtail_3 {
       target: mega_tree,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTail,
-        params: { lane: 2, lanes: 5, fall: 2.0, by_strand: true },
-      },
+      scope: WholeTarget,
+      effect: live.LiveTail,
+      params: { lane: 2, lanes: 5, fall: 2.0, by_strand: true },
     },
-    Clip {
-      name: dtail_4,
-      description: "Like a Dino: a held note's tail trails it down the blue lane, on its own strands.",
+    Effect dtail_4 {
       target: mega_tree,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTail,
-        params: { lane: 3, lanes: 5, fall: 2.0, by_strand: true },
-      },
+      scope: WholeTarget,
+      effect: live.LiveTail,
+      params: { lane: 3, lanes: 5, fall: 2.0, by_strand: true },
     },
-    Clip {
-      name: dtail_5,
-      description: "Like a Dino: a held note's tail trails it down the orange lane, on its own strands.",
+    Effect dtail_5 {
       target: mega_tree,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveTail,
-        params: { lane: 4, lanes: 5, fall: 2.0, by_strand: true },
-      },
+      scope: WholeTarget,
+      effect: live.LiveTail,
+      params: { lane: 4, lanes: 5, fall: 2.0, by_strand: true },
     },
-    Clip {
-      name: dzone,
-      description: "Like a Dino: while held, the strike zone glows at the bottom of each of its five lanes.",
+    Effect dzone {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveZone,
-        params: { lanes: 5, by_strand: true },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveZone,
+      params: { lanes: 5, by_strand: true },
     },
-    Clip {
-      name: run,
-      description: "Lawn Runner: while held, cacti and birds scroll along the right lawn as the run_* axes move them.",
+    Effect run {
       target: grass,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveRunnerWorld,
-        params: {},
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveRunnerWorld,
     },
-    Clip {
-      name: lawn_flash,
-      description: "The right lawn alone flashes and fades.",
+    Effect lawn_flash {
       target: grass,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFlash, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveFlash,
     },
-    Clip {
-      name: run_dino_1,
-      description: "Lawn Runner: while held, player 1's white dino runs in the row on the right lawn.",
+    Effect run_dino_1 {
       target: grass,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveRunnerDino,
-        params: { look: 0 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveRunnerDino,
     },
-    Clip {
-      name: run_dino_2,
-      description: "Lawn Runner: while held, player 2's cyan dino runs in the row on the right lawn.",
+    Effect run_dino_2 {
       target: grass,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveRunnerDino,
-        params: { look: 1 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveRunnerDino,
+      params: { look: 1 },
     },
-    Clip {
-      name: run_dino_3,
-      description: "Lawn Runner: while held, player 3's violet dino runs in the row on the right lawn.",
+    Effect run_dino_3 {
       target: grass,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveRunnerDino,
-        params: { look: 2 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveRunnerDino,
+      params: { look: 2 },
     },
-    Clip {
-      name: run_dino_4,
-      description: "Lawn Runner: while held, player 4's pink dino runs in the row on the right lawn.",
+    Effect run_dino_4 {
       target: grass,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveRunnerDino,
-        params: { look: 3 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveRunnerDino,
+      params: { look: 3 },
     },
   ],
   always: [],

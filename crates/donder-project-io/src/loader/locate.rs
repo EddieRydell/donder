@@ -41,14 +41,23 @@ pub(super) fn site_span(declaration: &Declaration, site: &Site) -> Option<TextSp
     };
     let clip = |clips: &[types::Clip], id: u32| {
         let clip = nth(clips, id)?;
-        match (field, &clip.placement, &clip.content) {
-            (Some(Field::Played(name)), types::Placement::Played { values }, _) => values
+        let fallback = clip.span();
+        match (field, clip) {
+            (
+                Some(Field::Played(name)),
+                types::Clip::Effect {
+                    placement: types::ClipPlacement::Played { values },
+                    ..
+                },
+            ) => values
                 .iter()
                 .find(|value| &value.param.0.value == name)
                 .map(|value| name_span(&value.param))
-                .or(Some(name_span(&clip.name))),
-            (_, _, types::ClipContent::Effect { params, .. }) => with_param(&clip.name, params),
-            (_, _, types::ClipContent::Automation { .. }) => Some(name_span(&clip.name)),
+                .or(Some(fallback)),
+            (Some(Field::Param(param_name)), types::Clip::Effect { params, .. }) => {
+                param(params, param_name).or(Some(fallback))
+            }
+            _ => Some(fallback),
         }
     };
     let member = site.member.as_ref()?;

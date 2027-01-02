@@ -20,24 +20,26 @@ use crate::dto::{
     SequenceGraphNodePosition,
 };
 
-/// A new clip of `composition` over `target`: the next clip id and a fresh
-/// name after `name`.
+/// A new clip of `composition` over `target`: the next clip id and, when
+/// `name` is given, a fresh name after it.
 pub(super) fn new_clip(
     composition: &Composition,
-    name: &str,
+    name: Option<&str>,
     target: FixtureId,
     placement: Placement,
     content: ClipContent,
 ) -> Result<Clip, GuiMutationError> {
-    Ok(Clip {
-        id: ClipId(next_id(composition.clips.iter().map(|clip| clip.id.0))?),
-        name: fresh_name(name, |candidate| {
+    let name = name.map(|seed| {
+        fresh_name(seed, |candidate| {
             composition
                 .clips
                 .iter()
-                .any(|clip| clip.name.as_str() == candidate)
-        }),
-        description: None,
+                .any(|clip| clip.name.as_ref().map(|n| n.as_str()) == Some(candidate))
+        })
+    });
+    Ok(Clip {
+        id: ClipId(next_id(composition.clips.iter().map(|clip| clip.id.0))?),
+        name,
         target,
         placement,
         content,
@@ -45,13 +47,14 @@ pub(super) fn new_clip(
 }
 
 /// A new clip of `composition` playing the effect `reference` names on its
-/// first layer, named after the effect.
+/// first layer; named after the effect when `named` is true.
 pub(super) fn new_effect_clip(
     session: &ProjectSession,
     composition: &Composition,
     target: FixtureId,
     placement: Placement,
     (reference, scope, initial_color): (SequenceEffectReference, TargetScope, &str),
+    named: bool,
 ) -> Result<Clip, GuiMutationError> {
     let Some(layer) = composition.layers.first() else {
         unreachable!("validation proved every sequence and console has a layer");
@@ -59,7 +62,7 @@ pub(super) fn new_effect_clip(
     let (definition, effect_name, params) = chosen_effect(session, reference, initial_color)?;
     new_clip(
         composition,
-        &effect_name,
+        named.then_some(effect_name.as_str()),
         target,
         placement,
         ClipContent::Effect(Effect {

@@ -108,60 +108,49 @@ Sequence answer {
   description: "A cool sweep pushes back an amber wash.",
   duration: 4s,
   frame_rate: 100,
-  audio: none,
   marks: [],
   layers: [
-    Layer { name: bed, description: none, color: #ff8a20, enabled: true },
-    Layer { name: lead, description: none, color: #00dcff, enabled: true },
+    Layer { name: bed, color: #ff8a20, enabled: true },
+    Layer { name: lead, color: #00dcff, enabled: true },
   ],
   clips: [
-    Clip {
-      name: amber,
-      description: none,
+    Effect {
       target: all_outputs,
-      placement: Timed { start: 0s, duration: 4s },
-      content: Effect {
-        layer: bed,
-        scope: WholeTarget,
-        effect: effects.SetLevel,
-        params: { light_color: #ff6308 },
+      start: 0s,
+      duration: 4s,
+      scope: WholeTarget,
+      effect: effects.SetLevel,
+      params: { light_color: #ff6308 },
+    },
+    Effect sweep {
+      target: all_outputs,
+      start: 0s,
+      duration: 4s,
+      layer: lead,
+      scope: WholeTarget,
+      effect: effects.Wipe,
+      params: {
+        gradient: Gradient { space: Oklab, stops: [(0.0, #007aff), (1.0, #afffff)] },
+        wipe_position: Curve[(0.0, 0.0), (0.6, 0.85), (1.0, 1.0)],
+        pulse_shape: Curve { points: [(0.0, 0.0), (0.3, 1.0), (1.0, 0.0)], tensions: [0.0, -0.3] },
       },
     },
-    Clip {
-      name: sweep,
-      description: none,
+    Automation {
       target: all_outputs,
-      placement: Timed { start: 0s, duration: 4s },
-      content: Effect {
-        layer: lead,
-        scope: WholeTarget,
-        effect: effects.Wipe,
-        params: {
-          gradient: Gradient { space: Oklab, stops: [(0.0, #007aff), (1.0, #afffff)] },
-          wipe_position: Curve { points: [(0.0, 0.0), (0.6, 0.85), (1.0, 1.0)], tensions: [0.0, 0.0] },
-          pulse_shape: Curve { points: [(0.0, 0.0), (0.3, 1.0), (1.0, 0.0)], tensions: [0.0, -0.3] },
-        },
-      },
-    },
-    Clip {
-      name: open_up,
-      description: none,
-      target: all_outputs,
-      placement: Timed { start: 0s, duration: 4s },
-      content: Automation {
-        curve: Curve { points: [(0.0, 0.0), (0.55, 1.0), (0.72, 1.0), (1.0, 0.0)], tensions: [0.0, 0.0, 0.0] },
-        bindings: [
-          Bound { binding: ClipParam { clip: sweep, param: pulse_width }, window: (0.04, 0.48) },
-          Bound { binding: NodeParam { node: bed_level, param: amount }, window: (0.32, 0.02) },
-        ],
-      },
+      start: 0s,
+      duration: 4s,
+      curve: Curve[(0.0, 0.0), (0.55, 1.0), (0.72, 1.0), (1.0, 0.0)],
+      bindings: [
+        Bound { binding: ClipParam { clip: sweep, param: pulse_width }, window: (0.04, 0.48) },
+        Bound { binding: NodeParam { node: bed_level, param: amount }, window: (0.32, 0.02) },
+      ],
     },
   ],
   graph: Graph {
     nodes: [
       LayerNode { layer: bed, position: (0.0, 0.0) },
       LayerNode { layer: lead, position: (0.0, 180.0) },
-      OperatorNode { name: bed_level, operator: operators.Dim, params: {}, position: (280.0, 0.0) },
+      OperatorNode { name: bed_level, operator: operators.Dim, position: (280.0, 0.0) },
       RootNode { position: (600.0, 100.0) },
     ],
     edges: [

@@ -103,7 +103,7 @@ pub fn reference_targets(refers: Refers) -> Vec<&'static str> {
         Refers::Fixture => vec![types::Layout::TYPE],
         Refers::Control => vec![types::InputDevice::TYPE],
         Refers::Layer => vec![types::Layer::TYPE],
-        Refers::Clip => vec![types::Clip::TYPE],
+        Refers::Clip => vec!["Effect", "Automation"],
         Refers::Marks => vec![types::MarkCollection::TYPE],
         Refers::Node => vec![types::Node::TYPE],
     }

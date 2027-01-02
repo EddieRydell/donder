@@ -66,7 +66,7 @@ export function ConsoleEditor({ document }: { document: ConsoleGuiDocument }) {
             const isSelected = focused === id;
             const brokenReason = clip.content.type === "effect" ? clip.content.brokenReason : null;
             const chip = <span key={id} className={`action-chip${isSelected ? " selected" : ""}${brokenReason !== null ? " broken" : ""}`}>
-              <Button variant="ghost" className="action-chip-body" aria-pressed={isSelected} onClick={() => { setDocumentUi({ focus: clipFocus(id) }); }}><Play size={iconSize} aria-hidden /><span>{clip.name}</span></Button>
+              <Button variant="ghost" className="action-chip-body" aria-pressed={isSelected} onClick={() => { setDocumentUi({ focus: clipFocus(id) }); }}><Play size={iconSize} aria-hidden /><span>{clip.name ?? (clip.content.type === "effect" ? clip.content.effectName : "Automation")}</span></Button>
               <IconButton icon={X} label="Delete effect" danger className="action-chip-remove" onClick={() => {
                 void remove(site({ type: "clip", id })).then((update) => { if (update !== null && isSelected) setDocumentUi({ focus: null }); });
               }} />
@@ -85,7 +85,7 @@ export function ConsoleEditor({ document }: { document: ConsoleGuiDocument }) {
         <Tip label="Play on the session's clock from the moment you perform"><h3>Automations</h3></Tip>
         <div className="chip-list">
           {automations.map((clip) => <span key={clip.id} className={`action-chip${focused === clip.id ? " selected" : ""}`}>
-            <Button variant="ghost" className="action-chip-body" aria-pressed={focused === clip.id} onClick={() => { setDocumentUi({ focus: clipFocus(clip.id) }); }}><Activity size={iconSize} aria-hidden /><span>{clip.name}</span></Button>
+            <Button variant="ghost" className="action-chip-body" aria-pressed={focused === clip.id} onClick={() => { setDocumentUi({ focus: clipFocus(clip.id) }); }}><Activity size={iconSize} aria-hidden /><span>{clip.name ?? "Automation"}</span></Button>
           </span>)}
         </div>
       </section>}

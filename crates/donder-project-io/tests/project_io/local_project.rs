@@ -9,9 +9,10 @@ fn local_audio_needs_no_inventory_or_configuration_update() {
     let (_temp, root) = starter();
     let config = fs::read(root.join(PROJECT_ROOT_FILE)).unwrap();
     let sequence = root.join("sequences/layer_test.data.donder");
-    let text = fs::read_to_string(&sequence)
-        .unwrap()
-        .replace("audio: none", "audio: <audio/test.wav>");
+    let text = fs::read_to_string(&sequence).unwrap().replace(
+        "frame_rate: 144,\n",
+        "frame_rate: 144,\n  audio: <audio/test.wav>,\n",
+    );
     fs::write(&sequence, text).unwrap();
     let missing = check_project(&root, &Default::default(), &mut Default::default());
     let unresolved = missing.session.as_ref().unwrap();

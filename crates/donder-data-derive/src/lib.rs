@@ -73,31 +73,84 @@ fn schema() -> Tokens {
     quote!(::donder_frontend::data)
 }
 
-/// Statements reading each field from `reader`, then the struct-literal body.
-fn read_fields(fields: &FieldsNamed) -> (Tokens, Tokens) {
-    let names: Vec<_> = fields
-        .named
-        .iter()
-        .map(|field| field.ident.clone().unwrap_or_else(|| unreachable!("named")))
-        .collect();
-    let types: Vec<_> = fields.named.iter().map(|field| &field.ty).collect();
-    let texts: Vec<_> = names.iter().map(|name| name.to_string()).collect();
-    let reads = quote! {
-        #(let #names = reader.field::<#types>(#texts, decoder);)*
-    };
-    let build = quote! { #(#names: #names?,)* };
-    (reads, build)
+struct FieldDataAttr {
+    default: Option<Tokens>,
+    skip_if: Option<syn::Path>,
 }
 
-fn write_fields(fields: &FieldsNamed, access: impl Fn(&Ident) -> Tokens) -> Tokens {
+fn field_data_attr(field: &syn::Field) -> syn::Result<FieldDataAttr> {
+    let mut default = None;
+    let mut skip_if = None;
+    for attr in field
+        .attrs
+        .iter()
+        .filter(|attr| attr.path().is_ident("data"))
+    {
+        attr.parse_nested_meta(|meta| {
+            if meta.path.is_ident("default") {
+                if meta.input.peek(syn::Token![=]) {
+                    let expr: syn::Expr = meta.value()?.parse()?;
+                    default = Some(quote!(#expr));
+                } else {
+                    default = Some(quote!(::core::default::Default::default()));
+                }
+                Ok(())
+            } else if meta.path.is_ident("skip_if") {
+                let path: syn::Path = meta.value()?.parse()?;
+                skip_if = Some(path);
+                Ok(())
+            } else {
+                Err(meta.error("expected `default` or `skip_if`"))
+            }
+        })?;
+    }
+    Ok(FieldDataAttr { default, skip_if })
+}
+
+/// Statements reading each field from `reader`, then the struct-literal body.
+fn read_fields(fields: &FieldsNamed) -> syn::Result<(Tokens, Tokens)> {
+    let mut reads = Vec::with_capacity(fields.named.len());
+    let mut names = Vec::with_capacity(fields.named.len());
+    for field in &fields.named {
+        let name = field.ident.clone().unwrap_or_else(|| unreachable!("named"));
+        let ty = &field.ty;
+        let text = name.to_string();
+        let attr = field_data_attr(field)?;
+        let read = match attr.default {
+            Some(default) => {
+                quote!(let #name = reader.optional_field::<#ty>(#text, || #default, decoder);)
+            }
+            None => quote!(let #name = reader.field::<#ty>(#text, decoder);),
+        };
+        reads.push(read);
+        names.push(name);
+    }
+    let build = quote! { #(#names: #names?,)* };
+    Ok((quote!(#(#reads)*), build))
+}
+
+fn write_fields(fields: &FieldsNamed, access: impl Fn(&Ident) -> Tokens) -> syn::Result<Tokens> {
     let schema = schema();
-    let writes = fields.named.iter().map(|field| {
+    let mut pushes = Vec::with_capacity(fields.named.len());
+    for field in &fields.named {
         let name = field.ident.clone().unwrap_or_else(|| unreachable!("named"));
         let text = name.to_string();
         let value = access(&name);
-        quote!(#schema::field(#text, #schema::Data::encode(#value)))
-    });
-    quote!(vec![#(#writes),*])
+        let attr = field_data_attr(field)?;
+        let push = quote!(fields.push(#schema::field(#text, #schema::Data::encode(#value))););
+        if let Some(skip_if) = attr.skip_if {
+            pushes.push(quote!(if !#skip_if(#value) { #push }));
+        } else if let Some(default) = attr.default {
+            pushes.push(quote!(if #value != &(#default) { #push }));
+        } else {
+            pushes.push(push);
+        }
+    }
+    Ok(quote! {{
+        let mut fields = ::std::vec::Vec::new();
+        #(#pushes)*
+        fields
+    }})
 }
 
 fn field_shapes(fields: &FieldsNamed) -> Tokens {
@@ -137,8 +190,14 @@ fn field_shapes(fields: &FieldsNamed) -> Tokens {
 
 fn record(ident: &Ident, text: &str, fields: &FieldsNamed) -> Tokens {
     let schema = schema();
-    let (reads, build) = read_fields(fields);
-    let writes = write_fields(fields, |name| quote!(&self.#name));
+    let (reads, build) = match read_fields(fields) {
+        Ok(pair) => pair,
+        Err(error) => return error.to_compile_error(),
+    };
+    let writes = match write_fields(fields, |name| quote!(&self.#name)) {
+        Ok(writes) => writes,
+        Err(error) => return error.to_compile_error(),
+    };
     let shapes = field_shapes(fields);
     quote! {
         impl #schema::Record for #ident {
@@ -194,30 +253,40 @@ fn choice(ident: &Ident, variants: &[(&Ident, Option<&FieldsNamed>)]) -> Tokens 
             let text = name.to_string();
             quote!(#text => ::core::option::Option::Some(Self::#name))
         });
-    let records = variants.iter().filter_map(|(name, fields)| {
-        let fields = (*fields)?;
+    let mut records = Vec::new();
+    for (name, fields) in variants {
+        let Some(fields) = *fields else { continue };
         let text = name.to_string();
-        let (reads, build) = read_fields(fields);
-        Some(quote! {
+        let (reads, build) = match read_fields(fields) {
+            Ok(pair) => pair,
+            Err(error) => return error.to_compile_error(),
+        };
+        records.push(quote! {
             #text => {
                 let mut reader = #schema::FieldReader::new(#text, fields);
                 #reads
                 reader.finish(decoder)?;
                 ::core::option::Option::Some(Self::#name { #build })
             }
-        })
-    });
-    let encodes = variants.iter().map(|(name, fields)| {
+        });
+    }
+    let mut encodes = Vec::new();
+    for (name, fields) in variants {
         let text = name.to_string();
         match fields {
-            None => quote!(Self::#name => #schema::variant(#text)),
+            None => encodes.push(quote!(Self::#name => #schema::variant(#text))),
             Some(fields) => {
                 let bindings = fields.named.iter().map(|field| &field.ident);
-                let writes = write_fields(fields, |name| quote!(#name));
-                quote!(Self::#name { #(#bindings),* } => #schema::record(#text, #writes))
+                let writes = match write_fields(fields, |name| quote!(#name)) {
+                    Ok(writes) => writes,
+                    Err(error) => return error.to_compile_error(),
+                };
+                encodes.push(
+                    quote!(Self::#name { #(#bindings),* } => #schema::record(#text, #writes)),
+                );
             }
         }
-    });
+    }
     let shapes = variants.iter().map(|(name, fields)| {
         let text = name.to_string();
         match fields {

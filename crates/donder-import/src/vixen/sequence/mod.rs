@@ -464,7 +464,6 @@ impl MappedSequence {
         let mut layer_names = HashSet::new();
         let mut layers = Vec::new();
         let mut placed = Vec::new();
-        let mut clip_names = HashSet::new();
         for (index, specs) in layer_clips.into_iter().enumerate() {
             if specs.is_empty() {
                 continue;
@@ -472,7 +471,7 @@ impl MappedSequence {
             let original = &source_layers[index];
             let layer_id = LayerId(layers.len() as u32);
             let layer_name = unique(&original.name, &mut layer_names);
-            for (spec, effect) in specs {
+            for (spec, _effect) in specs {
                 let script = effects_library.get(spec.effect).copied().ok_or_else(|| {
                     sequence_error(format!(
                         "{effects} has no effect {}; use the library the starter project ships",
@@ -484,20 +483,7 @@ impl MappedSequence {
                     .unwrap_or_else(|| unreachable!("the library's effects are the project's"))
                     .params();
                 let id = ClipId(placed.len() as u32);
-                let clip_name = unique(
-                    &format!("{}_{}", spec.effect, placed.len() + 1),
-                    &mut clip_names,
-                );
-                let description = format!("{source} {effect} at {:.3}s.", spec.start.as_secs_f64());
-                placed.push((
-                    spec,
-                    id,
-                    clip_name,
-                    description,
-                    layer_id.clone(),
-                    script,
-                    declarations,
-                ));
+                placed.push((spec, id, layer_id.clone(), script, declarations));
             }
             layers.push((layer_id, layer_name, original.filter.clone()));
         }
@@ -506,14 +492,14 @@ impl MappedSequence {
         }
         // The clips, their fonts and images as `assets` has them.
         let build = |assets: &HashMap<Utf8PathBuf, AssetId>| -> Result<Vec<Arc<donder_model::Clip>>, ImportError> {
-        placed
-            .iter()
-            .map(|(spec, id, name, description, layer, script, declarations)| {
-                let clip = clip::clip(spec, *id, name.clone(), description.clone(), layer.clone(), (*script, declarations), assets)?;
-                Ok(Arc::new(clip))
-            })
-            .collect()
-    };
+            placed
+                .iter()
+                .map(|(spec, id, layer, script, declarations)| {
+                    let clip = clip::clip(spec, *id, layer.clone(), (*script, declarations), assets)?;
+                    Ok(Arc::new(clip))
+                })
+                .collect()
+        };
         let clips = build(&HashMap::new())?;
         report.clips = clips.len();
         report.layers = layers.len();

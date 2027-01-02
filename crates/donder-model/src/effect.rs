@@ -17,9 +17,9 @@ use indexmap::IndexMap;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Clip {
     pub id: ClipId,
-    /// Unique among its composition's clips; automations and actions name it.
-    pub name: Identifier,
-    pub description: Option<String>,
+    /// Optional name, unique among named clips in its composition; required when
+    /// referenced by an automation or console action.
+    pub name: Option<Identifier>,
     /// The fixture or group an effect plays over, or the row of an automation.
     pub target: crate::layout::FixtureId,
     pub placement: Placement,

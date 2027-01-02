@@ -89,6 +89,9 @@ pub(crate) fn describe(document: &Document, span: TextSpan) -> Option<String> {
             DataValue::List(items) | DataValue::Tuple(items) => {
                 items.iter().find_map(|item| search(item, span))
             }
+            DataValue::TypedList(_, items) => {
+                items.value.iter().find_map(|item| search(item, span))
+            }
             DataValue::Map(fields) => fields.iter().find_map(|field| search(&field.value, span)),
             _ => None,
         }
@@ -142,6 +145,7 @@ fn shape_text(shape: &Shape) -> String {
         Shape::Params => "parameter values, `{ name: value }`".into(),
         Shape::Option(inner) => format!("{} or `none`", shape_text(inner)),
         Shape::List(item) => format!("list of {}", shape_text(item)),
+        Shape::TypedList(ty, item) => format!("`{ty}[...]` list of {}", shape_text(item)),
         Shape::Tuple(items) => format!(
             "({})",
             items.iter().map(shape_text).collect::<Vec<_>>().join(", ")
@@ -150,7 +154,7 @@ fn shape_text(shape: &Shape) -> String {
             .iter()
             .map(shape_text)
             .collect::<Vec<_>>()
-            .join(", or "),
+            .join(" or "),
         Shape::Named(name) => format!("`{name}`"),
     }
 }
@@ -512,8 +516,8 @@ fn name_field(fields: &Fields) -> Option<&'static str> {
         .map(|(name, _)| *name)
 }
 
-/// Names of the objects of types `types` in this document, written
-/// `Type { name: X` with the field that names them first.
+/// Names of the objects of types `types` in this document, written either
+/// `Type { name: X` or `Type X {`.
 fn local_names(schema: &Schema, document: &Document, types: &[&str]) -> Vec<String> {
     let text = document.text();
     let tokens = document.stream();
@@ -534,6 +538,12 @@ fn local_names(schema: &Schema, document: &Document, types: &[&str]) -> Vec<Stri
             && value.kind == DataTokenKind::Name
         {
             names.push(word(value).to_string());
+        } else if let [name, open, ..] = &tokens[index + 1..]
+            && types.contains(&word(token))
+            && name.kind == DataTokenKind::Name
+            && open.kind == DataTokenKind::Open('{')
+        {
+            names.push(word(name).to_string());
         }
     }
     names
@@ -566,6 +576,9 @@ fn members(schema: &Schema, ty: &str) -> Vec<(&'static str, Vec<&'static str>)> 
 fn record_members(schema: &Schema, owner: &str, fields: &[DataField]) -> Vec<String> {
     fn collect(value: &Spanned<DataValue>, types: &[&str], names: &mut Vec<String>) {
         match &value.value {
+            DataValue::Named(ty, name, _) if types.contains(&ty.value.as_str()) => {
+                names.push(name.value.as_str().to_string());
+            }
             DataValue::Record(ty, fields) if types.contains(&ty.value.as_str()) => {
                 for field in &fields.value {
                     if let DataValue::Reference(segments) = &field.value.value
@@ -684,6 +697,11 @@ fn shape_completions(schema: &Schema, shape: &Shape, references: &[String]) -> V
             .chain(shape_completions(schema, inner, references))
             .collect(),
         Shape::List(item) => shape_completions(schema, item, references),
+        Shape::TypedList(ty, _) => vec![
+            Completion::new(*ty, CompletionKind::Snippet)
+                .detail(format!("{ty}[...]"))
+                .insert(format!("{ty}[$0]")),
+        ],
         Shape::OneOf(shapes) => shapes
             .iter()
             .flat_map(|shape| shape_completions(schema, shape, references))

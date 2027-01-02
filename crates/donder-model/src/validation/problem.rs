@@ -112,18 +112,18 @@ pub enum ConsoleValidationError {
     /// it too.
     PlayedAndHeld {
         clip: ClipId,
-        name: Identifier,
+        name: Option<Identifier>,
     },
     MissingAlwaysClip,
     RepeatedAlwaysClip {
         clip: ClipId,
-        name: Identifier,
+        name: Option<Identifier>,
     },
     /// The length `always` repeats a clip every is not positive or leaves
     /// the playback clock.
     AlwaysLength {
         clip: ClipId,
-        name: Identifier,
+        name: Option<Identifier>,
         problem: EventProblem,
     },
     Event {
@@ -173,7 +173,7 @@ pub enum CompositionProblem {
     DuplicateClipId(ClipId),
     Clip {
         clip: ClipId,
-        name: Identifier,
+        name: Option<Identifier>,
         problem: ClipProblem,
     },
     MarkOutsideDuration(MarkCollectionId, Identifier),
@@ -195,6 +195,8 @@ pub enum CompositionProblem {
 /// A sequence or console clip.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ClipProblem {
+    /// A clip referenced by an automation or owned by a console needs a name.
+    MissingName,
     MissingLayer,
     Region(RegionProblem),
     /// A sequence's clip is played, but only a console's actions play one.
@@ -482,6 +484,7 @@ impl ClipProblem {
     fn field(&self) -> Option<Field> {
         Some(match self {
             Self::NeverPlays | Self::AutomationPlayed => return None,
+            Self::MissingName => Field::Name,
             Self::Played(param, _) => Field::Played(param.clone()),
             Self::Automation(
                 AutomationProblem::Audio(_)
@@ -683,6 +686,10 @@ impl fmt::Display for NameProblem {
     }
 }
 
+fn clip_label(name: &Option<Identifier>) -> &str {
+    name.as_ref().map_or("(unnamed)", Identifier::as_str)
+}
+
 impl fmt::Display for ConsoleValidationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -690,14 +697,14 @@ impl fmt::Display for ConsoleValidationError {
             Self::PlayedAndHeld { name, .. } => write!(
                 f,
                 "clip {} is played by Play and held by Start, Toggle or Always",
-                name.as_str()
+                clip_label(name)
             ),
             Self::MissingAlwaysClip => f.write_str("an Always names no played clip"),
             Self::RepeatedAlwaysClip { name, .. } => {
-                write!(f, "clip {} is set to Always twice", name.as_str())
+                write!(f, "clip {} is set to Always twice", clip_label(name))
             }
             Self::AlwaysLength { name, problem, .. } => {
-                write!(f, "Always clip {}: {problem}", name.as_str())
+                write!(f, "Always clip {}: {problem}", clip_label(name))
             }
             Self::Event { problem, .. } => problem.fmt(f),
         }
@@ -708,7 +715,16 @@ impl fmt::Display for CompositionProblem {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::DuplicateClipId(clip) => write!(f, "clip id {} is used twice", clip.0),
-            Self::Clip { name, problem, .. } => write!(f, "clip {}: {problem}", name.as_str()),
+            Self::Clip {
+                name: Some(name),
+                problem,
+                ..
+            } => write!(f, "clip {}: {problem}", name.as_str()),
+            Self::Clip {
+                name: None,
+                problem,
+                ..
+            } => write!(f, "clip: {problem}"),
             Self::Name(problem) => problem.fmt(f),
             Self::MarkOutsideDuration(_, name) => {
                 write!(
@@ -738,6 +754,7 @@ impl fmt::Display for CompositionProblem {
 impl fmt::Display for ClipProblem {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::MissingName => f.write_str("a referenced or console clip must be named"),
             Self::NeverPlays => f.write_str("only a console plays a clip without a start"),
             Self::AutomationPlayed => f.write_str("an automation needs a start"),
             Self::Automation(problem) => problem.fmt(f),

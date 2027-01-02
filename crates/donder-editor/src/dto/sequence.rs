@@ -112,9 +112,8 @@ pub struct SequenceClipRaster {
 #[serde(rename_all = "camelCase")]
 pub struct GuiClip {
     pub id: u32,
-    /// The clip's name, which automations and actions use.
-    pub(crate) name: String,
-    pub(crate) description: Option<String>,
+    /// Optional clip name, which automations and console actions use.
+    pub(crate) name: Option<String>,
     /// The fixture or group this clip belongs to.
     pub(crate) target: FixtureTarget,
     pub(crate) target_label: String,

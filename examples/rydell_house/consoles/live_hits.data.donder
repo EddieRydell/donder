@@ -4,102 +4,67 @@ import devices from <input_devices/mpk_mini.data.donder>, <input_devices/input_d
 Console live_hits {
   description: "Hits to play over a show the player is running, from the MPK mini or the computer keyboard (A to K are pads 1 to 8). How hard a pad or key is struck sets how bright it is. Knob 2 is the colour, white at its lowest; knob 3 makes every hit last longer.",
   frame_rate: 40,
-  marks: [MarkCollection { name: live_marks, description: none, color: #38bdf8, times: [] }],
-  layers: [Layer { name: default, description: none, color: #38bdf8, enabled: true }],
+  marks: [MarkCollection { name: live_marks, color: #38bdf8, times: [] }],
+  layers: [Layer { name: default, color: #38bdf8, enabled: true }],
   clips: [
-    Clip {
-      name: house_flash,
-      description: "Pad 1: the whole display flashes and fades.",
+    Effect house_flash {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFlash, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveFlash,
     },
-    Clip {
-      name: sweep_right,
-      description: "Pad 2: a bar of light crosses the display from left to right.",
+    Effect sweep_right {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveSweep, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSweep,
     },
-    Clip {
-      name: sweep_left,
-      description: "Pad 3: a bar of light crosses the display from right to left.",
+    Effect sweep_left {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveSweep,
-        params: { reverse: true },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSweep,
+      params: { reverse: true },
     },
-    Clip {
-      name: tree_burst,
-      description: "Pad 4: a ring bursts out of the megatree across the whole display.",
+    Effect tree_burst {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: live.LiveBurst,
-        params: { center_x: 0.591, center_y: 0.421 },
-      },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveBurst,
+      params: { center_x: 0.591, center_y: 0.421 },
     },
-    Clip {
-      name: tree_flash,
-      description: "Pad 5: the megatree alone flashes and fades.",
+    Effect tree_flash {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFlash, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveFlash,
     },
-    Clip {
-      name: tree_spin,
-      description: "Pad 6: bands of light turn round the megatree.",
+    Effect tree_spin {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveSpin, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSpin,
     },
-    Clip {
-      name: tree_fall,
-      description: "Pad 7: light drops down three places round the megatree, other strands each time.",
+    Effect tree_fall {
       target: mega_tree,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFall, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveFall,
     },
-    Clip {
-      name: sparkle,
-      description: "Pad 8, while held: the whole display twinkles.",
+    Effect sparkle {
       target: everything,
-      placement: Played {
-        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveSparkle, params: {} },
+      played: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      scope: WholeTarget,
+      effect: live.LiveSparkle,
     },
-    Clip {
-      name: key_slice,
-      description: "Keys: each note name lights its own twelfth of the display, C at the left.",
+    Effect key_slice {
       target: everything,
-      placement: Played {
-        values: [
-          PlayedValue { param: place, from: PitchClass, window: (0.0, 1.0) },
-          PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) },
-        ],
-      },
-      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveKey, params: {} },
+      played: [
+        PlayedValue { param: place, from: PitchClass, window: (0.0, 1.0) },
+        PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) },
+      ],
+      scope: WholeTarget,
+      effect: live.LiveKey,
     },
   ],
   always: [],

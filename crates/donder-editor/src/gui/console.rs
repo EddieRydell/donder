@@ -439,8 +439,16 @@ fn add_clip(
         super::model::target_from_gui(target),
         Placement::Played(Vec::new()),
         (effect, TargetScope::WholeTarget, initial_color),
+        true,
     )?;
-    let (id, shown) = (clip.id, clip.name.as_str().to_string());
+    let (id, shown) = (
+        clip.id,
+        clip.name
+            .as_ref()
+            .unwrap_or_else(|| unreachable!("console clips are created named"))
+            .as_str()
+            .to_string(),
+    );
     draft.composition.clips.push(std::sync::Arc::new(clip));
     Ok((id, shown))
 }

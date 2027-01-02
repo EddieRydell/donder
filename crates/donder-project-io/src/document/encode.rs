@@ -437,7 +437,10 @@ impl Encoder<'_> {
             let Some(clip) = console.composition.clip(*id) else {
                 unreachable!("validation proved every console clip reference");
             };
-            name(&clip.name)
+            let Some(clip_name) = clip.name.as_ref() else {
+                unreachable!("validation proved every console clip is named");
+            };
+            name(clip_name)
         };
         Ok(types::Console {
             description: console.description.clone(),
@@ -527,7 +530,8 @@ impl Encoder<'_> {
                                                 console
                                                     .composition
                                                     .clip(clip)
-                                                    .map(|clip| name(&clip.name))
+                                                    .and_then(|clip| clip.name.as_ref())
+                                                    .map(name)
                                             },
                                         ),
                                         window: window_document(*window),
@@ -555,51 +559,63 @@ impl Encoder<'_> {
         composition: &Composition,
         clip: &donder_model::Clip,
     ) -> Result<types::Clip, ExportProjectError> {
-        Ok(types::Clip {
-            name: name(&clip.name),
-            description: clip.description.clone(),
-            target: self.fixture_target(clip.target),
-            placement: match &clip.placement {
-                Placement::Timed { start, duration } => types::Placement::Timed {
+        let clip_name = clip.name.as_ref().map(name);
+        let target = self.fixture_target(clip.target);
+        Ok(match &clip.content {
+            ClipContent::Effect(effect) => {
+                let script = &self
+                    .session
+                    .project
+                    .reusable::<donder_model::ScriptDefinition>()[&effect.definition];
+                let params = if script.is_broken()
+                    || (effect.param_error.is_some() && !effect.raw_params.is_empty())
+                {
+                    self.raw_params(&effect.raw_params)?
+                } else {
+                    self.params(
+                        script.params(),
+                        &mark_names(&composition.marks),
+                        &effect.params,
+                    )?
+                };
+                types::Clip::Effect {
+                    name: clip_name,
+                    target,
+                    placement: match &clip.placement {
+                        Placement::Timed { start, duration } => types::ClipPlacement::Timed {
+                            start: start.0,
+                            duration: duration.0,
+                        },
+                        Placement::Played(values) => types::ClipPlacement::Played {
+                            values: values
+                                .iter()
+                                .map(|value| types::PlayedValue {
+                                    param: name(&value.param),
+                                    from: types::PlayedQuantity(value.from),
+                                    window: window_document(value.window),
+                                })
+                                .collect(),
+                        },
+                    },
+                    layer: composition
+                        .layers
+                        .first()
+                        .is_none_or(|first| first.id != effect.layer)
+                        .then(|| Self::layer_name(&composition.layers, &effect.layer)),
+                    scope: types::Scope(effect.scope),
+                    effect: self.object_reference(ObjectKind::Script, effect.definition)?,
+                    params,
+                }
+            }
+            ClipContent::Automation(automation) => {
+                let Placement::Timed { start, duration } = &clip.placement else {
+                    unreachable!("validation proved every automation clip is timed");
+                };
+                types::Clip::Automation {
+                    name: clip_name,
+                    target,
                     start: start.0,
                     duration: duration.0,
-                },
-                Placement::Played(values) => types::Placement::Played {
-                    values: values
-                        .iter()
-                        .map(|value| types::PlayedValue {
-                            param: name(&value.param),
-                            from: types::PlayedQuantity(value.from),
-                            window: window_document(value.window),
-                        })
-                        .collect(),
-                },
-            },
-            content: match &clip.content {
-                ClipContent::Effect(effect) => {
-                    let script = &self
-                        .session
-                        .project
-                        .reusable::<donder_model::ScriptDefinition>()[&effect.definition];
-                    let params = if script.is_broken()
-                        || (effect.param_error.is_some() && !effect.raw_params.is_empty())
-                    {
-                        self.raw_params(&effect.raw_params)?
-                    } else {
-                        self.params(
-                            script.params(),
-                            &mark_names(&composition.marks),
-                            &effect.params,
-                        )?
-                    };
-                    types::ClipContent::Effect {
-                        layer: Self::layer_name(&composition.layers, &effect.layer),
-                        scope: types::Scope(effect.scope),
-                        effect: self.object_reference(ObjectKind::Script, effect.definition)?,
-                        params,
-                    }
-                }
-                ClipContent::Automation(automation) => types::ClipContent::Automation {
                     curve: match &automation.curve {
                         donder_model::AutomationCurve::Manual(curve) => curve_value(curve),
                         donder_model::AutomationCurve::Audio(settings) => audio_curve(settings),
@@ -609,13 +625,16 @@ impl Encoder<'_> {
                         .iter()
                         .map(|bound| types::Bound {
                             binding: Self::binding(&composition.graph, &bound.target, |clip| {
-                                composition.clip(clip).map(|clip| name(&clip.name))
+                                composition
+                                    .clip(clip)
+                                    .and_then(|clip| clip.name.as_ref())
+                                    .map(name)
                             }),
                             window: window_document(bound.window),
                         })
                         .collect(),
-                },
-            },
+                }
+            }
         })
     }
 
@@ -686,7 +705,8 @@ impl Encoder<'_> {
         ))
     }
 
-    /// Parameter overrides in the definition's declaration order.
+    /// Parameter overrides in the definition's declaration order, omitting
+    /// values equal to the parameter's declared default.
     fn params(
         &self,
         declarations: &[ParamDecl],
@@ -699,6 +719,7 @@ impl Encoder<'_> {
                 .filter_map(|declaration| {
                     values
                         .get(&declaration.name)
+                        .filter(|value| !param_matches_default(declaration, value))
                         .map(|value| (declaration, value))
                 })
                 .map(|(declaration, value)| {
@@ -1035,5 +1056,24 @@ pub(crate) fn gradient_document(definition: &donder_model::GradientDefinition) -
         description: definition.description.clone(),
         space: types::GradientSpace(definition.gradient.space),
         stops: gradient_stops(&definition.gradient),
+    }
+}
+
+/// Whether `value` equals `declaration`'s declared default, so it can be
+/// canonically omitted from `params`.
+pub(crate) fn param_matches_default(declaration: &ParamDecl, value: &ParamValue) -> bool {
+    use donder_language::values::Value;
+    let Some(default) = &declaration.default else {
+        return false;
+    };
+    match (value, default) {
+        (ParamValue::Int(a), Value::Int(b)) => a == b,
+        (ParamValue::Float(a), Value::Float(b)) => a.to_bits() == b.to_bits(),
+        (ParamValue::Bool(a), Value::Bool(b)) => a == b,
+        (ParamValue::Color(a), Value::Color(b)) => a == b,
+        (ParamValue::Enum { option, fields }, Value::Enum(def)) => {
+            option == def && fields.is_empty()
+        }
+        _ => false,
     }
 }

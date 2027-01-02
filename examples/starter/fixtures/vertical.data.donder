@@ -1,5 +1,4 @@
 FixtureDefinition vertical_113 {
-  description: none,
   shapes: [
     Shape {
       name: vertical_strip,

@@ -126,10 +126,29 @@ fn set(
     use GuiValue as V;
     use MemberValue as M;
     match (member, field, value) {
+        (M::Clip(clip), Some(F::Name), V::Text { text }) => {
+            if text.trim().is_empty() {
+                clip.name = None;
+                return Ok(None);
+            }
+            let name = typed_name(&text)?;
+            clip.name = Some(name.clone());
+            return Ok(Some(name.as_str().to_string()));
+        }
+        (M::Clip(clip), Some(F::Name), V::OptionalText { text }) => match normalized(text) {
+            None => {
+                clip.name = None;
+                return Ok(None);
+            }
+            Some(text) => {
+                let name = typed_name(&text)?;
+                clip.name = Some(name.clone());
+                return Ok(Some(name.as_str().to_string()));
+            }
+        },
         (member, Some(F::Name), V::Text { text }) => {
             let name = typed_name(&text)?;
             let slot = match member {
-                M::Clip(clip) => &mut clip.name,
                 M::Marks(marks) => &mut marks.name,
                 M::Layer(layer) => &mut layer.name,
                 M::Node(node) => match &mut node.kind {
@@ -143,7 +162,6 @@ fn set(
         }
         (member, Some(F::Description), V::OptionalText { text }) => {
             let slot = match member {
-                M::Clip(clip) => &mut clip.description,
                 M::Marks(marks) => &mut marks.description,
                 M::Layer(layer) => &mut layer.description,
                 _ => return Err(invalid("This has no description to edit.")),

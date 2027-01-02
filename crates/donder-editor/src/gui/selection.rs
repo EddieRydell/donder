@@ -229,14 +229,18 @@ fn paste_clips(
         .composition
         .clips
         .iter()
-        .map(|clip| clip.name.clone())
+        .filter_map(|clip| clip.name.clone())
         .collect::<std::collections::HashSet<_>>();
     let mut ids = Vec::new();
     for (pasted_clip, target) in pasted.composition.clips.iter().zip(destinations) {
         let mut clip = (**pasted_clip).clone();
         clip.id = id_map[&pasted_clip.id];
-        clip.name = donder_language::unique_name(clip.name.as_str(), |name| names.contains(name));
-        names.insert(clip.name.clone());
+        if let Some(existing_name) = clip.name.take() {
+            let unique =
+                donder_language::unique_name(existing_name.as_str(), |name| names.contains(name));
+            names.insert(unique.clone());
+            clip.name = Some(unique);
+        }
         *timed_mut(&mut clip).0 = super::checked_gui_time(
             anchor.time_seconds + timed(pasted_clip).0.as_seconds_f64() - min_start,
         )?;

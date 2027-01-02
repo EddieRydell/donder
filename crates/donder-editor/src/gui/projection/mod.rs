@@ -61,8 +61,7 @@ pub(super) fn project_clip(
 ) -> GuiClip {
     GuiClip {
         id: clip.id.0,
-        name: clip.name.as_str().to_string(),
-        description: clip.description.clone(),
+        name: clip.name.as_ref().map(|name| name.as_str().to_string()),
         target: target_to_gui(clip.target),
         target_label: target_label(session, clip.target),
         content: match &clip.content {

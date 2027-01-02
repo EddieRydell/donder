@@ -724,9 +724,8 @@ export type GuiChannelPlace = { type: "universes"; firstUniverse: number; firstC
 
 export type GuiClip = {
 	id: number,
-	/**  The clip's name, which automations and actions use. */
-	name: string,
-	description: string | null,
+	/**  Optional clip name, which automations and console actions use. */
+	name: string | null,
 	/**  The fixture or group this clip belongs to. */
 	target: FixtureTarget,
 	targetLabel: string,

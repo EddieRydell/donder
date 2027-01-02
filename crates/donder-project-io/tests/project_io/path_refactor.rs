@@ -55,9 +55,10 @@ fn moves_directories_with_documents_and_referenced_audio() {
     let sequence = root.join("sequences/layer_test.data.donder");
     fs::write(
         &sequence,
-        fs::read_to_string(&sequence)
-            .unwrap()
-            .replace("audio: none", "audio: <audio/test.wav>"),
+        fs::read_to_string(&sequence).unwrap().replace(
+            "frame_rate: 144,\n",
+            "frame_rate: 144,\n  audio: <audio/test.wav>,\n",
+        ),
     )
     .unwrap();
     let session = check_project(&root, &Default::default(), &mut Default::default())

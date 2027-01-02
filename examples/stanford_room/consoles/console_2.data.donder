@@ -1,8 +1,7 @@
 Console console_2 {
-  description: none,
   frame_rate: 100,
   marks: [],
-  layers: [Layer { name: default, description: none, color: #38bdf8, enabled: true }],
+  layers: [Layer { name: default, color: #38bdf8, enabled: true }],
   clips: [],
   always: [],
   events: [],

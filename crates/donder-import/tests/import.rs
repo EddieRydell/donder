@@ -7,13 +7,12 @@ use donder_model::{FixtureShape, Layout, LayoutFixtureKind};
 use donder_project_io::ProjectSession;
 
 const EMPTY_PROJECT: &str = "Project house {
-  format: 11,
-  description: none,
+  format: 12,
   layout: layout,
   routes: [],
 }
 
-Layout layout { description: none, root: [], items: [] }
+Layout layout { root: [], items: [] }
 ";
 
 fn show() -> Utf8PathBuf {

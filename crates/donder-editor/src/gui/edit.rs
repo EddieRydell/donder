@@ -36,8 +36,12 @@ pub(super) fn edit_sequence(
                             "Split time must fall inside the clip.".to_string(),
                         )
                     })?;
-                right.name = donder_language::unique_name(left.name.as_str(), |name| {
-                    clips.iter().any(|other| other.name.as_str() == name)
+                right.name = left.name.as_ref().map(|left_name| {
+                    donder_language::unique_name(left_name.as_str(), |name| {
+                        clips
+                            .iter()
+                            .any(|other| other.name.as_ref().map(|n| n.as_str()) == Some(name))
+                    })
                 });
                 // The automations that drive the left half drive the right too.
                 let rebind = |target: &AutomationTarget| match target {
@@ -127,6 +131,7 @@ pub(super) fn edit_sequence(
                     target,
                     placement,
                     (effect, clip_scope(scope), &initial_color),
+                    false,
                 )?,
                 NewClipContent::Automation => {
                     new_automation(&draft.composition, target, placement)?
@@ -137,6 +142,9 @@ pub(super) fn edit_sequence(
         SequenceGuiEdit::AddAutomationFor { target } => {
             let target = automation_target_from_gui(target)?;
             automation_target_mapping(&resolved.view(session), &target)?;
+            if let AutomationTarget::ClipParam { clip_id, .. } = &target {
+                ensure_clip_named(session, &mut draft.composition, *clip_id);
+            }
             let (placement, row) = automation_timing(session, &draft, &target)?;
             let mut clip = new_automation(&draft.composition, row, placement)?;
             if let Some(automation) = clip.automation_mut() {
@@ -147,6 +155,9 @@ pub(super) fn edit_sequence(
         SequenceGuiEdit::Bind { clip, target } => {
             let target = automation_target_from_gui(target)?;
             automation_target_mapping(&resolved.view(session), &target)?;
+            if let AutomationTarget::ClipParam { clip_id, .. } = &target {
+                ensure_clip_named(session, &mut draft.composition, *clip_id);
+            }
             clip_mut(&mut draft, clip)?
                 .automation_mut()
                 .ok_or_else(|| GuiMutationError::Invalid("Choose an automation.".to_string()))?
@@ -159,6 +170,35 @@ pub(super) fn edit_sequence(
     Ok(created)
 }
 
+/// Assign a fresh unique name to an unnamed clip when an automation binds it.
+fn ensure_clip_named(
+    session: &ProjectSession,
+    composition: &mut donder_model::Composition,
+    clip_id: ClipId,
+) {
+    let Some(index) = composition.clips.iter().position(|clip| clip.id == clip_id) else {
+        return;
+    };
+    if composition.clips[index].name.is_some() {
+        return;
+    }
+    let seed = composition.clips[index]
+        .effect()
+        .and_then(|effect| {
+            session
+                .project()
+                .get::<donder_model::ScriptDefinition>(effect.definition)
+        })
+        .map_or("clip", |definition| definition.name());
+    let assigned = super::model::fresh_name(seed, |candidate| {
+        composition
+            .clips
+            .iter()
+            .any(|clip| clip.name.as_ref().map(|n| n.as_str()) == Some(candidate))
+    });
+    std::sync::Arc::make_mut(&mut composition.clips[index]).name = Some(assigned);
+}
+
 /// A new automation of `composition` that rises from 0 to 1 and binds nothing.
 fn new_automation(
     composition: &donder_model::Composition,
@@ -167,7 +207,7 @@ fn new_automation(
 ) -> Result<Clip, GuiMutationError> {
     super::graph::new_clip(
         composition,
-        "automation",
+        None,
         row,
         placement,
         ClipContent::Automation(Automation {

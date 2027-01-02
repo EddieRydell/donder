@@ -1,65 +1,47 @@
 Curve ease_down {
-  description: none,
   points: [(0.0, 1.0), (1.0, 0.0)],
   tensions: [-0.14],
 }
 
 Curve ease_up {
-  description: none,
   points: [(0.0, 0.0), (1.0, 1.0)],
   tensions: [0.14],
 }
 
 Curve ease_down_in {
-  description: none,
   points: [(0.0, 1.0), (1.0, 0.0)],
   tensions: [0.14],
 }
 
 Curve ease_up_in {
-  description: none,
   points: [(0.0, 0.0), (1.0, 1.0)],
   tensions: [-0.14],
 }
 
 Curve linear_down {
-  description: none,
   points: [(0.0, 1.0), (1.0, 0.0)],
-  tensions: [0.0],
 }
 
 Curve linear_up {
-  description: none,
   points: [(0.0, 0.0), (1.0, 1.0)],
-  tensions: [0.0],
 }
 
 Curve soft_pulse {
-  description: none,
   points: [(0.0, 0.0), (0.15, 0.65), (0.32, 1.0), (0.6, 0.42), (1.0, 0.0)],
-  tensions: [0.0, 0.0, 0.0, 0.0],
 }
 
 Curve hard_pulse {
-  description: none,
   points: [(0.0, 1.0), (0.08, 1.0), (0.22, 0.45), (1.0, 0.0)],
-  tensions: [0.0, 0.0, 0.0],
 }
 
 Curve center_peak {
-  description: none,
   points: [(0.0, 0.0), (0.25, 0.5), (0.5, 1.0), (0.75, 0.5), (1.0, 0.0)],
-  tensions: [0.0, 0.0, 0.0, 0.0],
 }
 
 Curve hold_then_drop {
-  description: none,
   points: [(0.0, 1.0), (0.6, 1.0), (0.78, 0.35), (1.0, 0.0)],
-  tensions: [0.0, 0.0, 0.0],
 }
 
 Curve drop_then_hold {
-  description: none,
   points: [(0.0, 1.0), (0.18, 0.35), (0.4, 0.0), (1.0, 0.0)],
-  tensions: [0.0, 0.0, 0.0],
 }

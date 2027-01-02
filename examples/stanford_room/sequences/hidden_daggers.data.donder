@@ -2,68 +2,47 @@ import effects from <effects/standard.donder>;
 import operators from <operators/standard.donder>;
 
 Sequence hidden_daggers {
-  description: none,
   duration: 199.947021484s,
   frame_rate: 144,
   audio: <audio/LunyAlex - Hidden Daggers (Xtrullor Remix).mp3>,
-  marks: [MarkCollection { name: marks, description: none, color: #38bdf8, times: [] }],
+  marks: [MarkCollection { name: marks, color: #38bdf8, times: [] }],
   layers: [
-    Layer { name: default, description: none, color: #38bdf8, enabled: true },
-    Layer { name: layer_1, description: none, color: #f45b69, enabled: true },
-    Layer { name: gradient, description: none, color: #37a987, enabled: true },
+    Layer { name: default, color: #38bdf8, enabled: true },
+    Layer { name: layer_1, color: #f45b69, enabled: true },
+    Layer { name: gradient, color: #37a987, enabled: true },
   ],
   clips: [
-    Clip {
-      name: pulse,
-      description: none,
+    Effect {
       target: desk,
-      placement: Timed { start: 168.546646118s, duration: 0.148064598s },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: effects.Pulse,
-        params: {
-          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 168.546646118s,
+      duration: 0.148064598s,
+      scope: WholeTarget,
+      effect: effects.Pulse,
+      params: { gradient: #ffffff, pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)] },
+    },
+    Effect {
+      target: desk,
+      start: 168.565917969s,
+      duration: 1s,
+      layer: layer_1,
+      effect: effects.Spin,
+      params: {
+        gradient: #ff0000,
+        gradient_mode: ThroughEffect,
+        pulse_overlap: 70.0,
+        chase_position: Curve[(0.0, 0.0), (1.0, 1.0)],
+        revolutions: 8,
+        pulse_shape: Curve[(0.0, 0.0), (0.176, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: spin,
-      description: none,
+    Effect {
       target: desk,
-      placement: Timed { start: 168.565917969s, duration: 1s },
-      content: Effect {
-        layer: layer_1,
-        scope: PerFixture,
-        effect: effects.Spin,
-        params: {
-          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0000)] },
-          gradient_mode: ThroughEffect,
-          pulse_overlap: 70.0,
-          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
-          revolutions: 8,
-          pulse_shape: Curve {
-            points: [(0.0, 0.0), (0.176, 1.0), (1.0, 0.0)],
-            tensions: [0.0, 0.0],
-          },
-        },
-      },
-    },
-    Clip {
-      name: gradient,
-      description: none,
-      target: desk,
-      placement: Timed { start: 168.565109253s, duration: 1s },
-      content: Effect {
-        layer: gradient,
-        scope: WholeTarget,
-        effect: effects.Gradient,
-        params: {
-          gradient: Gradient { space: LinearRgb, stops: [(0.379, #ff0000), (1.0, #ff9800)] },
-          angle: 60.0,
-        },
-      },
+      start: 168.565109253s,
+      duration: 1s,
+      layer: gradient,
+      scope: WholeTarget,
+      effect: effects.Gradient,
+      params: { gradient: Gradient[(0.379, #ff0000), (1.0, #ff9800)], angle: 60.0 },
     },
   ],
   graph: Graph {
@@ -72,12 +51,7 @@ Sequence hidden_daggers {
       RootNode { position: (420.0, 80.0) },
       LayerNode { layer: layer_1, position: (-264.56934, 174.86365) },
       LayerNode { layer: gradient, position: (-322.68674, 416.47565) },
-      OperatorNode {
-        name: hue_map,
-        operator: operators.HueMap,
-        params: {},
-        position: (131.28038, 242.57756),
-      },
+      OperatorNode { name: hue_map, operator: operators.HueMap, position: (131.28038, 242.57756) },
     ],
     edges: [
       Edge { from: layers.default, to: root },

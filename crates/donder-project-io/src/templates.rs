@@ -22,22 +22,19 @@ import sequences from <sequences/sequence.data.donder>;
 
 Project {project} {{
   format: {format},
-  description: none,
   layout: layouts.layout,
   routes: [],
 }}
 "#,
         format = PROJECT_FORMAT_VERSION,
     );
-    let layout = "Layout layout { description: none, root: [], items: [] }\n".to_string();
+    let layout = "Layout layout { root: [], items: [] }\n".to_string();
     let sequence = format!(
         r#"Sequence sequence {{
-  description: none,
   duration: 60s,
   frame_rate: 60,
-  audio: none,
-  marks: [MarkCollection {{ name: marks, description: none, color: {initial_color}, times: [] }}],
-  layers: [Layer {{ name: default, description: none, color: {initial_color}, enabled: true }}],
+  marks: [MarkCollection {{ name: marks, color: {initial_color}, times: [] }}],
+  layers: [Layer {{ name: default, color: {initial_color}, enabled: true }}],
   clips: [],
   graph: Graph {{
     nodes: [LayerNode {{ layer: default, position: (80.0, 80.0) }}, RootNode {{ position: (420.0, 80.0) }}],

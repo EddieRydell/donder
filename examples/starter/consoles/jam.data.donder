@@ -6,49 +6,31 @@ import devices from <input_devices/keyboard.data.donder>;
 Console jam {
   description: "Play the outputs live from the keyboard.",
   frame_rate: 100,
-  marks: [MarkCollection { name: beat, description: none, color: #22c55e, times: [] }],
-  layers: [Layer { name: default, description: none, color: #38bdf8, enabled: true }],
+  marks: [MarkCollection { name: beat, color: #22c55e, times: [] }],
+  layers: [Layer { name: default, color: #38bdf8, enabled: true }],
   clips: [
-    Clip {
-      name: background,
-      description: "Pulses on every tapped beat.",
+    Effect background {
       target: all_outputs,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: effects.MarkPulse,
-        params: {
-          beats: beat,
-          accent: gradients.cool_gradient,
-          pulse_shape: curves.ease_down,
-          decay_seconds: 0.01,
-        },
+      scope: WholeTarget,
+      effect: effects.MarkPulse,
+      params: {
+        beats: beat,
+        accent: gradients.cool_gradient,
+        pulse_shape: curves.ease_down,
+        decay_seconds: 0.01,
       },
     },
-    Clip {
-      name: flash,
-      description: none,
+    Effect flash {
       target: all_outputs,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: effects.Pulse,
-        params: { gradient: gradients.white_strobe_gradient, pulse_shape: curves.ease_down },
-      },
+      scope: WholeTarget,
+      effect: effects.Pulse,
+      params: { gradient: gradients.white_strobe_gradient, pulse_shape: curves.ease_down },
     },
-    Clip {
-      name: wash,
-      description: none,
+    Effect wash {
       target: all_outputs,
-      placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: effects.Pulse,
-        params: { gradient: gradients.aurora_gradient, pulse_shape: curves.center_peak },
-      },
+      scope: WholeTarget,
+      effect: effects.Pulse,
+      params: { gradient: gradients.aurora_gradient, pulse_shape: curves.center_peak },
     },
   ],
   always: [Always { clip: background, length: 4s }],

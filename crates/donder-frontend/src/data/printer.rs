@@ -152,49 +152,60 @@ fn render(text: &mut String, value: &DataValue, level: usize, start: usize, suff
             text.push_str("{\n");
             expanded_fields(text, fields, level);
         }
-        DataValue::List(items) if items.iter().all(|item| dense(&item.value)) => {
-            let inner = 2 * (level + 1);
-            text.push_str("[\n");
-            let mut line = String::new();
-            let mut item_text = String::new();
-            for item in items {
-                item_text.clear();
-                flat(&mut item_text, &item.value, usize::MAX);
-                item_text.push(',');
-                if !line.is_empty() && inner + line.len() + 1 + item_text.len() > LINE_WIDTH {
-                    indent(text, level + 1);
-                    text.push_str(&line);
-                    text.push('\n');
-                    line.clear();
-                }
-                if !line.is_empty() {
-                    line.push(' ');
-                }
-                line.push_str(&item_text);
-            }
-            if !line.is_empty() {
-                indent(text, level + 1);
-                text.push_str(&line);
-                text.push('\n');
-            }
-            indent(text, level);
-            text.push(']');
+        DataValue::TypedList(ty, items) => {
+            text.push_str(ty.value.as_str());
+            render_list(text, &items.value, level);
         }
-        DataValue::List(items) | DataValue::Tuple(items) => {
-            let (open, end) = if matches!(value, DataValue::List(_)) {
-                ('[', ']')
-            } else {
-                ('(', ')')
-            };
-            text.push(open);
-            text.push('\n');
+        DataValue::List(items) => {
+            render_list(text, items, level);
+        }
+        DataValue::Tuple(items) => {
+            text.push_str("(\n");
             for item in items {
                 list_item_into(text, &item.value, level + 1);
             }
             indent(text, level);
-            text.push(end);
+            text.push(')');
         }
         _ => unreachable!("only expandable values have an expanded form"),
+    }
+}
+
+fn render_list(text: &mut String, items: &[Spanned<DataValue>], level: usize) {
+    if items.iter().all(|item| dense(&item.value)) {
+        let inner = 2 * (level + 1);
+        text.push_str("[\n");
+        let mut line = String::new();
+        let mut item_text = String::new();
+        for item in items {
+            item_text.clear();
+            flat(&mut item_text, &item.value, usize::MAX);
+            item_text.push(',');
+            if !line.is_empty() && inner + line.len() + 1 + item_text.len() > LINE_WIDTH {
+                indent(text, level + 1);
+                text.push_str(&line);
+                text.push('\n');
+                line.clear();
+            }
+            if !line.is_empty() {
+                line.push(' ');
+            }
+            line.push_str(&item_text);
+        }
+        if !line.is_empty() {
+            indent(text, level + 1);
+            text.push_str(&line);
+            text.push('\n');
+        }
+        indent(text, level);
+        text.push(']');
+    } else {
+        text.push_str("[\n");
+        for item in items {
+            list_item_into(text, &item.value, level + 1);
+        }
+        indent(text, level);
+        text.push(']');
     }
 }
 
@@ -209,6 +220,7 @@ fn expanded_fields(text: &mut String, fields: &[DataField], level: usize) {
 fn expandable(value: &DataValue) -> bool {
     match value {
         DataValue::Record(_, fields) | DataValue::Named(_, _, fields) => !fields.value.is_empty(),
+        DataValue::TypedList(_, items) => !items.value.is_empty(),
         DataValue::Map(fields) => !fields.is_empty(),
         DataValue::List(items) | DataValue::Tuple(items) => !items.is_empty(),
         _ => false,
@@ -267,6 +279,12 @@ fn flat(text: &mut String, value: &DataValue, limit: usize) -> bool {
             }
             text.push_str(" }");
         }
+        DataValue::Named(ty, name, body) if body.value.is_empty() => {
+            text.push_str(ty.value.as_str());
+            text.push(' ');
+            text.push_str(name.value.as_str());
+            text.push_str(" {}");
+        }
         DataValue::Named(ty, name, body) => {
             text.push_str(ty.value.as_str());
             text.push(' ');
@@ -276,6 +294,14 @@ fn flat(text: &mut String, value: &DataValue, limit: usize) -> bool {
                 return false;
             }
             text.push_str(" }");
+        }
+        DataValue::TypedList(ty, items) => {
+            text.push_str(ty.value.as_str());
+            text.push('[');
+            if !flat_items(text, &items.value, limit) {
+                return false;
+            }
+            text.push(']');
         }
         DataValue::Map(body) if body.is_empty() => text.push_str("{}"),
         DataValue::Map(body) => {

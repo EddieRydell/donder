@@ -77,6 +77,8 @@ pub enum DataValue {
         Spanned<Identifier>,
         Spanned<Vec<DataField>>,
     ),
+    /// `Type [items]`: a typed list literal such as `Gradient[...]` or `Curve[...]`.
+    TypedList(Spanned<Identifier>, Spanned<Vec<Spanned<DataValue>>>),
     /// `{ name: value }`: parameter values keyed by parameter name.
     Map(Vec<DataField>),
     List(Vec<Spanned<DataValue>>),

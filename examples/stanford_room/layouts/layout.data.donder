@@ -1,12 +1,10 @@
 Layout layout {
-  description: none,
   root: [desk],
   items: [
-    Group { name: desk, description: none, members: [desk_top, desk_legs] },
-    Group { name: desk_top, description: none, members: [desk_left, desk_front, desk_right] },
+    Group { name: desk, members: [desk_top, desk_legs] },
+    Group { name: desk_top, members: [desk_left, desk_front, desk_right] },
     Fixture {
       name: desk_left,
-      description: none,
       definition: fixture_1,
       transform: Transform {
         position: (0m, 1m, 0m),
@@ -16,7 +14,6 @@ Layout layout {
     },
     Fixture {
       name: desk_front,
-      description: none,
       definition: desk_front,
       transform: Transform {
         position: (-0.001052m, 0.007047m, 0m),
@@ -26,7 +23,6 @@ Layout layout {
     },
     Fixture {
       name: desk_right,
-      description: none,
       definition: desk_right,
       transform: Transform {
         position: (1.3m, 0m, 0m),
@@ -34,10 +30,9 @@ Layout layout {
         scale: (1.0, 1.0, 1.0),
       },
     },
-    Group { name: desk_legs, description: none, members: [desk_leg_left, desk_leg_right] },
+    Group { name: desk_legs, members: [desk_leg_left, desk_leg_right] },
     Fixture {
       name: desk_leg_left,
-      description: none,
       definition: desk_leg_left,
       transform: Transform {
         position: (0m, -1.02m, 0m),
@@ -47,7 +42,6 @@ Layout layout {
     },
     Fixture {
       name: desk_leg_right,
-      description: none,
       definition: desk_leg_right,
       transform: Transform {
         position: (1.3m, -1m, 0m),
@@ -59,7 +53,6 @@ Layout layout {
 }
 
 FixtureDefinition fixture_1 {
-  description: none,
   shapes: [
     Shape {
       name: line_1,
@@ -76,7 +69,6 @@ FixtureDefinition fixture_1 {
 }
 
 FixtureDefinition desk_front {
-  description: none,
   shapes: [
     Shape {
       name: line_1,
@@ -93,7 +85,6 @@ FixtureDefinition desk_front {
 }
 
 FixtureDefinition desk_right {
-  description: none,
   shapes: [
     Shape {
       name: line_1,
@@ -110,7 +101,6 @@ FixtureDefinition desk_right {
 }
 
 FixtureDefinition desk_leg_left {
-  description: none,
   shapes: [
     Shape {
       name: line_1,
@@ -127,7 +117,6 @@ FixtureDefinition desk_leg_left {
 }
 
 FixtureDefinition desk_leg_right {
-  description: none,
   shapes: [
     Shape {
       name: line_1,

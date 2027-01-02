@@ -104,5 +104,7 @@ export function controlKey(control: ConsoleControlRef): string {
 
 /** The effects whose marks parameters read the live mark collection `id`. */
 export function marksReaders(document: ConsoleGuiDocument, details: Map<number, SequenceClipDetails>, id: number): string[] {
-  return document.clips.filter((clip) => (details.get(clip.id)?.params ?? []).some((param) => param.value.type === "marks" && param.value.id === id)).map((clip) => clip.name);
+  return document.clips
+    .filter((clip) => (details.get(clip.id)?.params ?? []).some((param) => param.value.type === "marks" && param.value.id === id))
+    .map((clip) => clip.name ?? (clip.content.type === "effect" ? clip.content.effectName : "Automation"));
 }

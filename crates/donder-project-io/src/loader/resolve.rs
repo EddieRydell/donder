@@ -1421,6 +1421,7 @@ impl DomainResolver<'_> {
         let (mut clips, _) = self.clips(
             document,
             &layer_ids,
+            layers.first().map(|layer| layer.id.clone()),
             &marks,
             &node_ids,
             &sequence.clips,
@@ -1452,10 +1453,12 @@ impl DomainResolver<'_> {
     /// The clips of a sequence or console, numbered from 1, and each by name
     /// with its declaring name's span and effect. An automation binds clips and
     /// operator nodes by name, declared before or after it.
+    #[expect(clippy::too_many_arguments)]
     fn clips(
         &mut self,
         document: &DocumentId,
         layer_ids: &LayerIds,
+        default_layer: Option<LayerId>,
         marks: &[(Identifier, TextSpan)],
         node_ids: &NodeIds,
         clips: &[types::Clip],
@@ -1464,21 +1467,21 @@ impl DomainResolver<'_> {
         let needs_names = for_events
             || clips
                 .iter()
-                .any(|clip| matches!(clip.content, types::ClipContent::Automation { .. }));
+                .any(|clip| matches!(clip, types::Clip::Automation { .. }));
         let mut clip_ids = ClipIds::new();
         let mut definitions = Vec::with_capacity(clips.len());
         for (clip, index) in clips.iter().zip(1..) {
-            let definition = match &clip.content {
-                types::ClipContent::Effect { effect, .. } => {
+            let definition = match clip {
+                types::Clip::Effect { effect, .. } => {
                     Some(self.effect_definition(document, effect)?)
                 }
-                types::ClipContent::Automation { .. } => None,
+                types::Clip::Automation { .. } => None,
             };
             definitions.push(definition);
-            if needs_names {
-                clip_ids.entry(name(&clip.name)).or_insert((
+            if needs_names && let Some(clip_name) = clip.name() {
+                clip_ids.entry(name(clip_name)).or_insert((
                     ClipId(index),
-                    clip.name.0.span,
+                    clip_name.0.span,
                     definition,
                 ));
             }
@@ -1486,8 +1489,12 @@ impl DomainResolver<'_> {
         let mut resolved = Vec::with_capacity(clips.len());
         for ((clip, index), definition) in clips.iter().zip(1..).zip(definitions) {
             let id = ClipId(index);
-            let (content, definition) = match &clip.content {
-                types::ClipContent::Effect {
+            let span = clip.span();
+            let (clip_name, target, placement, content) = match clip {
+                types::Clip::Effect {
+                    name: raw_name,
+                    target,
+                    placement,
                     layer,
                     scope,
                     effect: _,
@@ -1503,23 +1510,63 @@ impl DomainResolver<'_> {
                         document,
                         definition,
                         donder_language::surface::DeclarationKind::Effect,
-                        clip.name.0.span,
+                        span,
                         marks,
                         params,
                     )?;
+                    let placement = match placement {
+                        types::ClipPlacement::Timed { start, duration } => Placement::Timed {
+                            start: DonderTime(*start),
+                            duration: DonderDuration(*duration),
+                        },
+                        types::ClipPlacement::Played { values } => Placement::Played(
+                            values
+                                .iter()
+                                .map(|value| {
+                                    self.link_param(document, definition, &value.param);
+                                    PlayedValue {
+                                        param: name(&value.param),
+                                        from: value.from.0,
+                                        window: window(value.window),
+                                    }
+                                })
+                                .collect(),
+                        ),
+                    };
+                    let layer = match layer {
+                        Some(layer) => self.layer(document, layer_ids, layer)?,
+                        None => default_layer
+                            .clone()
+                            .ok_or_else(|| self.invalid(document, span, "no layer for clip"))?,
+                    };
                     (
+                        raw_name.as_ref().map(name),
+                        target,
+                        placement,
                         ClipContent::Effect(Effect {
-                            layer: self.layer(document, layer_ids, layer)?,
+                            layer,
                             scope: scope.0,
                             definition,
                             params,
                             raw_params,
                             param_error,
                         }),
-                        Some(definition),
                     )
                 }
-                types::ClipContent::Automation { curve, bindings } => (
+                types::Clip::Automation {
+                    name: raw_name,
+                    target,
+                    start,
+                    duration,
+                    curve,
+                    bindings,
+                } => (
+                    raw_name.as_ref().map(name),
+                    target,
+                    Placement::Timed {
+                        start: DonderTime(*start),
+                        duration: DonderDuration(*duration),
+                    },
                     ClipContent::Automation(Automation {
                         curve: inline_curve(curve),
                         bindings: bindings
@@ -1537,36 +1584,14 @@ impl DomainResolver<'_> {
                             })
                             .collect::<Result<_, LoadError>>()?,
                     }),
-                    None,
                 ),
             };
             resolved.push(Arc::new(Clip {
                 id,
-                name: name(&clip.name),
-                description: clip.description.clone(),
-                target: self.fixture_target(document, &clip.target)?,
+                name: clip_name,
+                target: self.fixture_target(document, target)?,
                 content,
-                placement: match &clip.placement {
-                    types::Placement::Timed { start, duration } => Placement::Timed {
-                        start: DonderTime(*start),
-                        duration: DonderDuration(*duration),
-                    },
-                    types::Placement::Played { values } => Placement::Played(
-                        values
-                            .iter()
-                            .map(|value| {
-                                if let Some(definition) = definition {
-                                    self.link_param(document, definition, &value.param);
-                                }
-                                PlayedValue {
-                                    param: name(&value.param),
-                                    from: value.from.0,
-                                    window: window(value.window),
-                                }
-                            })
-                            .collect(),
-                    ),
-                },
+                placement,
             }));
         }
         Ok((resolved, clip_ids))
@@ -1632,6 +1657,7 @@ impl DomainResolver<'_> {
         let (mut clips, clip_ids) = self.clips(
             document,
             &layer_ids,
+            layers.first().map(|layer| layer.id.clone()),
             &marks,
             &node_ids,
             &console.clips,
@@ -1924,7 +1950,7 @@ impl DomainResolver<'_> {
                 for binding in &automation.bindings {
                     check_target(
                         &binding.target,
-                        raw_clip.name.0.span,
+                        raw_clip.span(),
                         clips,
                         graph,
                         &mut bad_clips,
@@ -1944,7 +1970,7 @@ impl DomainResolver<'_> {
                     };
                     check_target(
                         &target,
-                        raw_clip.name.0.span,
+                        raw_clip.span(),
                         clips,
                         graph,
                         &mut bad_clips,
@@ -2091,7 +2117,10 @@ impl DomainResolver<'_> {
             // own instead of holding one value.
             let follows_curve = declaration.ty != Type::Curve
                 && declaration.automation_mapping().is_some()
-                && matches!(value.value, DataValue::Record(..) | DataValue::Reference(_));
+                && matches!(
+                    value.value,
+                    DataValue::Record(..) | DataValue::TypedList(..) | DataValue::Reference(_)
+                );
             let value = self.param_value(
                 document,
                 Some((definition, &param.value)),
@@ -2104,7 +2133,9 @@ impl DomainResolver<'_> {
                 marks,
                 value,
             )?;
-            values.insert(param.value.clone(), value);
+            if !crate::document::encode::param_matches_default(declaration, &value) {
+                values.insert(param.value.clone(), value);
+            }
         }
         Ok(values)
     }
@@ -2235,7 +2266,7 @@ impl DomainResolver<'_> {
                     .resolve_reference(document, &reference(segments))?;
                 ParamValue::Curve(CurveValue::Linked(curve))
             }
-            (Type::Curve, DataValue::Record(..)) => ParamValue::Curve(
+            (Type::Curve, DataValue::Record(..) | DataValue::TypedList(..)) => ParamValue::Curve(
                 match inline_curve(&self.decode::<types::InlineCurve>(document, value)?) {
                     donder_model::AutomationCurve::Manual(curve) => CurveValue::Literal(curve),
                     donder_model::AutomationCurve::Audio(audio) => CurveValue::Audio(audio),
@@ -2247,7 +2278,10 @@ impl DomainResolver<'_> {
                     .resolve_reference(document, &reference(segments))?;
                 ParamValue::Gradient(GradientValue::Linked(gradient))
             }
-            (Type::Gradient, DataValue::Record(..)) => {
+            (
+                Type::Gradient,
+                DataValue::Record(..) | DataValue::TypedList(..) | DataValue::Color(..),
+            ) => {
                 let literal = self.decode::<types::GradientValue>(document, value)?;
                 ParamValue::Gradient(GradientValue::Literal(gradient(
                     &literal.space,

@@ -4,613 +4,413 @@ import curves from <curves/basic_curves.data.donder>;
 import gradients from <gradients/basic_gradients.data.donder>;
 
 Sequence layer_test {
-  description: none,
   duration: 249.753832s,
   frame_rate: 144,
-  audio: none,
   marks: [
-    MarkCollection { name: marks, description: none, color: #45b7ff, times: [] },
-    MarkCollection {
-      name: wipe_marks,
-      description: none,
-      color: #45b7ff,
-      times: [(4s, 0s), (5s, 0s), (6s, 0s), (7s, 0s)],
-    },
+    MarkCollection { name: marks, color: #45b7ff, times: [] },
+    MarkCollection { name: wipe_marks, color: #45b7ff, times: [4s, 5s, 6s, 7s] },
   ],
   layers: [
-    Layer { name: default, description: none, color: #38bdf8, enabled: true },
-    Layer { name: afterglow, description: none, color: #e0414f, enabled: true },
+    Layer { name: default, color: #38bdf8, enabled: true },
+    Layer { name: afterglow, color: #e0414f, enabled: true },
   ],
   clips: [
-    Clip {
-      name: spin,
-      description: none,
+    Effect {
       target: all_outputs,
-      placement: Timed { start: 58.979683s, duration: 1.341234s },
-      content: Effect {
-        layer: afterglow,
-        scope: PerFixture,
-        effect: effects.Spin,
-        params: {
-          gradient: gradients.ember_core_gradient,
-          pulse_overlap: 100.0,
-          chase_position: curves.ease_down,
-          revolutions: 6.0,
-          reverse: true,
-          extend_to_start: false,
-          extend_to_end: false,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.979683s,
+      duration: 1.341234s,
+      layer: afterglow,
+      effect: effects.Spin,
+      params: {
+        gradient: gradients.ember_core_gradient,
+        pulse_overlap: 100.0,
+        chase_position: curves.ease_down,
+        revolutions: 6.0,
+        reverse: true,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse,
-      description: none,
+    Effect {
       target: all_outputs,
-      placement: Timed { start: 58.971401s, duration: 1s },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.ember_core_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.971401s,
+      duration: 1s,
+      scope: WholeTarget,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.ember_core_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: spin_2,
-      description: none,
+    Effect {
       target: all_outputs,
-      placement: Timed { start: 59.202995s, duration: 1.341234s },
-      content: Effect {
-        layer: afterglow,
-        scope: PerFixture,
-        effect: effects.Spin,
-        params: {
-          gradient: gradients.ember_core_gradient,
-          pulse_overlap: 100.0,
-          chase_position: curves.ease_down,
-          revolutions: 6.0,
-          reverse: false,
-          extend_to_start: false,
-          extend_to_end: false,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 59.202995s,
+      duration: 1.341234s,
+      layer: afterglow,
+      effect: effects.Spin,
+      params: {
+        gradient: gradients.ember_core_gradient,
+        pulse_overlap: 100.0,
+        chase_position: curves.ease_down,
+        revolutions: 6.0,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: spin_3,
-      description: none,
+    Effect {
       target: all_outputs,
-      placement: Timed { start: 64.321722s, duration: 2.728596s },
-      content: Effect {
-        layer: afterglow,
-        scope: PerFixture,
-        effect: effects.Spin,
-        params: {
-          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (0.123, #ffffff)] },
-          pulse_overlap: 80.0,
-          chase_position: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-          revolutions: 25.0,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 64.321722s,
+      duration: 2.728596s,
+      layer: afterglow,
+      effect: effects.Spin,
+      params: {
+        gradient: #ffffff,
+        pulse_overlap: 80.0,
+        chase_position: Curve[(0.0, 1.0), (1.0, 0.0)],
+        revolutions: 25.0,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_2,
-      description: none,
+    Effect {
       target: all_outputs,
-      placement: Timed { start: 64.2733s, duration: 0.45496s },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: effects.Pulse,
-        params: {
-          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (0.104, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
-      },
+      start: 64.2733s,
+      duration: 0.45496s,
+      scope: WholeTarget,
+      effect: effects.Pulse,
+      params: { gradient: #ffffff, pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)] },
     },
-    Clip {
-      name: pulse_3,
-      description: none,
+    Effect {
       target: all_outputs,
-      placement: Timed { start: 66.949971s, duration: 0.45496s },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: effects.Pulse,
-        params: {
-          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (0.104, #ffffff)] },
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
-      },
+      start: 66.949971s,
+      duration: 0.45496s,
+      scope: WholeTarget,
+      effect: effects.Pulse,
+      params: { gradient: #ffffff, pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)] },
     },
-    Clip {
-      name: pulse_4,
-      description: none,
+    Effect {
       target: output_03,
-      placement: Timed { start: 58.316901s, duration: 0.726459s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.316901s,
+      duration: 0.726459s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_5,
-      description: none,
+    Effect {
       target: output_04,
-      placement: Timed { start: 58.645841s, duration: 0.442291s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.645841s,
+      duration: 0.442291s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_6,
-      description: none,
+    Effect {
       target: output_05,
-      placement: Timed { start: 58.316901s, duration: 0.726459s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.316901s,
+      duration: 0.726459s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_7,
-      description: none,
+    Effect {
       target: output_06,
-      placement: Timed { start: 58.645841s, duration: 0.442291s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.645841s,
+      duration: 0.442291s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_8,
-      description: none,
+    Effect {
       target: output_07,
-      placement: Timed { start: 58.316901s, duration: 0.726459s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.316901s,
+      duration: 0.726459s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_9,
-      description: none,
+    Effect {
       target: output_08,
-      placement: Timed { start: 58.645841s, duration: 0.442291s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.645841s,
+      duration: 0.442291s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_10,
-      description: none,
+    Effect {
       target: output_09,
-      placement: Timed { start: 58.316901s, duration: 0.726459s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.316901s,
+      duration: 0.726459s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_11,
-      description: none,
+    Effect {
       target: output_10,
-      placement: Timed { start: 58.645841s, duration: 0.442291s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.645841s,
+      duration: 0.442291s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_12,
-      description: none,
+    Effect {
       target: output_11,
-      placement: Timed { start: 58.316901s, duration: 0.726459s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.316901s,
+      duration: 0.726459s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_13,
-      description: none,
+    Effect {
       target: output_12,
-      placement: Timed { start: 58.645841s, duration: 0.442291s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.645841s,
+      duration: 0.442291s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_14,
-      description: none,
+    Effect {
       target: output_13,
-      placement: Timed { start: 58.316901s, duration: 0.726459s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.316901s,
+      duration: 0.726459s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_15,
-      description: none,
+    Effect {
       target: output_14,
-      placement: Timed { start: 58.645841s, duration: 0.442291s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.645841s,
+      duration: 0.442291s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_16,
-      description: none,
+    Effect {
       target: output_15,
-      placement: Timed { start: 58.316901s, duration: 0.726459s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.316901s,
+      duration: 0.726459s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_17,
-      description: none,
+    Effect {
       target: output_16,
-      placement: Timed { start: 58.645841s, duration: 0.442291s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.645841s,
+      duration: 0.442291s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_18,
-      description: none,
+    Effect {
       target: output_17,
-      placement: Timed { start: 58.316901s, duration: 0.726459s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.316901s,
+      duration: 0.726459s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_19,
-      description: none,
+    Effect {
       target: output_18,
-      placement: Timed { start: 58.645841s, duration: 0.442291s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.645841s,
+      duration: 0.442291s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_20,
-      description: none,
+    Effect {
       target: output_01,
-      placement: Timed { start: 58.316901s, duration: 0.726459s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.316901s,
+      duration: 0.726459s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_21,
-      description: none,
+    Effect {
       target: output_02,
-      placement: Timed { start: 58.645841s, duration: 0.442291s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.645841s,
+      duration: 0.442291s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_22,
-      description: none,
+    Effect {
       target: output_23,
-      placement: Timed { start: 58.316998s, duration: 0.726459s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.316998s,
+      duration: 0.726459s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_23,
-      description: none,
+    Effect {
       target: output_24,
-      placement: Timed { start: 58.645938s, duration: 0.442291s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.645938s,
+      duration: 0.442291s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_24,
-      description: none,
+    Effect {
       target: output_25,
-      placement: Timed { start: 58.316998s, duration: 0.726459s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.316998s,
+      duration: 0.726459s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_25,
-      description: none,
+    Effect {
       target: output_26,
-      placement: Timed { start: 58.645938s, duration: 0.442291s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.645938s,
+      duration: 0.442291s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_26,
-      description: none,
+    Effect {
       target: output_27,
-      placement: Timed { start: 58.316998s, duration: 0.726459s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.316998s,
+      duration: 0.726459s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_27,
-      description: none,
+    Effect {
       target: output_28,
-      placement: Timed { start: 58.645938s, duration: 0.442291s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.645938s,
+      duration: 0.442291s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_28,
-      description: none,
+    Effect {
       target: output_29,
-      placement: Timed { start: 58.316998s, duration: 0.726459s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.316998s,
+      duration: 0.726459s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_29,
-      description: none,
+    Effect {
       target: output_30,
-      placement: Timed { start: 58.645938s, duration: 0.442291s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.645938s,
+      duration: 0.442291s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_30,
-      description: none,
+    Effect {
       target: output_21,
-      placement: Timed { start: 58.316998s, duration: 0.726459s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.316998s,
+      duration: 0.726459s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_31,
-      description: none,
+    Effect {
       target: output_22,
-      placement: Timed { start: 58.645938s, duration: 0.442291s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.645938s,
+      duration: 0.442291s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_32,
-      description: none,
+    Effect {
       target: output_19,
-      placement: Timed { start: 58.316998s, duration: 0.726459s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.316998s,
+      duration: 0.726459s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: pulse_33,
-      description: none,
+    Effect {
       target: output_20,
-      placement: Timed { start: 58.645938s, duration: 0.442291s },
-      content: Effect {
-        layer: default,
-        scope: PerFixture,
-        effect: effects.Pulse,
-        params: {
-          gradient: gradients.mint_violet_gradient,
-          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)], tensions: [0.0] },
-        },
+      start: 58.645938s,
+      duration: 0.442291s,
+      effect: effects.Pulse,
+      params: {
+        gradient: gradients.mint_violet_gradient,
+        pulse_shape: Curve[(0.0, 1.0), (1.0, 0.0)],
       },
     },
-    Clip {
-      name: wipe,
-      description: none,
+    Effect {
       target: all_outputs,
-      placement: Timed { start: 0s, duration: 3s },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: effects.Wipe,
-        params: {
-          gradient: gradients.ember_core_gradient,
-          direction_angle: 45.0,
-          wipe_position: curves.ease_up,
-          pulse_shape: curves.ease_down,
-        },
+      start: 0s,
+      duration: 3s,
+      scope: WholeTarget,
+      effect: effects.Wipe,
+      params: {
+        gradient: gradients.ember_core_gradient,
+        direction_angle: 45.0,
+        wipe_position: curves.ease_up,
+        pulse_shape: curves.ease_down,
       },
     },
-    Clip {
-      name: mark_wipe,
-      description: none,
+    Effect {
       target: all_outputs,
-      placement: Timed { start: 4s, duration: 4s },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: effects.MarkWipe,
-        params: {
-          beats: wipe_marks,
-          gradients: [gradients.ember_core_gradient],
-          wipe_seconds: 0.8,
-          direction_angle: Curve { points: [(0.0, 0.0), (1.0, 1.0)], tensions: [0.0] },
-          wipe_positions: [curves.ease_up],
-          pulse_shape: curves.ease_down,
-        },
+      start: 4s,
+      duration: 4s,
+      scope: WholeTarget,
+      effect: effects.MarkWipe,
+      params: {
+        beats: wipe_marks,
+        gradients: [gradients.ember_core_gradient],
+        wipe_seconds: 0.8,
+        direction_angle: Curve[(0.0, 0.0), (1.0, 1.0)],
+        wipe_positions: [curves.ease_up],
+        pulse_shape: curves.ease_down,
       },
     },
   ],

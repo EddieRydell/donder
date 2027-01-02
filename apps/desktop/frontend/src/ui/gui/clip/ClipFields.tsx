@@ -4,11 +4,10 @@ import { THEME_COLORS, THEME_METRICS } from "../../../theme";
 import type { GuiClip, GuiField, GuiMember, GuiValue, SequenceClipDetails, SequenceClipParam, SequenceClipScope, SequenceGuiDocument, SequenceMarkCollection } from "../../../types";
 import { navigateToText } from "../../../workspace/navigation";
 import { Button, Field, FieldGroup, IconButton, NumberField, Problem, Section, Select, TextField, Tip, type SelectOption } from "../../kit";
-import { DescriptionText } from "../DescriptionField";
 import { DefinitionButton } from "../DefinitionButton";
 import { useGuiHub } from "../guiHub";
 import { Readout } from "../InspectorScrollArea";
-import { describe, put, rename, site } from "../edits";
+import { put, rename, site } from "../edits";
 import { useFieldProblem } from "../problems";
 import { effectOf, roundToNanosecond } from "../shared";
 import { EffectDefinitionPicker, effectReferencesEqual } from "../sequence/definitionMenu";
@@ -52,24 +51,25 @@ function common<T>(clips: GuiClip[], read: (clip: GuiClip) => T): T | null {
 }
 
 /** Inline borderless-until-focus name input for an inspector header. */
-function InlineClipName({ name, member }: { name: string; member: GuiMember }) {
+function InlineClipName({ name, placeholder, member }: { name: string | null; placeholder: string; member: GuiMember }) {
   const problem = useFieldProblem(member, { type: "name" });
   return <Problem error={problem}>
     <TextField
       className="inspector-inline-input inspector-inline-title"
       name="Name"
-      value={name}
+      placeholder={placeholder}
+      value={name ?? ""}
       invalid={problem !== null}
       onCommit={(text) => {
         const next = text.trim();
-        if (next === "" || next === name) return;
+        if (next === (name ?? "")) return;
         void rename(member, next);
       }}
     />
   </Problem>;
 }
 
-/** The effect clips' fields, edited together: one clip's name, description and effect, and every clip's layer,
+/** The effect clips' fields, edited together: one clip's name and effect, and every clip's layer,
  * target, scope, timing and parameters, a field the clips differ in showing "Multiple". */
 export function ClipFields({ clips, details, adapter, headerAction }: {
   clips: GuiClip[];
@@ -114,7 +114,7 @@ export function ClipFields({ clips, details, adapter, headerAction }: {
     <div className="inspector-header-block">
       {single !== null && item !== null ? <>
         <div className="inspector-header-row">
-          <InlineClipName name={single.name} member={item} />
+          <InlineClipName name={single.name} placeholder={effect.effectName} member={item} />
           {headerAction}
         </div>
         <div className="inspector-header-row">
@@ -123,7 +123,6 @@ export function ClipFields({ clips, details, adapter, headerAction }: {
           </Problem>
           <DefinitionButton path={effect.effect.path} name={effect.effect.effectName} />
         </div>
-        <DescriptionText description={single.description} member={item} className="inspector-inline-input" onCommit={(description) => describe(item, description)} />
         {effect.brokenReason !== null && (
           <div className="clip-broken-notice" role="alert">
             <div className="clip-broken-header">
@@ -264,7 +263,7 @@ function ParamInput({ param, mixed, document, members, commitParam, control }: {
   </>;
 }
 
-/** An automation's name, description and timing, and how many parameters it drives; its curve is drawn and edited
+/** An automation's name and timing, and how many parameters it drives; its curve is drawn and edited
  * on a sequence's timeline. */
 export function AutomationFields({ clip, headerAction }: { clip: GuiClip; headerAction?: ReactNode }) {
   const item = { type: "clip", id: clip.id } as const;
@@ -273,10 +272,9 @@ export function AutomationFields({ clip, headerAction }: { clip: GuiClip; header
   return <>
     <div className="inspector-header-block">
       <div className="inspector-header-row">
-        <InlineClipName name={clip.name} member={item} />
+        <InlineClipName name={clip.name} placeholder="Automation" member={item} />
         {headerAction}
       </div>
-      <DescriptionText description={clip.description} member={item} className="inspector-inline-input" onCommit={(description) => describe(item, description)} />
     </div>
     <Section title="Automation">
       {clip.placement.type === "timed" && (
